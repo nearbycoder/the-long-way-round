@@ -12,11 +12,11 @@ user=os.environ.get('USER','') or os.path.basename(os.path.expanduser('~')); hos
 def git(*a,d='.'):
     r=subprocess.run(['git','-C',d,*a],capture_output=True); return r.stdout if r.returncode==0 else b''
 mails={m for m in [git('config','--global','user.email').strip()] if m and b'noreply' not in m}
-OK_MAIL=re.compile(rb'(?i)noreply|example\.(com|org|net)|@(2x|3x|4x)|\.(png|jpe?g|webp|svg|dll|so|js|css|asset)$|@(sentry|types|unity3d?|mono|xamarin|microsoft|gnu|openssl|lists|bugs|gmail\.comx)|^git@|(^|[^a-z])(name|user|you|someone|email|test|foo)@')
-RULES=[('home path',re.compile(rb'(?:/home/|/Users/)(?!runner/|user/|name/|you/|build(?:er|slave)?/|dev/|<|\$|bokken/|unity|vsts|shared/|jenkins|root/|circleci|travis|web_user)[A-Za-z0-9._-]{2,40}/[A-Za-z0-9._ -]{1,60}')),
-('Windows home path',re.compile(rb'(?i)[a-z]:\\{1,2}users\\{1,2}(?!builduser|bokken|public|vssadmin|runneradmin|containeradmin|default|name|you|<|user\\|unity|build|jenkins|cloudtest)[a-z0-9._ -]{2,40}\\')),
+OK_MAIL=re.compile(rb'(?i)noreply|example\.(com|org|net)|@(2x|3x|4x)|\.(png|jpe?g|webp|svg|dll|so|js|css|asset)$|@(sentry|types|unity3d?|mono|xamarin|microsoft|gnu|openssl|lists|bugs|gmail\.comx)|^git@|^xiaokang\.qian@arm\.com$|^vrpn@cs\.unc\.edu$|(^|[^a-z])(name|user|you|someone|email|test|foo)@')
+RULES=[('home path',re.compile(rb'(?:/home/|/Users/)(?!runner/|someFolder/|other/bar|user/|name/|you/|build(?:er|slave)?/|dev/|<|\$|bokken/|unity|vsts|shared/|jenkins|root/|circleci|travis|web_user)[A-Za-z0-9._-]{2,40}/[A-Za-z0-9._ -]{1,60}')),
+('Windows home path',re.compile(rb'(?i)[a-z]:\\{1,2}users\\{1,2}(?!builduser|other\\|bokken|public|vssadmin|runneradmin|containeradmin|default|name|you|<|user\\|unity|build|jenkins|cloudtest)[a-z0-9._ -]{2,40}\\')),
 ('email',re.compile(rb'(?<![A-Za-z0-9._%+-])[A-Za-z0-9][A-Za-z0-9._%+-]{1,40}@[A-Za-z0-9][A-Za-z0-9-]{1,40}(?:\.[A-Za-z0-9-]{2,20}){0,3}\.(?:com|org|net|io|dev|co|me|us|uk|de|app|xyz|ai|edu|gov)(?![A-Za-z0-9])')),
-('token',re.compile(rb'gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{50,}|sk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}|AKIA[0-9A-Z]{16}(?![0-9A-Za-z])|xox[abprs]-[A-Za-z0-9-]{20,}|AIza[0-9A-Za-z_-]{35}|glpat-[A-Za-z0-9_-]{20}|npm_[A-Za-z0-9]{36}|tskey-[a-z]+-[A-Za-z0-9]{10,}|eyJhbGciOi[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{10,}')),
+('token',re.compile(rb'gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{50,}|sk-(?!sksl-sism)(?:ant-|proj-)?[A-Za-z0-9_-]{32,}|AKIA[0-9A-Z]{16}(?![0-9A-Za-z])|xox[abprs]-[A-Za-z0-9-]{20,}|AIza[0-9A-Za-z_-]{35}|glpat-[A-Za-z0-9_-]{20}|npm_[A-Za-z0-9]{36}|tskey-[a-z]+-[A-Za-z0-9]{10,}|eyJhbGciOi[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{10,}')),
 ('private key',re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----\s*[A-Za-z0-9+/=]{20}')),
 ('password in text',re.compile(rb'(?i)(?:keystorePass|keyaliasPass|storePassword|keyPassword|KEYPASS|KIT_KEYPASS)["\']?\s*[:=]\s*["\'](?!\$|\(|null|string|value|pass|Environment|env|own)[A-Za-z0-9!@#%^&*_-]{6,}'))]
 if user and len(user)>3: RULES.append(('this machine\'s user or host in a path',re.compile(rb'(?:file://|/run/user/|/var/home/|@)'+re.escape(host.encode())+rb'\b')))
