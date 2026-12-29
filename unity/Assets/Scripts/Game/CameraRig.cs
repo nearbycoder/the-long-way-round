@@ -22,7 +22,7 @@ public sealed class CameraRig : MonoBehaviour {
     if (--scanAt <= 0) { scanAt = 12; Scan(); }
     cover = Vector4.Lerp(cover, Cover, 1 - Mathf.Exp(-dt * 6)); float asp = Cam.aspect, freeW = Mathf.Max(.3f, 1 - cover.x - cover.z), freeH = Mathf.Max(.3f, 1 - cover.y - cover.w - .06f);
     float h = Mathf.Max((box1 - box0) * .5f / freeH, boxw / (asp * freeW)) * 1.04f * UserZoom; Vector2 to = new Vector2(0, (box0 + box1) * .5f);
-    if (Game.I.Phase == Phase.Title && asp > 1) { h *= 1.55f; to.y = box0 - .7f + h; } else if (Game.I.Phase == Phase.Title) { h *= 1.06f; to.y += h * .2f; }      // the title stands in clear sky, the machine below it
+    ForTitle(asp, ref h, ref to);
     if (Game.I.Phase == Phase.Ending || Game.I.Phase == Phase.Credits) { h = Mathf.Lerp(h, 150, Mathf.SmoothStep(0, 1, end)); end = Mathf.Min(1, end + dt / 70); to = Vector2.Lerp(to, new Vector2(0, 40), end);
       // her comet stays in the picture, a little above the middle, and the machine sinks out below it
       if (CometsView.I && CometsView.I.LastFlying) { Vector2 L = CometsView.I.LastPos; if (L.magnitude < 190) { h = Mathf.Max(Mathf.Min(h, 40 + L.magnitude * .3f), L.magnitude * .62f + 7); to = L * .62f; } } } else end = 0;
@@ -35,7 +35,9 @@ public sealed class CameraRig : MonoBehaviour {
     Cam.fieldOfView = Fov; transform.position = pos + sh; transform.rotation = Quaternion.LookRotation(new Vector3(c.x, c.y, 0) - pos, Vector3.up) * Quaternion.Euler(0, 0, roll);
   }
   float end;
-  public void Snap() { scanAt = 0; Scan(); half = 13; for (int i = 0; i < 400; i++) { float h = Mathf.Max((box1 - box0) * .5f / .94f, boxw / Cam.aspect) * 1.04f; half = Mathf.Lerp(half, h, .1f); cur = Vector2.Lerp(cur, new Vector2(0, (box0 + box1) * .5f), .1f); } }
+  // the title stands in clear sky, the machine below it
+  void ForTitle(float asp, ref float h, ref Vector2 to) { if (Game.I == null || Game.I.Phase != Phase.Title) return; if (asp > 1) { h *= 1.55f; to.y = box0 - .7f + h; } else { h *= 1.12f; to.y += h * .27f; } }
+  public void Snap() { scanAt = 0; Scan(); half = Mathf.Max((box1 - box0) * .5f / .94f, boxw / Cam.aspect) * 1.04f; cur = new Vector2(0, (box0 + box1) * .5f); ForTitle(Cam.aspect, ref half, ref cur); }
   public Vector2 ScreenToPlane(Vector2 px) { var r = Cam.ScreenPointToRay(px); float t = Mathf.Abs(r.direction.z) < 1e-5f ? 0 : -r.origin.z / r.direction.z; var p = r.origin + r.direction * t; return new Vector2(p.x, p.y); }
   public Vector2 WorldToScreen(Vector3 w) { var p = Cam.WorldToScreenPoint(w); return new Vector2(p.x, p.y); }
 }
