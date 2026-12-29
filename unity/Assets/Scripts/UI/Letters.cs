@@ -10,7 +10,7 @@ public sealed class Letters {
   public void Tick(float dt) {
     var p = Game.I.Phase; if (p != Phase.Play && (now != null || waiting.Count > 0) && p != Phase.Winding) Clear(); bool ok = p == Phase.Play && !ui.AnyScene && !ui.Drawer.Open; box.Show(ok); if (!ok) return; box.style.top = ui.Portrait ? 186 : ui.Small ? 8 : 128;
     if (now != null) { if ((left -= dt) < 0) Away(); return; } if (waiting.Count == 0 || (gap -= dt) > 0 || Game.I.Aiming) return; var l = Catalog.Letter(waiting.Dequeue()); if (l == null) return; Last = l.id;
-    var b = new Btn(Away) { Quiet = true }.Cls("bare letter"); b.style.flexDirection = FlexDirection.Column; b.style.alignItems = Align.Stretch; var s = E.Div("sheet").Through(); b.Add(s); s.Add(E.Text("<line-height=78%>" + l.text, "hand ink")); s.Add(E.Text("Tap to keep it", "s1 ital ink2")); now = b; box.Add(b); b.schedule.Execute(() => b.AddToClassList("in")).StartingIn(30); left = 6 + l.text.Length * .06f; Ui.Sound("page");
+    var b = new Btn(Away) { Quiet = true }.Cls("bare letter"); b.style.flexDirection = FlexDirection.Column; b.style.alignItems = Align.Stretch; var s = E.Div("sheet").Through(); b.Add(s); s.Add(E.Text(l.text, "hand ink")); s.Add(E.Text("Tap to keep it", "s1 ital ink2")); now = b; box.Add(b); b.schedule.Execute(() => b.AddToClassList("in")).StartingIn(30); left = 6 + l.text.Length * .06f; Ui.Sound("page");
   }
   void Away() { if (now == null) return; var n = now; now = null; gap = 1.5f; n.AddToClassList("out"); Ui.Sound("page"); n.schedule.Execute(() => n.RemoveFromHierarchy()).StartingIn(500); }
 }

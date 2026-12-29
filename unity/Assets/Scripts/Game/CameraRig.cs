@@ -23,7 +23,9 @@ public sealed class CameraRig : MonoBehaviour {
     cover = Vector4.Lerp(cover, Cover, 1 - Mathf.Exp(-dt * 6)); float asp = Cam.aspect, freeW = Mathf.Max(.3f, 1 - cover.x - cover.z), freeH = Mathf.Max(.3f, 1 - cover.y - cover.w - .06f);
     float h = Mathf.Max((box1 - box0) * .5f / freeH, boxw / (asp * freeW)) * 1.04f * UserZoom; Vector2 to = new Vector2(0, (box0 + box1) * .5f);
     if (Game.I.Phase == Phase.Title && asp > 1) { h *= 1.55f; to.y = box0 - .7f + h; }      // the title stands in clear sky, the machine below it
-    if (Game.I.Phase == Phase.Ending || Game.I.Phase == Phase.Credits) { h = Mathf.Lerp(h, 150, Mathf.SmoothStep(0, 1, end)); end = Mathf.Min(1, end + dt / 70); to = Vector2.Lerp(to, new Vector2(0, 40), end); } else end = 0;
+    if (Game.I.Phase == Phase.Ending || Game.I.Phase == Phase.Credits) { h = Mathf.Lerp(h, 150, Mathf.SmoothStep(0, 1, end)); end = Mathf.Min(1, end + dt / 70); to = Vector2.Lerp(to, new Vector2(0, 40), end);
+      // her comet stays in the picture, a little above the middle, and the machine sinks out below it
+      if (CometsView.I && CometsView.I.LastFlying) { Vector2 L = CometsView.I.LastPos; if (L.magnitude < 190) { h = Mathf.Max(Mathf.Min(h, 40 + L.magnitude * .3f), L.magnitude * .62f + 7); to = L * .62f; } } } else end = 0;
     float k = 1 - Mathf.Exp(-dt * (h > half ? 1.6f : .9f)); half = Mathf.Lerp(half, h, k); cur = Vector2.Lerp(cur, to, 1 - Mathf.Exp(-dt * 1.6f));
     Vector2 c = cur + new Vector2((cover.z - cover.x) * half * asp, (cover.y - cover.w) * half);
     float d = half / Mathf.Tan(Fov * .5f * Mathf.Deg2Rad), lean = Lean * Mathf.Deg2Rad; sway += dt; bool calm = Game.Opt.reducedMotion;

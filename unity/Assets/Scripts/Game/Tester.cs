@@ -31,7 +31,7 @@ public sealed class Tester : MonoBehaviour {
           case "wires": s.S.wires += int.Parse(A(1)); break;
           case "comets": Fill(s, int.Parse(A(1))); break;
           case "wind": g.WindNow(A(1) == "" ? "fair" : A(1)); break;
-          case "found": { int n = int.Parse(A(1)); foreach (var x in s.Worlds) if (x.kind == WorldKind.Lost && n-- > 0 && !s.S.found.Contains(x.id)) { s.S.found.Add(x.id); x.dark = false; } } break;
+          case "found": { int n = int.Parse(A(1)); foreach (var x in s.Worlds) if (x.kind == WorldKind.Lost && n-- > 0 && !s.S.found.Contains(x.id)) { s.S.found.Add(x.id); x.dark = false; } g.SwapSim(Sim.Load(s.Save())); } break;
           case "last": s.S.lastReady = true; break;
           case "shot": wait = Shot(A(1)); break;
           case "size": shotW = int.Parse(A(1)); shotH = int.Parse(A(2)); Screen.SetResolution(shotW, shotH, false); wait = Wait(.5f); break;

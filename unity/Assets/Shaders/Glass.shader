@@ -31,7 +31,7 @@ Shader "LongWay/Glass" {
           if (i >= n) break;
           float f = (i + jit) / n, z = lerp(5, 62, f * f * .6 + f * .4); float3 p = ro + rd * ((z - ro.z) / rd.z);
           float2 q = p.xy * .0105 + float2(z * .0043, -z * .0051) + float2(sin(p.y * .021 + z * .05), cos(p.x * .017 - z * .04)) * .11 + _GameTime * .00022 * float2(1, .4);
-          half a = Noise4L(q, 0).r, b = Noise4L(q * 2.9 + a * .16, .5).g, d2 = Noise4L(q * 7.3 - b * .1, 1).b;
+          half a = Noise4L(q, 0).r, b = Noise4L(q * 2.9 + a * .16, .5).g, d2 = Noise4L(q * 7.3 - b * .1, 1).r;
           half band = Noise4L(p.xy * .0043 + .21, 2).g; half d = saturate(a * .72 + b * .42 + d2 * .14 - .60 - (.5 - band) * .8) * 2.2; d *= d * 1.4;
           half3 col = lerp(_TintCloudA.rgb, _TintCloudB.rgb, saturate(b * 2.2 - .55)); col = lerp(col, _TintCloudC.rgb, saturate(d * .8) * saturate(f * 1.6));
           float r = length(p.xy); col += _SunCol.rgb * .035 / (1 + r * r * .012); // the lamp shines down into it
