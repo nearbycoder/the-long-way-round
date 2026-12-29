@@ -25,3 +25,11 @@
 - **The black web build.** On the first import of a fresh copy of the project Unity read some URP shaders before it knew URP, and kept them without a SubShader. `SetupStep(30)` reads every shader again once per Library, and `tools/build.sh` stops a build whose log says that shaders came out empty.
 - **Pictures come from the release player.** The first set carried a "Development Build" mark. `press/card.jpg` has no lettering, because the shared page of all games sets the title itself.
 - **A damaged save** loads the one before it, at most about a minute older. Two damaged saves mean a new game, never a crash.
+
+## Afternoon, 29 December
+
+- **v1.0.0 first, looks after.** The downloads went up as soon as the Linux one had played to the credits without a fault. The faults two outside reviewers found went into v1.0.1.
+- **Aiming says what a throw will pay.** The dial used to say "D 6", which nobody understood. Now it says "+3.9 / every 4.5 s", or that the comet will not come back and why.
+- **Numbers stay off the sun and the house**, at most three at a time, so the last two acts can be read.
+- **Pairs of parts are swapped with a button on the card**, not a slider that looked like a third part.
+- **The browser download stays at about 61 MB, over the 45 MB target.** Nearly all of it is pictures. A stronger texture compression (Crunch) would probably get it under, but it was not measured in time and did not go into the last release. The loading page carries the game's own picture for the wait.
