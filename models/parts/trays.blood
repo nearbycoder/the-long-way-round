@@ -43,6 +43,14 @@ pub fn make(name: str) -> Thing {
     if name == "patience" { return patience() }
     if name == "everyone" { return everyone() }
     if name == "oldice" { return oldice() }
+    if name == "moon" { return moon_() }
+    if name == "cinder" { return cinder_() }
+    if name == "verdigris" { return verdigris_() }
+    if name == "marl" { return marl_() }
+    if name == "bellows" { return bellows_() }
+    if name == "hush" { return hush_() }
+    if name == "moons" { return moons_() }
+    if name == "ember" { return ember_() }
     let t = thing(20.0, 40.0); t.add(BRASS, foot(0.5, 0.3)); t
 }
 pub const X: bloodshot.V3 = bloodshot.V3 { x: 1.0, y: 0.0, z: 0.0 }

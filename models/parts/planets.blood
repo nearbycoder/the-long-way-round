@@ -1,0 +1,85 @@
+/// The parts that are worlds: the game's own painted maps on enamel balls, each held in brass in its own way.
+/// The maps come from unity/Assets/Resources/art, turned into .pam by build.sh.
+namespace bloodshot.tlwrparts
+
+pub const MAPS: [str; 9] = ["moon", "cinder", "verdigris", "marl", "bellows", "hush", "ember", "child_a", "child_b"]
+/// How far each is turned so that its best side faces us, in degrees.
+priv const SIDE: [f32; 9] = [52.0, 0.0, 52.0, 126.0, 180.0, 0.0, 0.0, 12.0, 0.0]
+pub const PLANET: u32 = 100u32
+
+priv struct Pam { w: u64 = 0, h: u64 = 0, ch: u64 = 3, px: Vec<u8> = [] }
+priv fn load(path: str) -> Pam needs { std.sys.Fs, std.sys.Stdio } {
+    let b = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => { std.sys.Stdio.eprintln("no $path"); return Pam {} } }
+    let i = 0u64; let nums: Vec<u64> = []; let line = 0u64
+    while line < 7 && i < b.len() { let n = 0u64; let any = false; while b[i] != 10u8 { if b[i] >= 48u8 && b[i] <= 57u8 && line > 0 { n = n * 10 + (b[i] - 48u8).to_u64(); any = true }; i += 1 }; i += 1; line += 1; if any { nums.push(n) } }
+    let px: Vec<u8> = []; for j in i..b.len() { px.push(b[j]) }; Pam { w: nums[0], h: nums[1], ch: nums[2], px: move px }
+}
+priv fn rgba(p: Pam, f: (u64, u64) -> u8) -> Vec<u8> { let o: Vec<u8> = []; for i in 0..p.w * p.h { for c in 0..4u64 { o.push(f(i, c)) } }; o }
+/// The enamel of every world, in the order of MAPS.
+pub fn enamels(mut g: bloodshot.Geometry3D, dir: str) -> Vec<bloodshot.Material3D> needs { std.sys.Fs, std.sys.Stdio } fails { bloodshot.Error } {
+    let mats: Vec<bloodshot.Material3D> = []
+    for i in 0..9u64 { let n = MAPS[i]; let a = load("${dir}/${n}_a.pam"); let nm = load("${dir}/${n}_n.pam"); let m = load("${dir}/${n}_m.pam"); if a.w == 0 { mats.push(bloodshot.Material3D {}); continue }
+        let w = a.w.to_u32(); let h = a.h.to_u32(); let am = g.image(w, h, rgba(a, |k, c| if c == 3 { 255u8 } else { a.px[k * 3 + c] }).view_of())?; let nn = g.image(w, h, rgba(nm, |k, c| if c == 3 { 255u8 } else { nm.px[k * 3 + c] }).view_of())?
+        let mr = g.image(w, h, rgba(m, |k, c| if c == 1 { m.px[k * 4] } else if c == 2 { m.px[k * 4 + 2] } else { 255u8 }).view_of())?; let em = g.image(w, h, rgba(m, |k, c| if c == 3 { 255u8 } else { (a.px[k * 3 + c].to_u32() * m.px[k * 4 + 3].to_u32() / 255u32).to_u8() }).view_of())?
+        let glow = if i == 1 || i == 6 { 1.6f32 } else { 0.5 }
+        mats.push(bloodshot.Material3D { albedo: v(1.0, 1.0, 1.0), albedo_map: am, normal_map: nn, metallic_roughness_map: mr, roughness: 1.0, metallic: if i == 0 { 0.35f32 } else { 1.0 }, clearcoat: 0.8, coat_roughness: 0.06, emissive_map: em, emission: v(glow, glow, glow) }) }
+    mats
+}
+priv fn globe() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}; let nx = 192u64; let ny = 96u64
+    for y in 0..ny + 1 { for x in 0..nx + 1 { let lon = x.to_f32() / nx.to_f32() * 2.0 * PI; let lat = (0.5 - y.to_f32() / ny.to_f32()) * PI; let q = v(cs(lat) * sn(lon), sn(lat), cs(lat) * cs(lon)); m.positions.push(q); m.normals.push(q); m.uvs.push(bloodshot.UV3D { u: x.to_f32() / nx.to_f32(), v: 1.0 - y.to_f32() / ny.to_f32() }) } }
+    for y in 0..ny { for x in 0..nx { let a = (y * (nx + 1) + x).to_u32(); let b = a + 1u32; let c = a + nx.to_u32() + 1u32; let d = c + 1u32; if y > 0 { m.indices.push(a); m.indices.push(c); m.indices.push(b) }; if y < ny - 1 { m.indices.push(b); m.indices.push(c); m.indices.push(d) } } }
+    m
+}
+/// World k of radius r at c, its axis leaning `lean` degrees to the right.
+fn world(mut t: Thing, k: u64, c: bloodshot.V3, r: f32, lean: f32) { t.put(PLANET + k.to_u32(), globe(), turn(Z, 0.0 - lean, c).compose(turn(Y, t.yaw - SIDE[k], v(0.0, 0.0, 0.0))).compose(grow(r, v(0.0, 0.0, 0.0)))) }
+/// The pins it turns on.
+fn pins(mut t: Thing, c: bloodshot.V3, r: f32, lean: f32, out: f32) { let d = v(sn(deg(lean)), cs(deg(lean)), 0.0); for s in [-1.0f32, 1.0f32] { t.add(BRASS, rod(c.add(d.mul(r * 0.97 * s)), c.add(d.mul((r + out) * s)), 0.045)); t.put(BRASS, torus(0.075, 0.03), along(c.add(d.mul((r + 0.015) * s)), d)) } }
+
+/// The Moon sits in a brass crescent.
+pub fn moon_() -> Thing {
+    let t = thing(16.0, 24.0); let c = v(0.0, 1.24, 0.0); world(mut t, 0, c, 0.60, 14.0); let horn = bloodshot.Mesh3D {}; let k: Vec<bloodshot.Sweep3D> = []
+    for i in 0..41 { let u = i.to_f32() / 40.0; let a = deg(72.0 + 262.0 * u); let r = 0.012 + 0.185 * sn(PI * u); k.push(bloodshot.section3d(c.add(v(cs(a) * 0.88, sn(a) * 0.88, 0.0)), r, r)) }
+    horn.sweep(k.view_of(), v(0.31, 0.83, 0.17), 28, 160); t.add(GOLD, horn)
+    t.add(BRASS, foot(0.46, 0.24)); t.put(NAVY, torus(0.40, 0.035), at(0.0, 0.10, 0.0)); t.add(BRASS, rod(v(0.0, 0.2, 0.0), v(0.0, 0.36, 0.0), 0.07)); t
+}
+/// Cinder is too hot to touch: an iron basket keeps it off the brass.
+pub fn cinder_() -> Thing {
+    let t = thing(20.0, 24.0); let c = v(0.0, 1.02, 0.0); world(mut t, 1, c, 0.58, 10.0); t.add(BRASS, lathe([p(0.0, 0.0), p(0.56, 0.0), p(0.60, 0.04), p(0.60, 0.12), p(0.50, 0.17), p(0.20, 0.20), p(0.0, 0.20)])); t.put(CORAL, torus(0.60, 0.035), at(0.0, 0.08, 0.0))
+    for i in 0..5 { let f = turn(Y, 72.0 * i.to_f32() + 38.0, v(0.0, 0.0, 0.0)); t.put(IRON, pipe([v(0.12, 0.20, 0.0), v(0.30, 0.34, 0.0), v(0.58, 0.60, 0.0), v(0.71, 1.0, 0.0), v(0.66, 1.34, 0.0), v(0.80, 1.52, 0.0)], 0.062, 0.030, 40), f); t.put(BRASS, ball(v(0.82, 1.54, 0.0), 0.062), f) }
+    t.put(IRON, torus(0.715, 0.032), at(0.0, 0.98, 0.0)); t
+}
+/// Verdigris hangs in a full copper meridian, like a schoolroom globe.
+pub fn verdigris_() -> Thing {
+    let t = thing(24.0, 22.0); let c = v(0.0, 1.30, 0.0); world(mut t, 2, c, 0.62, 23.0); pins(mut t, c, 0.62, 23.0, 0.17); t.put(BRONZE, bezel(0.76, 0.10, 0.05), turn(X, 90.0, c)); for i in 0..24 { let a = deg(15.0 * i.to_f32()); t.add(GOLD, ball(c.add(v(cs(a) * 0.81, sn(a) * 0.81, 0.05)), 0.018)) }
+    t.add(BRONZE, foot(0.50, 0.26)); t.put(TEAL, torus(0.44, 0.038), at(0.0, 0.11, 0.0)); t.add(BRONZE, lathe([p(0.0, 0.24), p(0.10, 0.24), p(0.07, 0.32), p(0.13, 0.38), p(0.07, 0.45), p(0.0, 0.46)])); t
+}
+/// Marl floats in a cream horizon ring on four legs.
+pub fn marl_() -> Thing {
+    let t = thing(22.0, 27.0); let c = v(0.0, 1.02, 0.0); world(mut t, 3, c, 0.68, 18.0); t.put(CREAM, bezel(0.72, 0.22, 0.035), at(0.0, 1.0, 0.0)); t.put(BRASS, torus(0.945, 0.035), at(0.0, 1.0, 0.0)); t.put(BRASS, torus(0.725, 0.022), at(0.0, 1.03, 0.0))
+    for i in 0..24 { t.put(INK, block(v(0.86, 1.037, 0.0), v(if i % 6 == 0 { 0.12 } else { 0.06 }, 0.008, 0.020), 0.002), turn(Y, 15.0 * i.to_f32(), v(0.0, 0.0, 0.0))) }
+    for i in 0..4 { let f = turn(Y, 90.0 * i.to_f32() + 22.0, v(0.0, 0.0, 0.0)); t.put(BRASS, lathe([p(0.0, 0.0), p(0.05, 0.0), p(0.075, 0.05), p(0.04, 0.12), p(0.045, 0.40), p(0.08, 0.47), p(0.045, 0.54), p(0.045, 0.86), p(0.08, 0.92), p(0.08, 0.98), p(0.0, 0.98)]), f.compose(at(0.86, 0.0, 0.0))); t.put(BRASS, rod(v(0.0, 0.20, 0.0), v(0.86, 0.20, 0.0), 0.030), f) }
+    t.add(BRASS, ball(v(0.0, 0.20, 0.0), 0.10)); t
+}
+/// Old Bellows needs a yoke, a gear and a foot like a safe.
+pub fn bellows_() -> Thing {
+    let t = thing(20.0, 22.0); let c = v(0.0, 1.44, 0.0); world(mut t, 4, c, 0.92, 12.0); t.put(BRASS, gear(40, 0.86, 0.07, 0.12, 0), at(0.0, 0.10, 0.0)); t.put(NAVY, lathe([p(0.0, 0.0), p(0.62, 0.0), p(0.62, 0.10), p(0.50, 0.14), p(0.0, 0.14)]), at(0.0, 0.16, 0.0)); t.add(BRASS, lathe([p(0.0, 0.28), p(0.42, 0.28), p(0.44, 0.34), p(0.40, 0.44), p(0.52, 0.62), p(0.0, 0.70)]))
+    for s in [-1.0f32, 1.0f32] { t.add(BRASS, pipe([v(s * 0.30, 0.42, 0.0), v(s * 0.80, 0.58, 0.0), v(s * 1.06, 1.0, 0.0), v(s * 1.06, 1.44, 0.0)], 0.105, 0.085, 40)); t.add(BRASS, rod(v(s * 0.90, 1.44, 0.0), v(s * 1.20, 1.44, 0.0), 0.12)); t.add(STEEL, rod(v(s * 1.18, 1.44, 0.0), v(s * 1.25, 1.44, 0.0), 0.075)) }; t
+}
+/// Hush lies in a nest of ice.
+pub fn hush_() -> Thing {
+    let t = thing(20.0, 26.0); let c = v(0.0, 1.06, 0.0); world(mut t, 5, c, 0.74, 20.0); t.add(STEEL, foot(0.58, 0.30)); t.put(TEAL, torus(0.50, 0.035), at(0.0, 0.125, 0.0)); t.add(STEEL, lathe([p(0.0, 0.28), p(0.30, 0.28), p(0.46, 0.38), p(0.60, 0.52), p(0.56, 0.54), p(0.40, 0.42), p(0.0, 0.38)]))
+    for i in 0..11 { let a = 360.0 * i.to_f32() / 11.0; let h = 0.34 + 0.22 * rnd(i * 7 + 2); let s = turned([p(0.0, 0.0), p(0.10, 0.03), p(0.115, h * 0.62), p(0.0, h)], 6u32, 1.0); t.put(if i % 3 == 1 { DEEPICE } else { ICE }, s, turn(Y, a, v(0.0, 0.0, 0.0)).compose(turn(Z, -38.0 - 10.0 * rnd(i + 40), v(0.54, 0.44, 0.0)))) }; t
+}
+/// Ember, the second sun, wears its rays like a clock on a mantelpiece.
+pub fn ember_() -> Thing {
+    let t = thing(14.0, 20.0); let c = v(0.0, 1.30, 0.10); world(mut t, 6, c, 0.56, 8.0); let q: Vec<bloodshot.Point2> = []; for i in 0..64 { let a = i.to_f32() / 64.0 * 2.0 * PI; let r = if i % 8 == 0 { 1.12 } else if i % 8 == 4 { 0.94 } else if i % 2 == 0 { 0.80 } else { 0.64 }; q.push(pt(cs(a) * r, sn(a) * r)) }
+    t.put(GOLD, plate(q.view_of(), [circle(0.0, 0.0, 0.50, 48)], 0.07, 0.018), turn(X, 90.0, v(0.0, 1.30, -0.06))); t.put(CORAL, torus(0.60, 0.040), turn(X, 90.0, v(0.0, 1.30, 0.0)))
+    t.add(BRASS, foot(0.50, 0.22)); t.put(CORAL, torus(0.44, 0.032), at(0.0, 0.095, 0.0)); t.add(BRASS, rod(v(0.0, 0.2, -0.06), v(0.0, 0.62, -0.06), 0.075)); t
+}
+/// Bellows' children: four small moons, each on its own arm.
+pub fn moons_() -> Thing {
+    let t = thing(20.0, 30.0); t.add(BRASS, foot(0.44, 0.22)); t.add(BRASS, rod(v(0.0, 0.2, 0.0), v(0.0, 0.92, 0.0), 0.06)); t.add(GOLD, ball(v(0.0, 0.98, 0.0), 0.15)); t.put(BRASS, gear(28, 0.40, 0.05, 0.06, 5), at(0.0, 0.42, 0.0))
+    let who = [7u64, 8, 0, 8]; let len = [0.98f32, 0.92, 0.95, 0.80]; let r = [0.26f32, 0.34, 0.20, 0.23]; let up = [0.92f32, 0.72, 1.24, 1.46]; let ang = [150.0f32, 20.0, 262.0, 74.0]
+    for i in 0..4 { let a = deg(ang[i]); let d = v(cs(a), 0.0, sn(a)); let e = d.mul(len[i]); let y0 = 0.50 + 0.10 * i.to_f32(); t.put(BRASS, torus(0.085, 0.035), at(0.0, y0, 0.0)); t.add(BRASS, pipe([v(0.0, y0, 0.0), d.mul(len[i] * 0.55).add(v(0.0, y0 - 0.02, 0.0)), d.mul(len[i] * 0.94).add(v(0.0, y0 + 0.03, 0.0)), e.add(v(0.0, up[i] - r[i], 0.0))], 0.034, 0.028, 40)); world(mut t, who[i], e.add(v(0.0, up[i], 0.0)), r[i], 10.0 + 9.0 * i.to_f32()) }; t
+}
