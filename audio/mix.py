@@ -101,8 +101,9 @@ def trailer():
         if t >= 28: m.note('musicbox', D(15 + [0, 2, 3, 5, 3, 2][k % 6]), t + .1875, .22, -.7)
         if t >= 32 and k % 4 == 0: m.note('choir', D([10, 13, 10, 12][k // 8 % 4]), t, .45, .2); m.note('celesta', D(d - 5), t, .5, 0)
     m.sfx('everyone', 24, .8); m.sfx('swell', 35.4, .9); m.sfx('last', 40, 1.0)
-    for i, d in enumerate((10, 13, 15)): m.note('musicbox', D(d), 41.6 + i * .5, .5 - .08 * i, .2)
-    y = m.y[:, :45 * SR]; y[:, -int(2.2 * SR):] *= np.cos(np.linspace(0, np.pi / 2, int(2.2 * SR))) ** 2
+    for i, d in enumerate((10, 13, 15)): m.note('musicbox', D(d), 41.5 + i * .5, .5 - .08 * i, .2)
+    m.note('celesta', D(10), 43.0, .42, 0)                                         # the one that came home first has the last word
+    y = m.y[:, :45 * SR]; y[:, -int(1.5 * SR):] *= np.cos(np.linspace(0, np.pi / 2, int(1.5 * SR))) ** 2
     y = y * db(-15.5 - lufs(y)); from scipy.ndimage import minimum_filter1d, uniform_filter1d; g = np.minimum(1, db(-1.6) / np.maximum(np.abs(y).max(0), 1e-9)); y = y * uniform_filter1d(minimum_filter1d(g, 441), 301); return y
 if __name__ == '__main__':
     a = sys.argv[1] if len(sys.argv) > 1 else 'all'
