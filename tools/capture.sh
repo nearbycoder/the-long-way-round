@@ -1,0 +1,45 @@
+#!/bin/bash
+# Every picture and film of the page, the README and press/, taken from the real Linux player. One command, safe to repeat:
+#   tools/capture.sh [all | stills | gfx | film | trailer | use]      default all. Needs a player: tools/ram.sh dev first (or PLAYER=<file>.x86_64)
+#   stills   act1..act5 (without the interface), shot-1..shot-4 (with it), keyart        gfx      NN_on, NN_off for the twelve techniques
+#   film     hero.mp4 and loop.mp4 (12 s, no sound)                                      trailer  the scenes, cut to audio/trailer.ogg
+#   use      hands what is there to tools/site/build.sh: site/, press/, docs/graphics/, docs/cover.jpg
+# Everything goes to $CAP in memory. Frames are deleted as soon as each scene is encoded.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"; CAP="${CAP:-/dev/shm/tlwr-capture}"; W="$CAP/work"; mkdir -p "$CAP/gfx" "$W"; export HOMEDIR="$CAP/home"
+play() { LIMIT="${LIMIT:-170}" tools/play.sh "$1" "$W" ${PLAYER:-} | grep -v '^TEST \(shot\|state\|film\)' | cut -c1-400 || true; }
+enc() { local n=$1; shift; [ -s "$W/$n/00000.jpg" ] || { echo "no frames for $n"; return 1; }; ffmpeg -v error -y -framerate 30 -i "$W/$n/%05d.jpg" -c:v libx264 -preset veryfast -crf 15 -pix_fmt yuv420p "$@" "$W/$n.mp4" </dev/null; rm -rf "${W:?}/$n"; echo "  $n $(du -h "$W/$n.mp4" | cut -f1)"; }
+Q="quality 3; opt textSize 1; opt shake 0"
+
+stills() {
+  SIZE=1920x1080 play "new; $Q; act 1 5; wait 4; hideui 1; wait .6; shot act1; act 2 12; wait 4; shot act2; act 3 18; wait 4; shot act3; act 4 24; wait 4; shot act4; act 5 16; found 3; wait 5; shot act5; quit"
+  SIZE=1920x1080 play "new; $Q; act 2 9; wait 4; aim 52 .62; wait 1.2; shot shot-1; aim off; act 3 20; wait 4; ui drawer 3; wait 2; shot shot-2; ui close; act 4 26; wait 5; shot shot-3; act 5 14; found 3; wait 3; aim 118 .72; wait 2; shot shot-4; quit"
+  for f in act1 act2 act3 act4 act5 shot-1 shot-2 shot-3 shot-4; do [ ! -s "$W/$f.png" ] || mv "$W/$f.png" "$CAP/"; done
+  SIZE=2560x1440 play "new; $Q; hideui 1; act 3 20; cover -.34 0; wait 6; shot keyart; quit"; [ ! -s "$W/keyart.png" ] || mv "$W/keyart.png" "$CAP/"
+}
+gfx() { SIZE=1920x1080 play "new; $Q; hideui 1; ${GFXVIEW:-act 3 16; wait 5; cam 2 -3 9}; wait 1; opt reducedMotion 1; speed .02; wait .5; gfx g_; quit"; for f in "$W"/g_*.png; do mv "$f" "$CAP/gfx/$(basename "$f" | sed 's/^g_//')"; done; }
+film() {
+  SIZE=1920x1080 play "new; $Q; hideui 1; act 3 20; cover -.34 0; wait 6; film hero 12 30; quit"; enc hero; mv "$W/hero.mp4" "$CAP/hero.mp4"
+  SIZE=1280x720 play "new; $Q; hideui 1; act 2 12; wait 5; film loop 9 30; quit"; enc loop
+  # the last second fades into the second before the first frame, so the loop has no jump to see
+  ffmpeg -v error -y -i "$W/loop.mp4" -filter_complex "[0]split[a][b];[a]trim=1:9,setpts=PTS-STARTPTS[m];[b]trim=0:1,setpts=PTS-STARTPTS[h];[m][h]xfade=transition=fade:duration=1:offset=7,format=yuv420p" -an -c:v libx264 -preset slow -crf 23 -maxrate 3400k -bufsize 7M -movflags +faststart "$CAP/loop.mp4" </dev/null; echo "  loop $(du -h "$CAP/loop.mp4" | cut -f1)"
+}
+trailer() {      # 45 s, cut on the music: throw at 2 s, the wire at 5.4 s, a new layer every four seconds from 8 s, everyone at 24 s, the last throw at 40 s
+  local pull="" i; for i in $(seq 1 44); do pull+="aim $(python3 -c "k=$i/44; print(f'{58+14*(1-k)**2:.2f} {.62*(1-(1-k)**2):.3f}')"); film a$(printf %02d "$i") .034 30; "; done
+  SIZE=1920x1080 play "new; $Q; wait 3; film a00 .5 30; ${pull}aim off; throw 58 .62; film a99 6 30; quit"; mkdir -p "$W/s1"; i=0; for f in "$W"/a[0-9][0-9]/*.jpg; do mv "$f" "$W/s1/$(printf %05d $i).jpg"; i=$((i + 1)); done; rm -rf "$W"/a[0-9][0-9]; enc s1
+  SIZE=1920x1080 play "new; $Q; act 1 7; wait 3; film s2 4.4 30; act 2 13; wait 4; film s3 4 30; quit"; enc s2; enc s3
+  SIZE=1920x1080 play "new; $Q; act 3 20; wait 4; ui drawer 3; wait .2; film s4 4 30; ui close; wait 2; film s5 4.4 30; quit"; enc s4; enc s5
+  SIZE=1920x1080 play "new; $Q; act 4 26; wait 4; film s6 8.4 30; quit"; enc s6
+  SIZE=1920x1080 play "new; $Q; act 5 14; found 4; wait 4; aim 112 .7; film s7 8 30; quit"; enc s7
+  SIZE=1920x1080 play "new; $Q; hideui 1; act 4 30; cover -.34 0; wait 6; film s8 6 30; quit"; enc s8; cut
+}
+cut() {
+  local a=() f="" i n=0 at=(0 8 12 16 20 24 32 40) len=(8 4 4 4 4 8 8 5); for i in 1 2 3 4 5 6 7 8; do [ -s "$W/s$i.mp4" ] || { echo "scene $i is missing"; return 1; }; a+=(-i "$W/s$i.mp4"); f+="[$n:v]trim=0:${len[$n]},setpts=PTS-STARTPTS,fps=30,tpad=stop_mode=clone:stop_duration=1,trim=0:${len[$n]},scale=1920:1080,setsar=1[v$n];"; n=$((n + 1)); done
+  for i in 0 1 2 3 4 5 6 7; do f+="[v$i]"; done
+  ffmpeg -v error -y "${a[@]}" -loop 1 -framerate 30 -t 5 -i tools/site/title.png -i audio/trailer.ogg -filter_complex "${f}concat=n=8:v=1[c];[8]format=rgba,fade=in:st=0:d=.8:alpha=1,setpts=PTS+40/TB[t];[c][t]overlay=eof_action=pass,fade=in:st=0:d=.5,fade=out:st=44.2:d=.8,format=yuv420p[v]" -map "[v]" -map 9:a -t 45 -c:v libx264 -preset medium -crf 18 -c:a aac -b:a 192k "$CAP/trailer.mp4" </dev/null; echo "  trailer $(du -h "$CAP/trailer.mp4" | cut -f1)"
+}
+use() {
+  mkdir -p docs/graphics; local f; for f in "$CAP"/gfx/*.png; do [ -s "$f" ] || continue; magick "$f" -resize '1280x>' -strip -quality 84 "docs/graphics/$(basename "${f%.png}").webp"; done
+  CAPTURES="$CAP" tools/site/build.sh "${1:-}"
+}
+case "${1:-all}" in all) stills; gfx; film; trailer; use --force;; stills|gfx|film|trailer|cut) "$1";; use) use "${2:-}";; *) sed -n 2,8p "$0"; exit 1;; esac
