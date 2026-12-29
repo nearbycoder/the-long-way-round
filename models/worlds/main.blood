@@ -1,0 +1,42 @@
+/// Worlds: `worlds bake OUT [names]` paints every map; with film arguments it path-traces the same maps on a lit ball (see show.blood).
+namespace bloodshot.worlds
+
+pub fn speck(name: u32, d: bloodshot.V3) -> Tx {
+    if name == 0u32 { return sun(d) }; if name == 1u32 { return home(d) }; if name == 2u32 { return moon(d) }; if name == 3u32 { return cinder(d) }; if name == 4u32 { return verdigris(d) }; if name == 5u32 { return marl(d) }; if name == 6u32 { return bellows(d) }; if name == 7u32 { return hush(d) }; if name == 8u32 { return child_a(d) }; if name == 9u32 { return child_b(d) }; if name == 10u32 { return ember(d) }
+    if name == 11u32 { return tuesday(d) }; if name == 12u32 { return brother(d) }; if name == 13u32 { return garden(d) }; if name == 14u32 { return rain(d) }; if name == 15u32 { return dover(d) }; if name == 16u32 { return chair(d) }; nine(d)
+}
+pub const NAMES: [str; 18] = ["sun", "home", "moon", "cinder", "verdigris", "marl", "bellows", "hush", "child_a", "child_b", "ember", "lost_1", "lost_2", "lost_3", "lost_4", "lost_5", "lost_6", "lost_7"]
+pub fn width_of(i: u32) -> u64 { if i == 6u32 || i == 7u32 { 2048 } else if i > 10u32 { 512 } else { 1024 } }
+
+/// Paints one world at twice the size, takes the slopes there, and rubs it down to size.
+pub struct Maps { pub w: u64, pub h: u64, pub a: Vec<u8> = [], pub n: Vec<u8> = [], pub m: Vec<u8> = [] }
+/// The height one row up or down, going over the pole when the map runs out.
+priv fn over(px: Vec<Tx>, bw: u64, x: u64, y: i64) -> f32 { let bh = bw / 2; let far = (x + bw / 2) % bw; if y < 0i64 { px[far].h } else if y >= bh.to_i64() { px[(bh - 1) * bw + far].h } else { px[y.to_u64() * bw + x].h } }
+pub fn paint(id: u32, w: u64) -> Maps needs { std.tasks.Tasks } {
+    let ss = 2u64; let bw = w * ss; let bh = bw / 2; let px = Vec.filled<Tx>(bw * bh, Tx {}); let count = bw * bh
+    std.tasks.par_for_chunks_mut(mut px.items.slice_mut(0u64, count), bw * 4u64) { ci, mut chunk => for i in 0u64..chunk.len { let x = i % bw; let y = ci * 4u64 + i / bw; let lat = (0.5 - (y.to_f32() + 0.5) / bh.to_f32()) * PI; let lon = ((x.to_f32() + 0.5) / bw.to_f32()) * TAU; chunk[i] = speck(id, dir(lon, lat)) } }
+    let o = Maps { w, h: w / 2 }; let step = TAU / bw.to_f32(); let k = 1.0 / (ss * ss).to_f32()
+    for y in 0..o.h { for x in 0..w { let c = v(0.0, 0.0, 0.0); let n = v(0.0, 0.0, 0.0); let r = 0.0f32; let ao = 0.0f32; let me = 0.0f32; let em = 0.0f32
+        for sy in 0..ss { for sx in 0..ss { let ix = x * ss + sx; let iy = y * ss + sy; let t = px[iy * bw + ix]; let lat = (0.5 - (iy.to_f32() + 0.5) / bh.to_f32()) * PI;
+            let reach = mx(1.0, mn(24.0, std.f32.floor(1.0 / mx(cs(lat), 0.02) + 0.5))).to_u64(); let e = (px[iy * bw + (ix + reach) % bw].h - px[iy * bw + (ix + bw - reach) % bw].h) / (2.0 * step * reach.to_f32() * mx(cs(lat), 0.004)); let nn = (over(px, bw, ix, iy.to_i64() - 1i64) - over(px, bw, ix, iy.to_i64() + 1i64)) / (2.0 * step)
+            n = n.add(v(-e, -nn, 1.0).unit()); c = c.add(t.c); r += t.rough; ao += t.ao; me += t.metal; em += t.emit } }
+        n = n.unit(); o.a.push(b8(srgb(c.x * k))); o.a.push(b8(srgb(c.y * k))); o.a.push(b8(srgb(c.z * k))); o.n.push(b8(n.x * 0.5 + 0.5)); o.n.push(b8(n.y * 0.5 + 0.5)); o.n.push(b8(n.z * 0.5 + 0.5)); o.m.push(b8(r * k)); o.m.push(b8(ao * k)); o.m.push(b8(me * k)); o.m.push(b8(em * k)) } }
+    o
+}
+priv fn has(want: Vec<str>, n: str) -> bool { if want.len() == 0 { return true }; for q in want { if q == n { return true } }; false }
+priv fn bake(dir_: str, want: Vec<str>, small: u64) needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } {
+    
+    for i in 0..18u32 { let name = NAMES[i.to_u64()]; if !has(want, name) { continue }; let t = paint(i, width_of(i) / small); write_pam("$dir_/${name}_a.pam", t.w, t.h, 3, t.a.clone()); write_pam("$dir_/${name}_n.pam", t.w, t.h, 3, t.n.clone()); write_pam("$dir_/${name}_m.pam", t.w, t.h, 4, t.m.clone()); std.sys.Stdio.eprintln("$name") }
+    if has(want, "env") { let o: Vec<u8> = []; for y in 0..256 { for x in 0..512 { let c = v(0.0, 0.0, 0.0); for s in 0..4 { let d = dir((x.to_f32() + 0.25 + 0.5 * (s % 2).to_f32()) / 512.0 * TAU, (0.5 - (y.to_f32() + 0.25 + 0.5 * (s / 2).to_f32()) / 256.0) * PI); c = c.add(room(d).clamp(v(0.0, 0.0, 0.0), v(1.0, 1.0, 1.0)).mul(0.25)) }; o.push(b8(srgb(c.x))); o.push(b8(srgb(c.y))); o.push(b8(srgb(c.z))) } }; write_pam("$dir_/env.pam", 512, 256, 3, move o) }
+    if has(want, "noise") { write_pam("$dir_/noise.pam", 256, 256, 4, noise_tile(256)) }
+    if has(want, "caustic") { write_pam("$dir_/caustic.pam", 512, 512, 3, caustic_tile(512)) }
+    if has(want, "glass_smudge") { let (a, b) = smudge_tile(1024); write_pam("$dir_/glass_smudge.pam", 1024, 1024, 4, move a); write_pam("$dir_/glass_smudge_n.pam", 1024, 1024, 3, move b) }
+    if has(want, "stars") { write_pam("$dir_/stars.pam", 1024, 1024, 4, star_tile(1024)) }
+}
+pub fn main() -> u8 {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio, std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() > 1 && args[0] == "bake" { let small = 1u64; let want: Vec<str> = []; for i in 2..args.len() { if args[i] == "small" { small = 4u64 } else { want.push(args[i].clone()) } }; bake(args[1].clone(), want, small) }
+        0
+    }
+}

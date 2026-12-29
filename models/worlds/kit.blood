@@ -1,0 +1,122 @@
+/// The enameller's bench. Every world in The Long Way Round is painted here: a direction on a ball goes in,
+/// and one speck of cloisonne comes out (height, colour, roughness, shade, metal, glow). Raised brass wire divides
+/// panes of coloured glass. Colour, normals and roughness all come from the same height, so the wires truly stand proud.
+namespace bloodshot.worlds
+
+pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+pub fn sn(x: f32) -> f32 { std.f32.sin(x) }
+pub fn cs(x: f32) -> f32 { std.f32.cos(x) }
+pub fn mn(a: f32, b: f32) -> f32 { std.f32.min(a, b) }
+pub fn mx(a: f32, b: f32) -> f32 { std.f32.max(a, b) }
+pub fn ab(a: f32) -> f32 { std.f32.abs(a) }
+pub fn sq(a: f32) -> f32 { std.f32.sqrt(mx(a, 0.0)) }
+pub fn cl(a: f32) -> f32 { mx(0.0, mn(1.0, a)) }
+pub fn ramp(a: f32, b: f32, x: f32) -> f32 { let t = cl((x - a) / (b - a)); t * t * (3.0 - 2.0 * t) }
+pub fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+pub fn fr(x: f32) -> f32 { x - std.f32.floor(x) }
+pub fn bump(x: f32, w: f32) -> f32 { std.f32.exp(-(x * x) / (w * w)) }
+pub fn fall(x: f32, w: f32) -> f32 { std.f32.exp(-mx(x, 0.0) / w) }
+pub const PI: f32 = 3.14159265
+pub const TAU: f32 = 6.2831853
+
+/// Colours are written the way people write them and kept in linear light.
+pub fn lin(s: f32) -> f32 { s * (s * (s * 0.305306 + 0.682171) + 0.0125229) }
+pub fn hx(c: u32) -> bloodshot.V3 { v(lin(((c >> 16u32) & 255u32).to_f32() / 255.0), lin(((c >> 8u32) & 255u32).to_f32() / 255.0), lin((c & 255u32).to_f32() / 255.0)) }
+pub fn srgb(l: f32) -> f32 { let c = cl(l); if c < 0.0031308 { c * 12.92 } else { 1.055 * std.f32.pow(c, 0.41666667) - 0.055 } }
+pub fn blend(a: bloodshot.V3, b: bloodshot.V3, t: f32) -> bloodshot.V3 { a.lerp(b, cl(t)) }
+pub fn tint(a: bloodshot.V3, b: bloodshot.V3) -> bloodshot.V3 { v(a.x * b.x, a.y * b.y, a.z * b.z) }
+pub fn pick(c: [u32], id: f32) -> bloodshot.V3 { let i = (cl(id) * c.len.to_f32() * 0.9999).to_u64(); hx(c[i]) }
+
+pub fn noise(seed: u32, d: bloodshot.V3, k: f32) -> f32 { bloodshot.Noise { seed }.perlin3(d.x * k + 3.7, d.y * k - 1.3, d.z * k + 8.1).value }
+pub fn fbm(seed: u32, d: bloodshot.V3, k: f32, o: u32) -> f32 { bloodshot.Noise { seed }.fbm3(d.x * k + 3.7, d.y * k - 1.3, d.z * k + 8.1, o) }
+pub fn hash(seed: u32, i: i32) -> f32 { cl(bloodshot.Noise { seed }.signed(i, i * 7 + 3, 11, 5) * 0.5 + 0.5) }
+/// Three independent noises at once: pushes a place about so nothing drawn from it is a perfect shape.
+pub fn warp(seed: u32, d: bloodshot.V3, k: f32, a: f32) -> bloodshot.V3 { v(d.x + a * noise(seed, d, k), d.y + a * noise(seed + 17u32, d, k), d.z + a * noise(seed + 31u32, d, k)) }
+
+/// A wire near this place: how far to its middle, and how thick it is (both in radians on the ball).
+@derive(Copy)
+pub struct Wire { pub d: f32 = 9.0, pub hw: f32 = 0.0 }
+pub fn wire(d: f32, hw: f32) -> Wire { if hw < 0.0012 { Wire {} } else { Wire { d: ab(d), hw } } }
+pub fn Wire.join(a: Wire, b: Wire) -> Wire { if a.d - a.hw < b.d - b.hw { a } else { b } }
+
+/// A field on the ball with how steeply it changes there, so its contour lines become wires of one even width.
+@derive(Copy)
+pub struct Slope { pub f: f32, pub g: f32 }
+pub fn slope(d: bloodshot.V3, f: bloodshot.V3 -> f32) -> Slope {
+    let e = 0.004f32; let up = if ab(d.y) > 0.9 { v(1.0, 0.0, 0.0) } else { v(0.0, 1.0, 0.0) }
+    let t = up.cross(d).unit(); let b = d.cross(t); let a = f(d)
+    let x = (f(d.add(t.mul(e))) - a) / e; let y = (f(d.add(b.mul(e))) - a) / e
+    Slope { f: a, g: mx(sq(x * x + y * y), 0.02) }
+}
+pub fn Slope.at(s: Slope, level: f32) -> f32 { (s.f - level) / s.g }
+
+/// A pane of a cracked or tiled ball: which one, how far to its edge, how far from its middle.
+@derive(Copy)
+pub struct Pane { pub edge: f32, pub id: f32, pub id2: f32, pub mid: f32, pub site: bloodshot.V3 }
+pub fn pane(seed: u32, d: bloodshot.V3, k: f32) -> Pane {
+    let p = v(d.x * k + 5.3, d.y * k + 2.9, d.z * k - 4.1); let c = bloodshot.Noise { seed }.worley3(p.x, p.y, p.z)
+    let g = c.f2_minus_f1.gradient; let gv = v(g.x, g.y, g.z); let n = d.unit(); let gt = gv.sub(n.mul(gv.dot(n))).length()
+    let f = c.f1.gradient; let s = v(p.x - c.f1.value * f.x, p.y - c.f1.value * f.y, p.z - c.f1.value * f.z)
+    Pane { edge: c.f2_minus_f1.value / (mx(gt, 0.25) * k), id: 0.5 + 0.4999 * sn(s.x * 9.1 + s.y * 12.7 + s.z * 7.3), id2: 0.5 + 0.4999 * sn(s.x * 5.9 - s.y * 8.3 + s.z * 14.9), mid: c.f1.value / k, site: v((s.x - 5.3) / k, (s.y - 2.9) / k, (s.z + 4.1) / k).unit() }
+}
+
+/// Flat drawing on the side of the ball: x east, y north, z towards you (behind the ball when negative).
+pub fn spot(d: bloodshot.V3, lon: f32, lat: f32) -> bloodshot.V3 {
+    let c = v(cs(lat) * sn(lon), sn(lat), cs(lat) * cs(lon)); let e = v(cs(lon), 0.0, -sn(lon)); let n = c.cross(e); v(d.dot(e), d.dot(n), d.dot(c))
+}
+pub fn dir(lon: f32, lat: f32) -> bloodshot.V3 { v(cs(lat) * sn(lon), sn(lat), cs(lat) * cs(lon)) }
+pub fn len2(x: f32, y: f32) -> f32 { sq(x * x + y * y) }
+pub fn box2(x: f32, y: f32, w: f32, h: f32, r: f32) -> f32 { let a = ab(x) - w + r; let b = ab(y) - h + r; len2(mx(a, 0.0), mx(b, 0.0)) + mn(mx(a, b), 0.0) - r }
+pub fn seg2(x: f32, y: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32 { let px = x - ax; let py = y - ay; let dx = bx - ax; let dy = by - ay; let t = cl((px * dx + py * dy) / mx(dx * dx + dy * dy, 0.000001)); len2(px - dx * t, py - dy * t) }
+pub fn turn(d: bloodshot.V3, axis: bloodshot.V3, a: f32) -> bloodshot.V3 { let c = cs(a); d.mul(c).add(axis.cross(d).mul(sn(a))).add(axis.mul(axis.dot(d) * (1.0 - c))) }
+
+/// One speck of the finished ball.
+@derive(Copy)
+pub struct Tx { pub h: f32 = 0.0, pub c: bloodshot.V3 = bloodshot.V3 { x: 0.0, y: 0.0, z: 0.0 }, pub rough: f32 = 0.3, pub ao: f32 = 1.0, pub metal: f32 = 0.0, pub emit: f32 = 0.0 }
+/// How this ball was made.
+@derive(Copy)
+pub struct Make {
+    pub seed: u32 = 1u32, pub gilt: u32 = 0xF2BE62u32, pub dirt: u32 = 0x6E4318u32, pub hh: f32 = 0.017, pub pool: f32 = 0.70, pub craze: f32 = 0.5, pub bubble: f32 = 0.6, pub cloud: f32 = 0.45, pub gloss: f32 = 0.10, pub flake: f32 = 0.5, pub aa: f32 = 0.0032
+}
+
+/// Lays glass of one colour up to the nearest wire, fires it, and rubs the wire back until it shines.
+pub fn enamel(d: bloodshot.V3, col: bloodshot.V3, w: Wire, m: Make) -> Tx {
+    let s = m.seed; let e = w.d - w.hw; let on = 1.0 - ramp(-m.aa, m.aa, e); let ex = mx(e, 0.0)
+    let wear = fbm(s + 3u32, d, 4.3, 3u32) + 0.5; let grime = fbm(s + 5u32, d, 9.0, 3u32)
+    // the wire: round shouldered, a little hammered, dark in its corners and bright where thumbs have been
+    let x = cl(w.d / mx(w.hw, 0.001)); let dome = sq(1.0 - 0.9 * x * x); let fat = cl(w.hw / 0.020)
+    let wh = m.hh * mix(0.45, 1.0, fat) * (0.45 + 0.55 * dome) * (1.0 + 0.10 * noise(s, d, 33.0))
+    let shine = cl(dome * 1.15 - 0.22 + (wear - 0.5) * 0.7 + 0.10 * grime)
+    let metal = blend(hx(m.dirt), hx(m.gilt), shine)
+    // the glass: cloudy pigment, darker where it pooled against the wire, milky in the middle of a big pane
+    let cloud = fbm(s + 7u32, d, 6.0, 4u32); let fine = noise(s + 9u32, d, 47.0); let pool = fall(ex, 0.017) * m.pool
+    let c = col.mul(mx(0.15, 1.0 + cloud * m.cloud * 1.6 + fine * 0.07))
+    c = blend(c, tint(c, c).mul(0.55), pool); c = c.mul(1.0 - 0.45 * pool)
+    c = blend(c, blend(c, v(0.80, 0.80, 0.76), 0.35), 0.45 * ramp(0.02, 0.11, ex) * ramp(-0.1, 0.5, cloud))
+    let h = m.hh * (0.34 * fall(ex, 0.016) + 0.05 * noise(s + 11u32, d, 15.0) + 0.02 * noise(s + 12u32, d, 60.0)); let rough = m.gloss + 0.16 * cl(grime + 0.1) + 0.10 * pool; let ao = 1.0 - 0.50 * fall(ex, 0.013) * (1.0 - on)
+    // bubbles that rose and burst, each a tiny crater with a bright lip
+    let b = pane(s + 13u32, d, 21.0); let size = (0.006 + 0.012 * b.id2 * b.id2) * ramp(1.0 - m.bubble * 0.5, 1.0 - m.bubble * 0.5 + 0.05, b.id)
+    if size > 0.002 && ex > 0.006 { let q = b.mid / size; let pit = 1.0 - ramp(0.55, 1.0, q); let lip = bump(q - 1.05, 0.28); h = h - m.hh * 0.30 * pit + m.hh * 0.10 * lip; c = c.mul(1.0 - 0.34 * pit).add(c.mul(0.55 * lip)); rough = rough + 0.08 * pit }
+    // crazing: hair cracks that hold a century of dust
+    if m.craze > 0.0 { let k = pane(s + 19u32, warp(s, d, 3.0, 0.10), 8.5); let there = ramp(0.02, 0.24, fbm(s + 21u32, d, 2.6, 2u32) + m.craze * 0.30 - 0.1); let line = (1.0 - ramp(0.0008, 0.0042, k.edge)) * there; c = c.mul(1.0 - 0.38 * line); h = h - m.hh * 0.05 * line; rough = rough + 0.22 * line }
+    // gilt that smeared off the wire when the ball was stoned flat
+    let smear = m.flake * fall(ex, 0.008) * ramp(0.08, 0.35, fbm(s + 23u32, d, 24.0, 2u32) + 0.25 * (wear - 0.5))
+    let gold = cl(on + smear * (1.0 - on) * 0.8)
+    Tx { h: mix(h, wh, on), c: blend(c, metal, gold), rough: mix(rough, mix(0.46, 0.20, shine) + 0.05 * fine, gold), ao: mix(ao, mix(0.72, 1.0, shine), on), metal: gold, emit: 0.0 }
+}
+/// Bare beaten metal between wires, for pewter and copper.
+pub fn beaten(d: bloodshot.V3, col: u32, dirt: u32, w: Wire, m: Make) -> Tx {
+    let t = enamel(d, hx(col), w, Make { craze: 0.0, bubble: 0.0, ..m }); let e = w.d - w.hw; let on = 1.0 - ramp(-m.aa, m.aa, e)
+    let k = pane(m.seed + 41u32, d, 9.0); let dent = k.mid * 9.0; let age = cl(0.5 + 1.1 * fbm(m.seed + 43u32, d, 5.0, 4u32)); let c = blend(hx(dirt), hx(col), age * 0.8 + 0.3 * dent - 0.25 * fall(mx(e, 0.0), 0.02))
+    let h = m.hh * (0.30 * fall(mx(e, 0.0), 0.012) + 0.42 * dent * dent)
+    Tx { h: mix(h, t.h, on), c: blend(c, t.c, on), rough: mix(0.30 + 0.22 * (1.0 - age), t.rough, on), ao: t.ao, metal: 1.0, emit: 0.0 }
+}
+
+// ------------------------------------------------------------------ paper
+/// Writes a picture as .pam (plain bytes); models/build.sh turns those into png.
+pub fn write_pam(path: str, w: u64, h: u64, ch: u64, move px: Vec<u8>) needs { std.sys.Fs, std.sys.Stdio } {
+    let o: Vec<u8> = []; let kind = if ch == 4 { "RGB_ALPHA" } else { "RGB" }
+    let head = std.bytes.of_str("P7\nWIDTH $w\nHEIGHT $h\nDEPTH $ch\nMAXVAL 255\nTUPLTYPE $kind\nENDHDR\n"); o.push_bytes(head.view_of()); o.push_bytes(px.view_of())
+    try { std.sys.Fs.write(path, o)? } catch { std.sys.IoError { .. } => std.sys.Stdio.eprintln("could not write $path") }
+}
+pub fn b8(x: f32) -> u8 { (cl(x) * 255.0 + 0.5).to_u8() }

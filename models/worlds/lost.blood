@@ -1,0 +1,73 @@
+/// The seven worlds Winifred left off her parts list. Each one is a small picture of its name.
+namespace bloodshot.worlds
+
+priv fn llon(d: bloodshot.V3) -> f32 { std.f32.atan2(d.x, d.z) }
+priv fn llat(d: bloodshot.V3) -> f32 { std.f32.asin(mx(-1.0, mn(1.0, d.y))) }
+
+/// Tuesday: a calendar. Mondays are crossed off. Tuesday is the one that is lit.
+pub fn tuesday(d: bloodshot.V3) -> Tx {
+    let r = mx(cs(llat(d)), 0.03); let u = (llon(d) / TAU + 0.5) * 14.0; let t = llat(d) / 0.30 + 20.5; let col = std.f32.floor(u).to_i32() % 7i32; let row = std.f32.floor(t).to_i32(); let w14 = TAU * r / 14.0; let x = (fr(u) - 0.5) * w14; let y = (fr(t) - 0.5) * 0.30; let cap = ab(llat(d)) > 1.05
+    let w = wire((0.5 - ab(fr(u) - 0.5)) * w14, 0.013).join(wire((0.5 - ab(fr(t) - 0.5)) * 0.30, 0.013)); let m = Make { seed: 201u32, cloud: 0.4 }; if cap { return enamel(d, hx(0x33475A), wire(ab(llat(d)) - 1.05, 0.022), m) }; if ab(llat(d)) > 0.99 { w = wire(ab(llat(d)) - 1.05, 0.022) }
+    let c = pick([0x7F93A0, 0x93A5AC, 0x6B8290, 0xA9B4B4], hash(202u32, col * 13i32 + row)); let glow = 0.0f32
+    if col == 1i32 || col == 5i32 { let k = mn(seg2(x, y, -0.065, -0.065, 0.065, 0.065), seg2(x, y, -0.065, 0.065, 0.065, -0.065)); if col == 1i32 { w = w.join(wire(k, 0.010)) } }
+    if col == 2i32 { c = hx(0xF5BE3C); w = w.join(wire(len2(x, y) - 0.070, 0.011)); if len2(x, y) < 0.070 { c = hx(0xFFF0BE) }; glow = 0.55 }
+    let o = enamel(d, c, w, m); Tx { emit: glow * (1.0 - o.metal), ..o }
+}
+/// Little Brother: a striped jumper, and a small one always tied to a big one.
+pub fn brother(d: bloodshot.V3) -> Tx {
+    let y = llat(d) + 0.035 * sn(llon(d) * 30.0) * mx(0.0, cs(llat(d))); let f = y / 0.19 + 20.0; let i = std.f32.floor(f).to_i32(); let near = mn(fr(f), 1.0 - fr(f)) * 0.19 * 0.72; let w = wire(near, 0.013); let c = pick([0x1D3C66, 0xF1E4C6, 0xB5392B, 0xF1E4C6, 0x1D3C66, 0x3D7A78], (i % 6i32).to_f32() / 6.0 + 0.01); let knit = 0.88 + 0.14 * sn(llon(d) * 120.0 + y * 120.0) * sn(llon(d) * 120.0 - y * 120.0)
+    let col = c.mul(knit)
+    for j in 0i32..3i32 { let p = spot(d, j.to_f32() * TAU / 3.0 + 0.3, 0.05); if p.z < 0.2 { continue }
+        let big = len2(p.x + 0.14, p.y - 0.06) - 0.27; let small = len2(p.x - 0.29, p.y + 0.17) - 0.115; let m = mn(big, small); if m < 0.06 { if m < 0.0 { w = wire(m, 0.024); if big < 0.0 { col = blend(hx(0xE9A53A), hx(0xF8DFA0), ramp(-0.05, -0.26, big)); w = w.join(wire(big + 0.075, 0.009)) } else { col = hx(0xD9472E); w = w.join(wire(small + 0.045, 0.008)) } } else { w = wire(m, 0.024) } }
+        let tie = seg2(p.x, p.y, 0.09, -0.07, 0.20, -0.12); w = w.join(wire(tie, 0.015)) }
+    enamel(d, col, w, Make { seed: 206u32, cloud: 0.35 })
+}
+/// The Garden: every pane is a flower or a leaf.
+pub fn garden(d: bloodshot.V3) -> Tx {
+    let k = pane(211u32, d, 2.55); let s = k.site; let up = if ab(s.y) > 0.9 { v(1.0, 0.0, 0.0) } else { v(0.0, 1.0, 0.0) }; let e = up.cross(s).unit(); let n = s.cross(e); let x = d.dot(e); let y = d.dot(n); let r = len2(x, y); let a = std.f32.atan2(y, x) + k.id * 6.0; let big = 0.085 + 0.10 * k.id2; let np = if k.id > 0.5 { 5.0f32 } else { 8.0f32 }; let lobe = ab(cs(a * np * 0.5)); let edge = (big * (0.62 + 0.38 * lobe) - r) * 0.85
+    let leaf = pane(212u32, warp(213u32, d, 3.0, 0.1), 6.0); let w = wire(edge, 0.014); let m = Make { seed: 214u32, cloud: 0.4 }; let mid = big * 0.30
+    if edge > 0.0 { let sep = ab(sn(a * np * 0.5)); let c = pick([0xF4A6B8, 0xFFFFFF, 0xF2C230, 0xC23A5C, 0xB9A0E0, 0xF6F0E0], k.id); w = w.join(wire(r - mid, 0.012)); if r > mid { w = w.join(wire(lobe * r * 2.0 / np, 0.0065)) ; c = blend(c, c.mul(0.45), ramp(big * 0.7, mid, r)) } else { c = hx(0xF0A81E); if k.id2 > 0.5 { c = hx(0x6B3A1A) } }; return enamel(d, c.mul(0.92 + 0.08 * sep), w, m) }
+    let c = pick([0x1F5A2E, 0x3F8A3C, 0x2B7048, 0x6FA544, 0x17463A], leaf.id); enamel(d, c, w.join(wire(leaf.edge, 0.0085)), m)
+}
+/// Mostly Rain: slanted rain, grey on grey, and one yellow umbrella.
+pub fn rain(d: bloodshot.V3) -> Tx {
+    let lat = llat(d); let r = mx(cs(lat), 0.05); let u = (llon(d) / TAU + 0.5) * 22.0 + lat * 2.2; let i = std.f32.floor(u).to_i32() % 22i32; let x = (fr(u + 40.0) - 0.5) * TAU * r / 22.0; let hh = hash(221u32, i); let t = lat / 0.52 + 10.0 + hh * 3.0; let y = (fr(t) - 0.5) * 0.52; let j = std.f32.floor(t).to_i32(); let g = fbm(222u32, d, 1.6, 3u32)
+    let c = blend(pick([0x5E7488, 0x73899A, 0x4C6277, 0x869AA6], hash(223u32, i * 5i32)), hx(0x2F4256), ramp(-0.05, 0.35, g)); let w = wire((0.5 - ab(fr(u + 40.0) - 0.5)) * TAU * r / 22.0, 0.0062 * ramp(0.1, 0.4, r)); let show = hash(224u32, i * 31i32 + j) > 0.25 && r > 0.32
+    if show { let ty = y * 1.0; let s = 0.032 * (0.7 + 0.5 * hash(225u32, i + j * 3i32)); let q = if ty > 0.0 { let k = ty / (s * 3.4); ab(x) - s * (1.0 - k) * sq(1.0 - k * 0.6) } else { len2(x, ty) - s }; if ty < s * 3.4 { w = w.join(wire(q, 0.010)); if q < 0.0 { c = hx(0xC9E4EE) } } }
+    for k in 0i32..2i32 { let p = spot(d, k.to_f32() * PI + 0.9, 0.0); if p.z < 0.3 { continue }
+        let scal = 0.030 * ab(cs(p.x * 20.94)); let dome = mx(len2(p.x, p.y) - 0.30, -(p.y - scal + 0.004)); let pole = mn(seg2(p.x, p.y, 0.0, 0.0, 0.0, -0.27), ab(len2(p.x - 0.045, p.y + 0.27) - 0.045) + (if p.y > -0.27 { 1.0f32 } else { 0.0f32 })); if dome < 0.05 { if dome < 0.0 { let a = p.x / mx(sq(0.09 - p.y * p.y), 0.02); w = wire(dome, 0.020).join(wire((ab(fr(a * 1.5 + 0.5) - 0.5)) * 0.2 * mx(0.15, sq(1.0 - p.y / 0.3)), 0.009)); c = if fr(std.f32.floor(a * 1.5 + 5.5 - 0.5 + 0.5) * 0.5) > 0.25 { hx(0xF6C223) } else { hx(0xFFD84E) } } else { w = w.join(wire(dome, 0.020)) } }; w = w.join(wire(pole, 0.014)) }
+    enamel(d, c, w, Make { seed: 226u32, gloss: 0.05, cloud: 0.5 })
+}
+priv fn cliff_top(p: bloodshot.V3) -> f32 { llat(p) - 0.36 - 0.10 * fbm(232u32, v(p.x, 0.0, p.z), 1.8, 3u32) - 0.05 * sn(llon(p) * 2.0) }
+priv fn cliff_foot(p: bloodshot.V3) -> f32 { llat(p) + 0.20 - 0.16 * fbm(233u32, v(p.x, 0.0, p.z), 4.5, 4u32) }
+/// Dover: white cliffs with grass on, the sea under them, and somebody's boat.
+pub fn dover(d: bloodshot.V3) -> Tx {
+    let lon = llon(d); let lat = llat(d); let m = Make { seed: 231u32, cloud: 0.35 };
+    let a = slope(d, cliff_top); let b = slope(d, cliff_foot); let grass = a.at(0.0); let sea = b.at(0.0); let sky = a.at(0.13); let w = wire(grass, 0.017).join(wire(sea, 0.018)).join(wire(sky, 0.012))
+    if a.f > 0.13 { let s = slope(d, |p| fbm(234u32, warp(235u32, p, 1.4, 0.3), 1.8, 2u32)); return enamel(d, if s.f > 0.10 { hx(0xF3F0E6) } else { hx(0x9CC7DB) }, w.join(wire(s.at(0.10), 0.010)), m) }
+    if a.f > 0.0 { return enamel(d, hx(0x5E9A3C), w, m) }
+    if b.f > 0.0 { let cr = pane(236u32, v(d.x * 1.9, d.y * 0.55, d.z * 1.9), 5.0); let c = blend(hx(0xFBF8EE), hx(0xC9CFC8), 0.7 * ramp(-0.05, 0.35, fbm(237u32, v(d.x * 9.0, d.y * 1.6, d.z * 9.0), 1.0, 3u32))); return enamel(d, c, w.join(wire(cr.edge * 0.6, 0.0052)), m) }
+    let f = -b.f / 0.13; let ff = f + 0.30 * sn(lon * 14.0 + std.f32.floor(f) * 1.7); let i = std.f32.floor(ff).to_i32(); w = w.join(wire(mn(fr(ff), 1.0 - fr(ff)) * 0.13 * 0.7, 0.0095)); let c = if -sea < 0.045 { hx(0xE9F4F0) } else { pick([0x2C7F86, 0x1E6377, 0x3A97A0, 0x164E66], hash(238u32, i)) }
+    let p = spot(d, 2.6, -0.56); if p.z > 0.3 { let sail = mx(mx(-(p.x - 0.012), p.y - 0.22 + p.x * 1.5), -(p.y - 0.02)); let sail2 = mx(mx(p.x + 0.012, p.y - 0.18 - p.x * 1.8), -(p.y - 0.02)); let hull = mx(ab(p.x) - 0.15 - p.y * 0.6, ab(p.y + 0.025) - 0.030); let q = mn(mn(sail, sail2), hull); if q < 0.02 { w = if q < 0.0 { wire(q, 0.010) } else { w.join(wire(q, 0.010)) }; if q < 0.0 { c = if hull < mn(sail, sail2) { hx(0xB5322A) } else { hx(0xFCF6E6) } } } }
+    enamel(d, c, w, m)
+}
+priv fn chair_sdf(x: f32, y: f32) -> (f32, f32) {
+    let ax = ab(x); let back = box2(x, y - 0.075, 0.110, 0.155, 0.055); let wing = box2(ax - 0.118, y - 0.065, 0.026, 0.085, 0.022); let arm = box2(ax - 0.142, y + 0.055, 0.032, 0.062, 0.028); let seat = box2(x, y + 0.075, 0.118, 0.042, 0.020); let leg = box2(ax - 0.120 - (y + 0.15) * -0.15, y + 0.150, 0.012, 0.036, 0.006); (mn(mn(back, wing), mn(arm, seat)), leg)
+}
+/// The Good Chair: buttoned oxblood leather, and the chair itself, twice.
+pub fn chair(d: bloodshot.V3) -> Tx {
+    let lat = llat(d); let r = mx(cs(lat), 0.04); let a = (llon(d) / TAU + 0.5) * 12.0; let b = lat / 0.46; let p = a + b + 20.0; let q = a - b + 20.0; let sx = TAU * r / 12.0; let k = sx * 0.46 / sq(sx * sx + 0.2116); let dp = mn(fr(p), 1.0 - fr(p)) * k; let dq = mn(fr(q), 1.0 - fr(q)) * k; let e = mn(dp, dq); let bt = len2(dp, dq); let puff = 1.0 - fall(e, 0.050); let m = Make { seed: 241u32, craze: 0.8, bubble: 0.0, cloud: 0.4, gloss: 0.16 }
+    for j in 0i32..2i32 { let s = spot(d, j.to_f32() * PI + 0.5, 0.0); if s.z < 0.3 { continue }; let g = len2(s.x, s.y); if g > 0.43 { continue }
+        let (body, leg) = chair_sdf(s.x, s.y + 0.02); let ring = wire(g - 0.40, 0.024).join(wire(g - 0.35, 0.010)); let c = hx(0xF1E4C4); if body < 0.0 { ring = wire(body, 0.014); let seat = box2(s.x, s.y + 0.095, 0.118, 0.042, 0.020); let arm = box2(ab(s.x) - 0.142, s.y + 0.075, 0.032, 0.062, 0.028); ring = ring.join(wire(mn(seat, arm), 0.0085)).join(wire(len2(ab(s.x) - 0.045, fr((s.y + 0.02) * 11.0) / 11.0 - 0.045) - 0.003, 0.006)); c = if arm < 0.0 { hx(0x8E2A1E) } else if seat < 0.0 { hx(0xC04A30) } else { hx(0xA8351F) } } else { ring = ring.join(wire(body, 0.014)).join(wire(leg, 0.009)); if leg < 0.0 { c = hx(0x4A2A16) } else if g > 0.35 { c = hx(0x1F4A3E) } }; return enamel(d, c, ring, Make { seed: 242u32 }) }
+    let t = enamel(d, blend(hx(0x3E0B0C), hx(0x8E1F1A), puff), wire(bt - 0.0, 0.022 * ramp(0.12, 0.35, r)), m); let on = t.metal; Tx { h: t.h + (1.0 - on) * (0.040 * puff * sq(puff) - 0.012), ao: t.ao * mix(0.55, 1.0, puff), rough: t.rough + 0.05, ..t }
+}
+/// Nine Years Old: a window of night, nine stars, and the comet she missed.
+pub fn nine(d: bloodshot.V3) -> Tx {
+    let q = turn(d, v(0.25, 0.10, 0.96).unit(), 0.42); let lon = std.f32.atan2(q.x, q.z); let lat = llat(q); let s = slope(d, |p| fbm(251u32, warp(252u32, p, 1.2, 0.45), 1.3, 3u32)); let m = Make { seed: 253u32, cloud: 0.55 }
+    let c = if s.f > 0.12 { hx(0x23306E) } else if s.f > -0.10 { hx(0x141F52) } else { hx(0x0B1238) }; let w = wire(s.at(0.12), 0.0085).join(wire(s.at(-0.10), 0.0085)); let glow = 0.0f32
+    // the comet: a head at one end, and a tail that goes nearly all the way round
+    let u = (lon + PI) / TAU; let y = lat - 0.10 * sn(lon * 1.0 + 0.6); let x = u - 0.12; if x > 0.0 && x < 0.80 { let half = 0.150 * sq(1.0 - x / 0.80) * ramp(-0.02, 0.05, x) + 0.02 * x; let e = ab(y) - half; if e < 0.05 { w = if e < 0.0 { wire(e, 0.017) } else { w.join(wire(e, 0.017)) } }; if e < 0.0 { let lane = y / mx(half, 0.01) * 2.5 + 0.5; let i = std.f32.floor(lane).to_i32(); w = w.join(wire(mn(fr(lane), 1.0 - fr(lane)) * half / 2.5, 0.0085)); c = blend(pick([0xFFE9A8, 0xF6B53C, 0xFFF6DC, 0xF0903A], hash(254u32, i + 9i32)), hx(0x3E6FB8), ramp(0.35, 0.95, x / 0.80)); glow = 0.65 * (1.0 - x / 0.80) } }
+    let h = spot(q, -PI + 0.12 * TAU + 0.06, 0.10 * sn(-PI + 0.12 * TAU + 0.66)); let hd = len2(h.x, h.y) - 0.185; if h.z > 0.0 && hd < 0.05 { w = if hd < 0.0 { wire(hd, 0.022).join(wire(hd + 0.075, 0.011)) } else { w.join(wire(hd, 0.022)) }; if hd < 0.0 { c = if hd < -0.075 { hx(0xFFFBEA) } else { hx(0xBFE4F2) }; glow = 0.95 } }
+    for i in 0i32..9i32 { let up = if i % 2i32 == 0i32 { 1.0f32 } else { -1.0f32 }; let p = spot(q, i.to_f32() * TAU / 9.0 + 0.3, up * (0.52 + 0.24 * hash(255u32, i))); if p.z < 0.3 { continue }; let r = len2(p.x, p.y); if r > 0.16 { continue }; let a = std.f32.atan2(p.x, p.y); let t = ab(fr(a / TAU * 5.0 + 0.5) - 0.5) * 2.0; let e = r - (0.052 + 0.075 * (1.0 - t) * (1.0 - t * 0.35)) ; e = e * 0.72; if e < 0.0 { w = wire(e, 0.011); c = hx(0xFFD765); glow = 0.8 } else { w = w.join(wire(e, 0.011)) } }
+    let t = enamel(d, c, w, m); Tx { emit: glow * (1.0 - t.metal), ..t }
+}

@@ -1,0 +1,81 @@
+/// The other pictures the machine needs: the room it stands in, tiling noise, light through water, dirty glass and stars.
+namespace bloodshot.worlds
+
+/// A clockmaker's room at dusk. A tall warm window, a cool one opposite, a lamp, dark panelling. Few bright things, sharply edged, so brass has something to say.
+pub fn room(d: bloodshot.V3) -> bloodshot.V3 {
+    let lon = std.f32.atan2(d.x, d.z); let u = (lon / TAU + 1.0) - std.f32.floor(lon / TAU + 1.0); let el = std.f32.asin(mx(-1.0, mn(1.0, d.y))); let c = if el > 0.0 { hx(0x1A110B) } else { hx(0x0D0806) }
+    // panelled walls that lift a little towards the window
+    let p = fr(u * 16.0); let rail = 1.0 - ramp(0.010, 0.022, mn(p, 1.0 - p)); let grain = 0.8 + 0.5 * fbm(301u32, v(d.x * 9.0, d.y * 1.2, d.z * 9.0), 1.5, 3u32); let near = bump(mn(ab(u - 0.60), 1.0 - ab(u - 0.60)), 0.20); let wall = hx(0x4A2A15).mul(grain * (0.35 + 1.0 * near)); c = blend(c, wall.mul(1.0 - 0.7 * rail), ramp(0.95, 0.80, el) * ramp(-0.30, -0.22, el)); c = c.add(hx(0x9A5A28).mul(0.30 * bump(el + 0.24, 0.035)))
+    // ceiling: a soft pool of lamplight, not quite overhead
+    let over = d.sub(v(0.22, 0.92, -0.32).unit()).length(); c = c.add(v(0.42, 0.25, 0.11).mul(bump(over, 0.42))).add(v(1.0, 0.80, 0.50).mul(1.0 - ramp(0.10, 0.15, over)))
+    // the big window, two by four panes
+    let wx = (u - 0.60) / 0.105; let wy = (el - 0.52) / 0.46; let e = mx(ab(wx) - 1.0, ab(wy) - 1.0); let bars = mx(ramp(0.030, 0.012, ab(wx)), ramp(0.028, 0.010, ab(fr(wy * 2.0) - 0.5) * 0.5 - 0.0)); bars = mx(ramp(0.045, 0.020, ab(wx)), ramp(0.05, 0.02, mn(fr(wy * 1.5 + 0.5), 1.0 - fr(wy * 1.5 + 0.5)) / 1.5)); let sky = blend(v(1.0, 0.62, 0.30), v(1.0, 0.93, 0.76), ramp(-0.9, 0.7, wy)); let g = 1.0 - ramp(-0.02, 0.03, e); c = blend(c, sky.mul(1.0 - 0.94 * bars), g); c = c.add(v(0.36, 0.19, 0.07).mul(fall(e, 0.45) * (1.0 - g)))
+    // the cool one opposite: narrower, dimmer
+    let kx = (u - 0.13) / 0.075; let ky = (el - 0.42) / 0.40; let k = mx(ab(kx) - 1.0, ab(ky) - 1.0); let kg = 1.0 - ramp(-0.05, 0.10, k); let kb = ramp(0.06, 0.03, ab(kx)); c = blend(c, v(0.30, 0.48, 0.72).mul(1.0 - 0.9 * kb), kg); c = c.add(v(0.05, 0.09, 0.15).mul(fall(k, 0.6) * (1.0 - kg)))
+    // a strip of brass gaslight far off, and the pale bench below
+    let sx = (u - 0.36) / 0.010; let sy = (el - 0.35) / 0.26; c = c.add(v(1.0, 0.86, 0.62).mul((1.0 - ramp(0.8, 1.1, ab(sx))) * (1.0 - ramp(0.95, 1.02, ab(sy))))); c = c.add(v(0.20, 0.11, 0.05).mul(bump(el + 0.62, 0.16) * bump(mn(ab(u - 0.62), 1.0 - ab(u - 0.62)), 0.16)))
+    c
+}
+
+priv fn wrap_blur(f: Vec<f32>, n: u64) -> Vec<f32> {
+    let k = [0.054f32, 0.244, 0.403, 0.244, 0.054]; let a = Vec.filled<f32>(n * n, 0.0f32); let b = Vec.filled<f32>(n * n, 0.0f32)
+    for y in 0..n { for x in 0..n { let s = 0.0f32; for i in 0..5u64 { s += k[i] * f[y * n + (x + n + i - 2u64) % n] }; a[y * n + x] = s } }
+    for y in 0..n { for x in 0..n { let s = 0.0f32; for i in 0..5u64 { s += k[i] * a[((y + n + i - 2u64) % n) * n + x] }; b[y * n + x] = s } }
+    b
+}
+priv fn level(f: Vec<f32>) -> Vec<f32> {
+    let lo = 9.0f32; let hi = -9.0f32; for x in f { lo = mn(lo, x); hi = mx(hi, x) }; let nb = 65536u64; let count = Vec.filled<u64>(nb + 1u64, 0u64)
+    for x in f { let i = (cl((x - lo) / mx(hi - lo, 0.000001)) * 65535.0).to_u64(); count[i] = count[i] + 1u64 }; let sum = 0u64; for i in 0..nb { let c = count[i]; count[i] = sum; sum += c }
+    let o: Vec<f32> = []; for x in f { let i = (cl((x - lo) / mx(hi - lo, 0.000001)) * 65535.0).to_u64(); o.push(count[i].to_f32() / f.len().to_f32()); count[i] = count[i] + 1u64 }; o
+}
+/// r soft value noise, g fbm, b cells, a blue noise.
+pub fn noise_tile(n: u64) -> Vec<u8> {
+    let z = bloodshot.Noise { seed: 401u32 }; let bl: Vec<f32> = []; for i in 0..n * n { bl.push(z.hash2((i % n).to_i32(), (i / n).to_i32())) }; for _i in 0..6 { let lo = wrap_blur(bl, n); for i in 0..n * n { bl[i] = bl[i] - lo[i] }; bl = level(bl) }
+    let va: Vec<f32> = []; let fb: Vec<f32> = []; let wo: Vec<f32> = []; for i in 0..n * n { let u = (i % n).to_f32() / n.to_f32(); let w = (i / n).to_f32() / n.to_f32(); va.push(z.value2_tile(u, w, 32u32, 32u32)); fb.push(z.fbm2_tile(u, w, bloodshot.TileNoiseOptions { period_x: 5u32, period_y: 5u32, octaves: 6u32, gain: 0.5 })); let (f1, _d) = z.worley2_tile(u, w, 12u32, 12u32); wo.push(f1) }
+    let fl = level(fb); let o: Vec<u8> = []; for i in 0..n * n { o.push(b8(va[i])); o.push(b8(mix(fl[i], fb[i], 0.35))); o.push(b8(wo[i] * 0.95)); o.push(b8(bl[i])) }; o
+}
+
+/// Light through rippled ice: a parallel beam is bent by a wavy surface and lands on a floor. Where many rays land it is bright.
+pub fn caustic_tile(n: u64) -> Vec<u8> {
+    let waves: Vec<(f32, f32, f32, f32)> = []; for i in 0i32..34i32 { let a = hash(411u32, i) * TAU; let k = 1.6 + 7.5 * hash(412u32, i); let kx = std.f32.floor(k * cs(a) + 0.5); let ky = std.f32.floor(k * sn(a) + 0.5); let kk = len2(kx, ky); if kk > 0.5 { waves.push((kx, ky, hash(413u32, i) * TAU, 0.055 / std.f32.pow(kk, 1.55))) } }
+    let acc = Vec.filled<f32>(n * n, 0.0f32); let m = n * 5u64; let nf = n.to_f32()
+    for y in 0..m { for x in 0..m { let u = (x.to_f32() + 0.5) / m.to_f32(); let w = (y.to_f32() + 0.5) / m.to_f32(); let gx = 0.0f32; let gy = 0.0f32
+        for q in waves { let p = TAU * (q.0 * u + q.1 * w) + q.2; let c = cs(p + 0.6 * sn(p)) * q.3; gx += c * q.0; gy += c * q.1 }
+        let px = (u + gx * 0.62 + 4.0) * nf; let py = (w + gy * 0.62 + 4.0) * nf; let ix = std.f32.floor(px); let iy = std.f32.floor(py); let fx = px - ix; let fy = py - iy; let a = ix.to_u64() % n; let b = iy.to_u64() % n; let a1 = (a + 1u64) % n; let b1 = (b + 1u64) % n
+        acc[b * n + a] = acc[b * n + a] + (1.0 - fx) * (1.0 - fy); acc[b * n + a1] = acc[b * n + a1] + fx * (1.0 - fy); acc[b1 * n + a] = acc[b1 * n + a] + (1.0 - fx) * fy; acc[b1 * n + a1] = acc[b1 * n + a1] + fx * fy } }
+    let soft = wrap_blur(acc, n); let o: Vec<u8> = []; for i in 0..n * n { let e = mix(acc[i], soft[i], 0.6) / 25.0; let x = mx(0.0, e - 0.42); let c = 1.0 - std.f32.exp(-0.62 * x * sq(x) - 0.10 * x); o.push(b8(c)); o.push(b8(c)); o.push(b8(c)) }; o
+}
+
+priv fn near0(a: f32) -> f32 { a - std.f32.floor(a + 0.5) }
+/// Handled glass: r roughness, g shade under dust, b dust, a how greasy. Second picture: hair scratches as a normal map.
+pub fn smudge_tile(n: u64) -> (Vec<u8>, Vec<u8>) {
+    let z = bloodshot.Noise { seed: 421u32 }; let nf = n.to_f32(); let r = Vec.filled<f32>(n * n, 0.0f32); let du = Vec.filled<f32>(n * n, 0.0f32); let ht = Vec.filled<f32>(n * n, 0.0f32); let ni = n.to_i32()
+    for y in 0..n { for x in 0..n { let u = (x.to_f32() + 0.5) / nf; let w = (y.to_f32() + 0.5) / nf; let q = z.fbm2_tile(u, w, bloodshot.TileNoiseOptions { period_x: 3u32, period_y: 3u32, octaves: 5u32, gain: 0.55 }); let fine = z.fbm2_tile(u, w, bloodshot.TileNoiseOptions { period_x: 40u32, period_y: 40u32, octaves: 3u32, gain: 0.5 }); let s = 0.10 + 0.26 * ramp(0.42, 0.68, q) + 0.05 * (fine - 0.5)
+        // three passes of the cloth, each an arc of parallel streaks
+        for i in 0i32..4i32 { let cx = hash(422u32, i); let cy = hash(423u32, i); let rr = 0.20 + 0.16 * hash(424u32, i); let dx = near0(u - cx); let dy = near0(w - cy); let rad = len2(dx, dy); let band = 1.0 - ramp(0.05, 0.085, ab(rad - rr)); if band > 0.0 { let a = std.f32.atan2(dy, dx); let st = fbm(425u32 + i.to_u32(), v(rad * 90.0, a * 0.7, 0.0), 1.0, 3u32); let along = ramp(0.0, 0.6, sn(a * 0.5 + i.to_f32() * 1.7) + 0.3); s = mix(s, 0.07 + 0.26 * cl(st + 0.42), 0.75 * band * along) } }
+        r[y * n + x] = s } }
+    // fingerprints: ridges bent round a core, pressed unevenly
+    for i in 0i32..11i32 { let cx = hash(431u32, i) * nf; let cy = hash(432u32, i) * nf; let a = (hash(433u32, i) - 0.5) * 2.4; let ca = cs(a); let sa = sn(a); let sz = 34.0 + 10.0 * hash(434u32, i); let k = 46i32; let press = 0.55 + 0.45 * hash(435u32, i)
+        for yy in -k..k { for xx in -k..k { let x = xx.to_f32(); let y = yy.to_f32(); let px = (x * ca + y * sa) / (sz * 0.76); let py = (-x * sa + y * ca) / sz; let e = len2(px, py); if e > 1.0 { continue }
+            let loopy = len2(px * 1.05, py + 0.25 - 0.55 * px * px) * 8.5 + 1.3 * noise(436u32 + i.to_u32(), v(px, py, 0.0), 2.2); let ridge = 0.5 + 0.5 * sn(loopy * TAU); let blot = ramp(-0.35, 0.25, noise(437u32, v(px + i.to_f32() * 3.0, py, 0.0), 2.6)); let f = ramp(1.0, 0.78, e) * press * blot; let ix = ((cx.to_i32() + xx) % ni + ni) % ni; let iy = ((cy.to_i32() + yy) % ni + ni) % ni; let j = (iy.to_i64() * ni.to_i64() + ix.to_i64()).to_u64(); r[j] = mix(r[j], 0.14 + 0.44 * ridge, f * 0.85) } } }
+    // dust: specks, and a few bent hairs
+    for i in 0i32..1500i32 { let cx = (hash(441u32, i) * nf).to_i32(); let cy = (hash(442u32, i) * nf).to_i32(); let big = 0.6 + 1.7 * hash(443u32, i) * hash(444u32, i); for yy in -3i32..4i32 { for xx in -3i32..4i32 { let g = 1.0 - ramp(big * 0.5, big + 0.6, len2(xx.to_f32(), yy.to_f32())); let ix = ((cx + xx) % ni + ni) % ni; let iy = ((cy + yy) % ni + ni) % ni; let j = (iy * ni + ix).to_u64(); du[j] = mx(du[j], g * (0.4 + 0.6 * hash(445u32, i))) } } }
+    for i in 0i32..9i32 { let x = hash(451u32, i) * nf; let y = hash(452u32, i) * nf; let a = hash(453u32, i) * TAU; let bend = (hash(454u32, i) - 0.5) * 0.05; for _s in 0..70 { x += cs(a) * 0.8; y += sn(a) * 0.8; a += bend; let ix = ((x.to_i32()) % ni + ni) % ni; let iy = ((y.to_i32()) % ni + ni) % ni; let j = (iy * ni + ix).to_u64(); du[j] = mx(du[j], 0.75); let j2 = (iy * ni + (ix + 1i32) % ni).to_u64(); du[j2] = mx(du[j2], 0.35) } }
+    // hair scratches, mostly following the cloth
+    for i in 0i32..420i32 { let x = hash(461u32, i) * nf; let y = hash(462u32, i) * nf; let a = if hash(463u32, i) < 0.65 { 0.5 + 0.5 * (hash(464u32, i) - 0.5) } else { hash(464u32, i) * TAU }; let bend = (hash(465u32, i) - 0.5) * 0.008; let l = (30.0 + 260.0 * hash(466u32, i) * hash(467u32, i)).to_i32(); let deep = 0.15 + 0.85 * hash(468u32, i) * hash(469u32, i)
+        for s in 0i32..l { x += cs(a); y += sn(a); a += bend; let ix = (std.f32.floor(x).to_i32() % ni + ni) % ni; let iy = (std.f32.floor(y).to_i32() % ni + ni) % ni; let j = (iy * ni + ix).to_u64(); let taper = sq(sn(PI * s.to_f32() / l.to_f32())); ht[j] = mn(ht[j], -deep * taper) } }
+    let hs = wrap_blur(ht, n); let o: Vec<u8> = []; let q: Vec<u8> = []
+    for y in 0..n { for x in 0..n { let i = y * n + x; let sc = -ht[i]; o.push(b8(r[i] + 0.35 * du[i] + 0.12 * sc)); o.push(b8(1.0 - 0.45 * du[i])); o.push(b8(du[i])); o.push(b8((r[i] - 0.08) * 1.9))
+        let hx1 = mix(hs[y * n + (x + 1u64) % n], ht[y * n + (x + 1u64) % n], 0.4) - mix(hs[y * n + (x + n - 1u64) % n], ht[y * n + (x + n - 1u64) % n], 0.4); let hy1 = mix(hs[((y + n - 1u64) % n) * n + x], ht[((y + n - 1u64) % n) * n + x], 0.4) - mix(hs[((y + 1u64) % n) * n + x], ht[((y + 1u64) % n) * n + x], 0.4)
+        let nn = v(-hx1 * 0.9, -hy1 * 0.9, 1.0).unit(); q.push(b8(nn.x * 0.5 + 0.5)); q.push(b8(nn.y * 0.5 + 0.5)); q.push(b8(nn.z * 0.5 + 0.5)) } }
+    (move o, move q)
+}
+
+/// Stars, tiling: colour in rgb, a different number for every star in alpha so each can twinkle on its own.
+pub fn star_tile(n: u64) -> Vec<u8> {
+    let nf = n.to_f32(); let ni = n.to_i32(); let c = Vec.filled<bloodshot.V3>(n * n, v(0.0, 0.0, 0.0)); let id = Vec.filled<f32>(n * n, 0.5f32); let z = bloodshot.Noise { seed: 471u32 }; let made = 0i32
+    for i in 0i32..5200i32 { let u = hash(472u32, i); let w = hash(473u32, i); let where_ = z.fbm2_tile(u, w, bloodshot.TileNoiseOptions { period_x: 3u32, period_y: 3u32, octaves: 4u32, gain: 0.55 }); if hash(474u32, i) > ramp(0.30, 0.72, where_) + 0.10 { continue }; made += 1i32
+        let m = std.f32.pow(hash(475u32, i), 9.0); let b = 0.10 + 0.30 * hash(476u32, i) * hash(477u32, i) + 1.6 * m; let t = hash(478u32, i); let col = blend(blend(v(0.62, 0.76, 1.0), v(1.0, 0.98, 0.94), ramp(0.0, 0.5, t)), v(1.0, 0.68, 0.42), ramp(0.62, 1.0, t)); let s = 0.62 + 0.75 * m; let k = if m > 0.15 { 14i32 } else { 3i32 }; let cx = u * nf; let cy = w * nf
+        for yy in -k..k + 1i32 { for xx in -k..k + 1i32 { let px = cx.to_i32() + xx; let py = cy.to_i32() + yy; let dx = px.to_f32() + 0.5 - cx; let dy = py.to_f32() + 0.5 - cy; let r = len2(dx, dy); let g = b * (bump(r, s * 1.2) + (if m > 0.15 { 0.16 * m * bump(r, 5.0) } else { 0.0 })); if g < 0.002 { continue }; let j = (((py % ni + ni) % ni) * ni + (px % ni + ni) % ni).to_u64(); c[j] = c[j].add(col.mul(g)); if g > 0.02 { id[j] = hash(479u32, i) } } } }
+    let o: Vec<u8> = []; for i in 0..n * n { let p = c[i]; o.push(b8(srgb(p.x))); o.push(b8(srgb(p.y))); o.push(b8(srgb(p.z))); o.push(b8(id[i])) }; o
+}
