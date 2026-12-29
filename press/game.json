@@ -42,23 +42,23 @@
     ],
     "logo": "logo.svg"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "downloads": {
     "android": {
-      "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-android.apk",
-      "bytes": 88456057
+      "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/the-long-way-round-1.0.1-android.apk",
+      "bytes": 88464249
     },
     "linux": {
-      "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-linux.zip",
-      "bytes": 108710346
+      "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/the-long-way-round-1.0.1-linux.zip",
+      "bytes": 108712047
     },
     "mac": {
-      "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-mac.zip",
-      "bytes": 103320341
+      "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/the-long-way-round-1.0.1-mac.zip",
+      "bytes": 103322057
     },
     "windows": {
-      "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-windows.zip",
-      "bytes": 109783100
+      "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/the-long-way-round-1.0.1-windows.zip",
+      "bytes": 109784349
     }
   }
 }

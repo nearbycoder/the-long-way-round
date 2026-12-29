@@ -32,4 +32,4 @@
 - **Aiming says what a throw will pay.** The dial used to say "D 6", which nobody understood. Now it says "+3.9 / every 4.5 s", or that the comet will not come back and why.
 - **Numbers stay off the sun and the house**, at most three at a time, so the last two acts can be read.
 - **Pairs of parts are swapped with a button on the card**, not a slider that looked like a third part.
-- **The browser download stays at about 61 MB, over the 45 MB target.** Nearly all of it is pictures. A stronger texture compression (Crunch) would probably get it under, but it was not measured in time and did not go into the last release. The loading page carries the game's own picture for the wait.
+- **The browser download is 49 MB on computers and 51 MB on phones (61 MB in v1.0.0), over the 45 MB target.** Nearly all of it is pictures. A stronger texture compression (Crunch) would probably get it under, but it was not measured in time and did not go into the last release. The loading page carries the game's own picture for the wait.

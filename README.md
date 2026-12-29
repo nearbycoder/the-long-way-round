@@ -14,12 +14,12 @@ From [the latest release](https://github.com/nearbycoder/the-long-way-round/rele
 
 | For | File | The first time you open it |
 | --- | --- | --- |
-| Windows 10 or 11, 64-bit | [windows.zip](https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-windows.zip) | Unpack all of it. On the blue box: More info, Run anyway. |
-| Mac with Apple silicon | [mac.zip](https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-mac.zip) | Open it once, click Done, then System Settings, Privacy & Security, Open Anyway. |
-| Linux, 64-bit x86 | [linux.zip](https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-linux.zip) | Start the `.x86_64` file. If nothing happens: `chmod +x *.x86_64`. |
-| Android, 64-bit | [android.apk](https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-android.apk) | Allow your browser to install apps when it asks. |
+| Windows 10 or 11, 64-bit | [windows.zip](https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/the-long-way-round-1.0.1-windows.zip) | Unpack all of it. On the blue box: More info, Run anyway. |
+| Mac with Apple silicon | [mac.zip](https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/the-long-way-round-1.0.1-mac.zip) | Open it once, click Done, then System Settings, Privacy & Security, Open Anyway. |
+| Linux, 64-bit x86 | [linux.zip](https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/the-long-way-round-1.0.1-linux.zip) | Start the `.x86_64` file. If nothing happens: `chmod +x *.x86_64`. |
+| Android, 64-bit | [android.apk](https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/the-long-way-round-1.0.1-android.apk) | Allow your browser to install apps when it asks. |
 
-The builds are not signed with a paid certificate, so each system asks you once whether you mean it. [SHA256SUMS.txt](https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/SHA256SUMS.txt) in the release lets you check that a file is the one that was uploaded.
+The builds are not signed with a paid certificate, so each system asks you once whether you mean it. [SHA256SUMS.txt](https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/SHA256SUMS.txt) in the release lets you check that a file is the one that was uploaded.
 
 ## Controls
 
