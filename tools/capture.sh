@@ -12,8 +12,10 @@ enc() { local n=$1; shift; [ -s "$W/$n/00000.jpg" ] || { echo "no frames for $n"
 Q="quality 3; opt textSize 1; opt shake 0"
 
 stills() {      # act1..act5 without the interface, keyart with room on the left for the title, shot-1..shot-4 as the player sees them
-  SIZE=1920x1080 play "new; $Q; act 1 5; wait 4; hideui 1; wait .6; shot act1; act 2 12; wait 4; shot act2; act 3 18; wait 4; shot act3; cover -.34 0; wait 5; shot keyart; cover 0 0; act 4 24; wait 4; shot act4; act 5 16; found 3; wait 5; shot act5; hideui 0; new; act 2 9; wait 4; aim 52 .62; wait 1.2; shot shot-1; aim off; act 3 20; wait 4; ui drawer 3; wait 2.5; shot shot-2; ui close; act 4 26; wait 5; shot shot-3; act 5 14; found 3; wait 3; aim 118 .72; wait 2; shot shot-4; quit"
-  for f in act1 act2 act3 act4 act5 keyart shot-1 shot-2 shot-3 shot-4; do [ ! -s "$W/$f.png" ] || mv "$W/$f.png" "$CAP/"; done
+  local h="speed 0; wait 1.8" g="speed 1"      # standing still for a moment: no numbers in the air
+  (SIZE=1920x1080 play "new; $Q; hideui 1; act 1 6; wait 5; $h; shot act1; $g; act 2 12; wait 5; $h; shot act2; $g; act 3 16; wait 6; $h; shot act3; cam -2 -4 13; wait .6; shot card; cam off; cover -.34 0; wait 5; shot keyart; cover 0 0; $g; act 4 24; wait 5; $h; shot act4; $g; act 5 16; found 3; wait 5; $h; shot act5; quit") & local p1=$!
+  W2="$W"; (W="$CAP/work2"; mkdir -p "$W"; HOMEDIR="$CAP/home2" SIZE=1920x1080 play "new; $Q; act 2 9; wait 4; aim 52 .62; wait 1.2; shot shot-1; aim off; act 3 20; wait 4; ui drawer 3; wait 2.5; shot shot-2; ui close; act 4 26; wait 5; shot shot-3; act 5 14; found 3; wait 3; aim 118 .72; wait 2; shot shot-4; quit"; mv "$W"/shot-?.png "$W2/") & wait $p1 $!
+  for f in act1 act2 act3 act4 act5 card keyart shot-1 shot-2 shot-3 shot-4; do [ ! -s "$W/$f.png" ] || mv "$W/$f.png" "$CAP/"; done
 }
 gfx() {      # every technique from the place where it matters, with the machine standing still
   local s="new; $Q; hideui 1; ${GFXVIEW:-act 3 14; wait 5}; opt reducedMotion 1; speed 0; wait .6" i=0 n v
