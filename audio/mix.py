@@ -12,7 +12,7 @@ BANK = {}
 for f in sorted(os.listdir(WAV)):
     if f.startswith('ins_'): _, v, m = f[:-4].split('_'); BANK.setdefault(v, []).append(int(m))
 class Mix:
-    def __init__(s, sec, seed=1): s.y = np.zeros((2, int((sec + 10) * SR))); s.sec = sec; s.r = np.random.default_rng(seed); s.busy = 0; s.last = 0; s.n = 0; s.recent = []
+    def __init__(s, sec, seed=1): s.y = np.zeros((2, int((sec + 10) * SR))); s.sec = sec; s.r = np.random.default_rng(seed); s.busy = 0; s.last = 0; s.n = 0; s.recent = []; s.crowd = .9
     def put(s, x, at, vol, pan=0, pitch=1.0):
         if pitch != 1: k = x.shape[1]; q = np.arange(0, k - 1, pitch); x = np.stack([np.interp(q, np.arange(k), c) for c in x])
         i = int(at * SR); n = min(x.shape[1], s.y.shape[1] - i)
@@ -24,7 +24,7 @@ class Mix:
         while m < ms[0] - 3: m += 12
         s.recent = [q for q in s.recent if q[0] > at - 1]; tog = sum(abs(q[0] - at) < .03 for q in s.recent)
         if any(abs(q[0] - at) < .03 and q[1] == (v, m) for q in s.recent) or tog >= (6 if shelf else 12): return
-        s.recent.append((at, (v, m))); s.busy *= np.exp(-1.6 * max(0, at - s.last)); s.last = max(at, s.last); b = min(ms, key=lambda q: abs(q - m)); crowd = 1 / np.sqrt(1 + .9 * max(0, s.busy - 3)) / (1 + .1 * tog)
+        s.recent.append((at, (v, m))); s.busy *= np.exp(-1.6 * max(0, at - s.last)); s.last = max(at, s.last); b = min(ms, key=lambda q: abs(q - m)); crowd = 1 / np.sqrt(1 + s.crowd * max(0, s.busy - 3)) / (1 + .1 * tog)
         s.put(wav(f'ins_{v}_{b}'), at + s.r.random() * .005, min(1, vol * TRIM[v] * crowd * s.r.uniform(.92, 1.06)), pan, 2 ** ((m - b + s.r.uniform(-.025, .025)) / 12)); s.busy += vol * (.35 if shelf else 1)
     def bed(s, n, a, b, vol, fi=3., fo=3.):
         x = wav(n); y = np.zeros_like(s.y); t = a - 0.0
@@ -83,7 +83,7 @@ def act(a):
             for i in range(6): m.note('harp', degree(4 + i, sc), 9 + q * 12 + i * .125, .5, -.4 + .1 * i)
     return m.y[:, :60 * SR]
 def trailer():
-    sc = SCALE['fair']; m = Mix(45, 4); r = np.random.default_rng(12); D = lambda d: degree(d, sc)
+    sc = SCALE['fair']; m = Mix(45, 4); m.crowd = .22; r = np.random.default_rng(12); D = lambda d: degree(d, sc)
     m.bed('bed_1', -0.0, 20, .75, 1.5, 4); m.bed('bed_3', 14, 34, .85, 3, 3); m.bed('bed_end', 24, 43.5, 1.0, 5, 6)
     for i in range(14): m.sfx(f'ratchet_{i % 3 + 1}', .5 + i * .075 - i * i * .0012, .45 + .03 * i, 0, .82 + .045 * i)
     m.sfx('click', 1.42, .8, 0, 1.2); m.sfx('throw', 2.0, .85); m.sfx('wirebend', 5.4, .5)
