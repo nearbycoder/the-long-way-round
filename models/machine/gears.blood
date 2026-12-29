@@ -1,0 +1,52 @@
+/// Wheels. Every wheel's tooth tips lie on r = 0.95 of the half picture, so a wheel of radius R on the table is a quad 2R / 0.95 wide.
+namespace bloodshot.tlwr
+
+pub fn gear_a() -> Model { // the great wheel: 72 teeth, five tapered spokes, chapter ring
+    let m = model("gear_a", 1024u32); let out = teeth(72, 0.95, 0.075, 0.5); let holes = crossings(5, 0.235, 0.660, 0.115, 0.080, 0.0, 0.045, 0.25)
+    for i in 0..5 { let c = pol(TAU * (frac(i, 5) + 0.05), 0.155); holes.push(circle(c.x, c.y, 0.0335, 40)) }
+    m.fine("circ:0,0", "brass", "brass_polish", plate(out.view_of(), holes.view_of(), 0.0, 0.100, 0.013))
+    // the raised chapter ring, silver-white enamel in a brass channel
+    m.fine("circ:0,0", "brass", "brass_polish", turned([p(0.835, 0.10), p(0.835, 0.112), p(0.825, 0.122), p(0.813, 0.122), p(0.806, 0.113), p(0.702, 0.113), p(0.695, 0.122), p(0.683, 0.122), p(0.673, 0.112), p(0.673, 0.10)], 240u32, 0.0, 0.0))
+    m.add("", "enamel_cream", band(0.0, 0.0, 0.704, 0.804, 0.1145, 240))
+    let e = blank(); hours(mut e, 0.744, 0.062, 0.115); ticks(mut e, 72, 6, 0.786, 0.800, 0.0045, 0.115); m.add("", "engrave_black", move e)
+    let b = blank(); put(mut b, band(0.0, 0.0, 0.7830, 0.7855, 0.115, 240), at(0.0, 0.0, 0.0)); m.add("", "engrave_blue", move b)
+    for i in 0..5 { let c = pol(TAU * (frac(i, 5) + 0.05), 0.155); m.screw(c.x, c.y, 0.0275, 0.098, 0.7 + i.to_f32() * 1.9) }
+    m.boss(0.100, 0.100)
+    let g = blank(); put(mut g, band(0.0, 0.0, 0.2115, 0.2145, 0.101, 200), at(0.0, 0.0, 0.0)); put(mut g, band(0.0, 0.0, 0.852, 0.8555, 0.101, 240), at(0.0, 0.0, 0.0)); m.add("", "engrave", move g); m
+}
+/// The middle of a wheel: a turned collet, a steel ring and a ruby. r is the collet, z the face it stands on.
+pub fn Model.boss(mut m: Model, r: f32, z: f32) {
+    m.fine("circ:0,0", "brass_sun", "brass_polish", turned([p(r, z), p(r, z + r * 0.22), p(r * 0.92, z + r * 0.30), p(r * 0.70, z + r * 0.30), p(r * 0.64, z + r * 0.24), p(0.0, z + r * 0.24)], 120u32, 0.0, 0.0))
+    m.fine("circ:0,0", "steel", "steel", turned([p(r * 0.60, z + r * 0.24), p(r * 0.60, z + r * 0.38), p(r * 0.54, z + r * 0.44), p(r * 0.44, z + r * 0.44)], 96u32, 0.0, 0.0)); m.jewel(0.0, 0.0, r * 0.34, z + r * 0.36)
+}
+pub fn gear_b() -> Model { // 48 teeth, four spokes, a blue enamel ring
+    let m = model("gear_b", 512u32); let out = teeth(48, 0.95, 0.105, 0.5); let holes = crossings(4, 0.27, 0.640, 0.15, 0.115, 0.0, 0.055, 0.125)
+    for i in 0..4 { let c = pol(TAU * (frac(i, 4) + 0.125), 0.735); holes.push(circle(c.x, c.y, 0.050, 40)) }
+    m.fine("circ:0,0", "brass", "brass_polish", plate(out.view_of(), holes.view_of(), 0.0, 0.12, 0.020))
+    m.fine("circ:0,0", "brass_polish", "brass_polish", turned([p(0.258, 0.12), p(0.258, 0.136), p(0.246, 0.146), p(0.236, 0.136), p(0.158, 0.136), p(0.150, 0.146), p(0.138, 0.146), p(0.128, 0.12)], 160u32, 0.0, 0.0)); m.add("", "enamel_blue", band(0.0, 0.0, 0.158, 0.237, 0.138, 160))
+    let g = blank(); for i in 0..12 { let a = frac(i, 12) * TAU; let c = pol(a, 0.197); let d = pol(a, 0.021); let e = pol(a + 1.5708, 0.013); quad(mut g, v(c.x - d.x, c.y - d.y, 0.139), v(c.x + e.x, c.y + e.y, 0.139), v(c.x + d.x, c.y + d.y, 0.139), v(c.x - e.x, c.y - e.y, 0.139)) }; m.add("", "engrave_gold", move g)
+    for i in 0..4 { let c = pol(TAU * (frac(i, 4) + 0.125), 0.735); m.screw(c.x, c.y, 0.041, 0.117, 0.3 + i.to_f32() * 2.3) }
+    let e = blank(); put(mut e, band(0.0, 0.0, 0.812, 0.819, 0.121, 200), at(0.0, 0.0, 0.0)); put(mut e, band(0.0, 0.0, 0.657, 0.664, 0.121, 200), at(0.0, 0.0, 0.0)); m.add("", "engrave", move e); m.boss(0.118, 0.12); m
+}
+pub fn gear_c() -> Model { // 36 teeth, six spokes swept like a turbine
+    let m = model("gear_c", 512u32); let out = teeth(36, 0.95, 0.130, 0.5); let holes = crossings(6, 0.30, 0.660, 0.105, 0.085, 0.62, 0.045, 0.0)
+    m.fine("circ:0,0", "gold_line", "brass_polish", plate(out.view_of(), holes.view_of(), 0.0, 0.13, 0.022)); m.parts[0].how = "sun:0,0"
+    m.fine("circ:0,0", "steel", "steel", turned([p(0.215, 0.13), p(0.215, 0.165), p(0.198, 0.182), p(0.130, 0.182)], 140u32, 0.0, 0.0)); for i in 0..3 { let c = pol(TAU * (frac(i, 3) + 0.25), 0.245); m.add("circ:${c.x},${c.y}", "blued", turned([p(0.034, 0.12), p(0.034, 0.146), p(0.028, 0.156), p(0.0, 0.158)], 40u32, c.x, c.y)); let s = blank(); let d = pol(1.0 + i.to_f32() * 2.0, 0.030); line(mut s, pt(c.x - d.x, c.y - d.y), pt(c.x + d.x, c.y + d.y), 0.011, 0.011, 0.159); m.add("", "engrave_black", move s) }
+    let e = blank(); put(mut e, band(0.0, 0.0, 0.760, 0.768, 0.131, 200), at(0.0, 0.0, 0.0)); put(mut e, band(0.0, 0.0, 0.690, 0.696, 0.131, 200), at(0.0, 0.0, 0.0)); m.add("", "engrave", move e); m.boss(0.130, 0.15); m
+}
+pub fn gear_d() -> Model { // a steel pinion: 18 leaves and five round holes
+    let m = model("gear_d", 512u32); let out = teeth(18, 0.95, 0.235, 0.5); let holes: Vec<Vec<bloodshot.Point2>> = []; for i in 0..5 { let c = pol(TAU * (frac(i, 5) + 0.25), 0.445); holes.push(circle(c.x, c.y, 0.118, 72)) }
+    m.fine("circ:0,0", "steel", "steel", plate(out.view_of(), holes.view_of(), 0.0, 0.16, 0.032)); let e = blank(); put(mut e, band(0.0, 0.0, 0.610, 0.619, 0.161, 200), at(0.0, 0.0, 0.0)); m.add("", "engrave", move e)
+    m.fine("circ:0,0", "brass", "brass_polish", turned([p(0.285, 0.16), p(0.285, 0.19), p(0.268, 0.206), p(0.0, 0.206)], 140u32, 0.0, 0.0)); m.boss(0.200, 0.206); m
+}
+pub fn ring_teeth() -> Model { // the great ring: 144 teeth outside, a chapter of minutes inside
+    let m = model("ring_teeth", 1024u32); let out = teeth(144, 0.970, 0.040, 0.5); let holes: Vec<Vec<bloodshot.Point2>> = [circle(0.0, 0.0, 0.838, 300)]
+    m.fine("circ:0,0", "brass", "brass_polish", plate(out.view_of(), holes.view_of(), 0.0, 0.07, 0.009)); m.add("flat", "brass_polish", bead(0.0, 0.0, 0.851, 0.006, 0.070, 300u32)); m.add("flat", "brass_polish", bead(0.0, 0.0, 0.918, 0.0045, 0.070, 300u32))
+    let e = blank(); ticks(mut e, 144, 6, 0.893, 0.909, 0.0036, 0.071); m.add("", "engrave_black", move e); let h = blank(); for i in 0..24 { let a = TAU * (0.25 + frac(i, 24) + 0.5 / 24.0); let c = pol(a, 0.878); put(mut h, circle_flat(c.x, c.y, 0.0060, 0.071), at(0.0, 0.0, 0.0)) }; m.add("", "engrave_blue", move h)
+    for i in 0..6 { let c = pol(TAU * (frac(i, 6) + 1.0 / 12.0 + 1.0 / 48.0), 0.886); m.screw(c.x, c.y, 0.0145, 0.070, i.to_f32() * 1.3) }
+    m
+}
+pub fn ring_thin() -> Model { // a turned ring for orbits and edges
+    let m = model("ring_thin", 1024u32); m.fine("circ:0,0", "brass", "brass_polish", turned([p(0.960, 0.0), p(0.960, 0.018), p(0.955, 0.023), p(0.944, 0.023), p(0.940, 0.018), p(0.936, 0.020), p(0.930, 0.024), p(0.924, 0.020), p(0.920, 0.018), p(0.916, 0.018), p(0.916, 0.0)], 360u32, 0.0, 0.0)); m
+}
+pub fn circle_flat(x: f32, y: f32, r: f32, z: f32) -> bloodshot.Mesh3D { band(x, y, 0.0, r, z, 28) }

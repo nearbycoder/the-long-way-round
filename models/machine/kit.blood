@@ -1,0 +1,150 @@
+/// The bench. Machine parts are modelled lying flat: x to the right, y up the picture, z towards the eye. One unit is half the picture.
+/// A model is a list of parts, each a mesh in one material; write_model puts them in a small file (.lwm) that tools/maps turns into sprite maps.
+namespace bloodshot.tlwr
+
+pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+pub fn pt(x: f32, y: f32) -> bloodshot.Point2 { bloodshot.Point2 { x, y } }
+pub fn sn(x: f32) -> f32 { std.f32.sin(x) }
+pub fn cs(x: f32) -> f32 { std.f32.cos(x) }
+pub fn mn(a: f32, b: f32) -> f32 { std.f32.min(a, b) }
+pub fn mx(a: f32, b: f32) -> f32 { std.f32.max(a, b) }
+pub fn root(a: f32) -> f32 { std.f32.sqrt(mx(0.0, a)) }
+pub fn arcsin(a: f32) -> f32 { 1.5707963 - std.f32.acos(mx(-1.0, mn(1.0, a))) }
+pub const TAU: f32 = 6.2831853
+pub fn frac(i: u64, n: u64) -> f32 { i.to_f32() / n.to_f32() }
+pub fn pol(a: f32, r: f32) -> bloodshot.Point2 { pt(cs(a) * r, sn(a) * r) }
+pub fn at(x: f32, y: f32, z: f32) -> bloodshot.Transform3D { bloodshot.Transform3D.at(v(x, y, z)) }
+/// Turned in the plane of the picture (radians) and then moved.
+pub fn spin(a: f32, x: f32, y: f32, z: f32) -> bloodshot.Transform3D { let t = bloodshot.transform_axis_angle(v(0.0, 0.0, 1.0), a); bloodshot.Transform3D { x: t.x, y: t.y, z: t.z, origin: v(x, y, z) } }
+/// Stands something turned on the lathe (axis y) up on the picture (axis z).
+pub fn stand(x: f32, y: f32, z: f32) -> bloodshot.Transform3D { bloodshot.Transform3D { x: v(1.0, 0.0, 0.0), y: v(0.0, 0.0, 1.0), z: v(0.0, -1.0, 0.0), origin: v(x, y, z) } }
+/// Lays something turned on the lathe down along +x.
+pub fn lay(x: f32, y: f32, z: f32) -> bloodshot.Transform3D { bloodshot.Transform3D { x: v(0.0, 0.0, 1.0), y: v(1.0, 0.0, 0.0), z: v(0.0, 1.0, 0.0), origin: v(x, y, z) } }
+
+/// `how` says which way the part was brushed: "circ:x,y" round a point, "sun:x,y" from a point, "lin:degrees", "flat" not at all, "" as the material usually is.
+pub struct Part { pub how: str, pub mat: str, pub mesh: bloodshot.Mesh3D, pub dye: u32 }
+pub struct Model { pub name: str, pub size: u32, pub half: f32, pub parts: Vec<Part> = [] }
+pub fn model(name: str, size: u32) -> Model { Model { name: name.clone(), size, half: 1.0 } }
+pub fn Model.add(mut m: Model, how: str, mat: str, move mesh: bloodshot.Mesh3D) { if mesh.indices.len() > 0 { m.parts.push(Part { how: how.clone(), mat: mat.clone(), mesh: move mesh, dye: 0u32 }) } }
+pub fn Model.dyed(mut m: Model, how: str, mat: str, move mesh: bloodshot.Mesh3D, rgb: u32, a: f32) { if mesh.indices.len() > 0 { m.parts.push(Part { how: how.clone(), mat: mat.clone(), mesh: move mesh, dye: (rgb & 0xFFFFFFu32) | ((a * 255.0).to_u32() << 24u32) }) } }
+/// Finished like a watch: flat faces in one material, everything that slopes (chamfers, countersinks) in another.
+pub fn Model.fine(mut m: Model, how: str, face: str, edge: str, mesh: bloodshot.Mesh3D) {
+    let f = blank(); let e = blank(); let i = 0u64
+    while i + 2 < mesh.indices.len() {
+        let a = mesh.indices[i].to_u64(); let b = mesh.indices[i + 1].to_u64(); let c = mesh.indices[i + 2].to_u64(); i += 3
+        let g = mesh.positions[b].sub(mesh.positions[a]).cross(mesh.positions[c].sub(mesh.positions[a])).unit()
+        if g.z > 0.985 { tri(mut f, mesh.positions[a], mesh.positions[b], mesh.positions[c], v(0.0, 0.0, 1.0), v(0.0, 0.0, 1.0), v(0.0, 0.0, 1.0)) } else { if g.z > -0.02 { tri(mut e, mesh.positions[a], mesh.positions[b], mesh.positions[c], mesh.normals[a], mesh.normals[b], mesh.normals[c]) } }
+    }
+    m.add(how, face, move f); m.add("flat", edge, move e)
+}
+pub fn blank() -> bloodshot.Mesh3D { bloodshot.Mesh3D {} }
+pub fn tri(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, na: bloodshot.V3, nb: bloodshot.V3, nc: bloodshot.V3) {
+    let i = m.positions.len().to_u32(); m.positions.push(a); m.positions.push(b); m.positions.push(c); m.normals.push(na); m.normals.push(nb); m.normals.push(nc)
+    for k in 0..3 { m.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }; m.indices.push(i); m.indices.push(i + 1u32); m.indices.push(i + 2u32)
+}
+pub fn quad(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3) { let g = b.sub(a).cross(c.sub(a)); let h = c.sub(a).cross(d.sub(a)); let n = (if g.length() > h.length() { g } else { h }).unit(); tri(mut m, a, b, c, n, n, n); tri(mut m, a, c, d, n, n, n) }
+pub fn put(mut m: bloodshot.Mesh3D, o: bloodshot.Mesh3D, x: bloodshot.Transform3D) { m.push_mesh(o, x) }
+
+// ------------------------------------------------------------------ outlines
+pub fn circle(x: f32, y: f32, r: f32, n: u64) -> Vec<bloodshot.Point2> { let o: Vec<bloodshot.Point2> = []; for i in 0..n { let a = frac(i, n) * TAU; o.push(pt(x + cs(a) * r, y + sn(a) * r)) }; o }
+/// A watchmaker's wheel: radial flanks up to the pitch circle, then the pointed arch that lets teeth roll instead of rub. Cut deep, with a round root.
+pub fn teeth(n: u64, tip: f32, deep: f32, phase: f32) -> Vec<bloodshot.Point2> {
+    let o: Vec<bloodshot.Point2> = []; let w = TAU / n.to_f32(); let pitch = tip - deep * 0.50; let low = tip - deep
+    for k in 0..n {
+        let c = (k.to_f32() + phase) * w; let hp = w * 0.235
+        for (q, r) in [(-0.50f32, low), (-0.40, low + deep * 0.015), (-0.31, low + deep * 0.08), (-0.262, low + deep * 0.20)] { o.push(pol(c + q * w, r)) }
+        o.push(pol(c - hp, pitch))
+        for i in 1..9 { let t = frac(i, 10); o.push(pol(c - hp * root(1.0 - t * t * 0.97) * (1.0 - 0.10 * t), pitch + (tip - pitch) * t)) }
+        o.push(pol(c - hp * 0.13, tip)); o.push(pol(c + hp * 0.13, tip))
+        for j in 1..9 { let t = frac(9 - j, 10); o.push(pol(c + hp * root(1.0 - t * t * 0.97) * (1.0 - 0.10 * t), pitch + (tip - pitch) * t)) }
+        o.push(pol(c + hp, pitch))
+        for (q, r) in [(0.262f32, low + deep * 0.20), (0.31, low + deep * 0.08), (0.40, low + deep * 0.015)] { o.push(pol(c + q * w, r)) }
+    }
+    o
+}
+priv fn curve3(mut o: Vec<bloodshot.Point2>, a: bloodshot.Point2, b: bloodshot.Point2, c: bloodshot.Point2) { for i in 0..9 { let t = frac(i, 8); let u = 1.0 - t; o.push(pt(u * u * a.x + 2.0 * u * t * b.x + t * t * c.x, u * u * a.y + 2.0 * u * t * b.y + t * t * c.y)) } }
+@derive(Copy)
+priv struct Spokes { r0: f32, r1: f32, w0: f32, w1: f32, bend: f32 }
+priv fn Spokes.side(g: Spokes, f: f32, s: f32, r: f32) -> bloodshot.Point2 { let t = (r - g.r0) / (g.r1 - g.r0); let w = (g.w0 + (g.w1 - g.w0) * t) * 0.5; pol(f + g.bend * t * t * (3.0 - 2.0 * t) + s * arcsin(w / r), r) }
+/// The openings between n spokes: from the boss (r0) out to the rim (r1). Spokes are w0 wide at the boss and w1 at the rim; `bend` sweeps them round (radians); every corner is filed round.
+pub fn crossings(n: u64, r0: f32, r1: f32, w0: f32, w1: f32, bend: f32, soft: f32, phase: f32) -> Vec<Vec<bloodshot.Point2>> {
+    let all: Vec<Vec<bloodshot.Point2>> = []; let step = TAU / n.to_f32()
+    for k in 0..n {
+        let o: Vec<bloodshot.Point2> = []; let f0 = (k.to_f32() + phase) * step; let f1 = f0 + step
+        let g = Spokes { r0, r1, w0, w1, bend }
+        // up the left side of this spoke, along the rim, down the next one, back along the boss
+        let a0 = f0 + bend + arcsin(w1 * 0.5 / r1); let a1 = f1 + bend - arcsin(w1 * 0.5 / r1); let b0 = f0 + arcsin(w0 * 0.5 / r0); let b1 = f1 - arcsin(w0 * 0.5 / r0); let e1 = soft / r1; let e0 = mn(soft / r0, (b1 - b0) * 0.42)
+        curve3(mut o, pol(b0 + e0, r0), g.side(f0, 1.0, r0), g.side(f0, 1.0, r0 + soft))
+        for i in 1..9 { o.push(g.side(f0, 1.0, r0 + soft + (r1 - r0 - 2.0 * soft) * frac(i, 9))) }
+        curve3(mut o, g.side(f0, 1.0, r1 - soft), g.side(f0, 1.0, r1), pol(a0 + e1, r1))
+        for i in 1..24 { o.push(pol(a0 + e1 + (a1 - a0 - 2.0 * e1) * frac(i, 24), r1)) }
+        curve3(mut o, pol(a1 - e1, r1), g.side(f1, -1.0, r1), g.side(f1, -1.0, r1 - soft))
+        for i in 1..9 { o.push(g.side(f1, -1.0, r1 - soft - (r1 - r0 - 2.0 * soft) * frac(i, 9))) }
+        curve3(mut o, g.side(f1, -1.0, r0 + soft), g.side(f1, -1.0, r0), pol(b1 - e0, r0))
+        for i in 1..10 { o.push(pol(b1 - e0 - (b1 - b0 - 2.0 * e0) * frac(i, 10), r0)) }
+        all.push(move o)
+    }
+    all
+}
+/// A plate cut to an outline, from z0 to z1, with polished chamfers `bevel` wide.
+pub fn plate(pts: [bloodshot.Point2], holes: [Vec<bloodshot.Point2>], z0: f32, z1: f32, bevel: f32) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D.extrude_polygon(pts, holes, bloodshot.ExtrudeOptions { depth: z1 - z0, bevel, bevel_segments: 1u32, centered: false }); let o = blank(); put(mut o, m, at(0.0, 0.0, z0)); o
+}
+pub fn p(r: f32, z: f32) -> bloodshot.Profile3D { bloodshot.profile3d(r, z) }
+/// Turned on the lathe and stood on the picture. The outline goes from the outside bottom, up and in.
+pub fn turned(pr: [bloodshot.Profile3D], n: u32, x: f32, y: f32) -> bloodshot.Mesh3D { let m = blank(); put(mut m, bloodshot.Mesh3D.lathe_profile(pr, bloodshot.LatheOptions { segments: n, crease_deg: 30.0 }), stand(x, y, 0.0)); m }
+/// A half-round bead, or a wire bent into a ring: r is the middle of it, w how thick, z the plane it lies in.
+pub fn bead(x: f32, y: f32, r: f32, w: f32, z: f32, n: u32) -> bloodshot.Mesh3D { let q: Vec<bloodshot.Profile3D> = []; for i in 0..13 { let a = frac(i, 12) * 3.1415927; q.push(p(r + cs(a) * w, z + sn(a) * w)) }; turned(q.view_of(), n, x, y) }
+/// A flat ring seen from above, for engraving or enamel.
+pub fn band(x: f32, y: f32, r0: f32, r1: f32, z: f32, n: u64) -> bloodshot.Mesh3D { let m = blank(); for i in 0..n { let a = frac(i, n) * TAU; let b = frac(i + 1, n) * TAU; quad(mut m, v(x + cs(a) * r0, y + sn(a) * r0, z), v(x + cs(a) * r1, y + sn(a) * r1, z), v(x + cs(b) * r1, y + sn(b) * r1, z), v(x + cs(b) * r0, y + sn(b) * r0, z)) }; m }
+/// A flat line w wide.
+pub fn line(mut m: bloodshot.Mesh3D, a: bloodshot.Point2, b: bloodshot.Point2, w0: f32, w1: f32, z: f32) { let d = v(b.x - a.x, b.y - a.y, 0.0).unit(); let n = v(-d.y, d.x, 0.0).mul(0.5); quad(mut m, v(a.x - n.x * w0, a.y - n.y * w0, z), v(b.x - n.x * w1, b.y - n.y * w1, z), v(b.x + n.x * w1, b.y + n.y * w1, z), v(a.x + n.x * w0, a.y + n.y * w0, z)) }
+/// n marks round a circle; every `big`th one is longer and stouter.
+pub fn ticks(mut m: bloodshot.Mesh3D, n: u64, big: u64, r0: f32, r1: f32, w: f32, z: f32) { for i in 0..n { let a = frac(i, n) * TAU + TAU * 0.25; let b = i % big == 0; line(mut m, pol(a, if b { r0 - (r1 - r0) * 0.45 } else { r0 }), pol(a, r1), if b { w * 1.9 } else { w }, if b { w * 1.9 } else { w }, z) } }
+
+// ------------------------------------------------------------------ furniture
+/// A countersunk screw of blued steel, its slot at any angle. The plate under it wants a hole 1.22 r across at (x, y).
+pub fn Model.screw(mut m: Model, x: f32, y: f32, r: f32, z: f32, slot: f32) {
+    m.add("flat", "brass_dark", turned([p(r * 1.35, z - r * 0.9), p(0.0, z - r * 0.9)], 32u32, x, y))
+    m.add("circ:${x},${y}", "blued", turned([p(r, z - r * 0.8), p(r, z - r * 0.10), p(r * 0.90, z + r * 0.02), p(r * 0.60, z + r * 0.09), p(r * 0.3, z + r * 0.12), p(0.0, z + r * 0.13)], 48u32, x, y))
+    let s = blank(); let d = pol(slot, r * 0.93); line(mut s, pt(x - d.x, y - d.y), pt(x + d.x, y + d.y), r * 0.24, r * 0.24, z + r * 0.14); m.add("", "engrave_black", move s)
+}
+/// A ruby bearing in a gold setting, with its oil cup and the end of a steel pivot in it.
+pub fn Model.jewel(mut m: Model, x: f32, y: f32, r: f32, z: f32) {
+    m.add("flat", "gold", turned([p(r * 1.42, z - 0.01), p(r * 1.42, z + r * 0.12), p(r * 1.32, z + r * 0.22), p(r * 1.12, z + r * 0.22), p(r * 1.0, z + r * 0.06)], 64u32, x, y))
+    m.add("", "ruby", turned([p(r * 1.02, z), p(r * 1.02, z + r * 0.10), p(r * 0.88, z + r * 0.20), p(r * 0.62, z + r * 0.22), p(r * 0.45, z + r * 0.12), p(r * 0.24, z - r * 0.02), p(0.0, z - r * 0.02)], 64u32, x, y))
+    m.add("flat", "steel", turned([p(r * 0.20, z), p(r * 0.20, z + r * 0.10), p(r * 0.12, z + r * 0.17), p(0.0, z + r * 0.18)], 32u32, x, y))
+}
+/// A Roman numeral `h` tall, standing on the circle through (x, y), turned by `a`. Thick and thin strokes with slab feet, as engraved by hand.
+pub fn numeral(mut m: bloodshot.Mesh3D, s: str, x: f32, y: f32, h: f32, a: f32, z: f32) {
+    let o = blank(); let w = h * 0.150; let t = h * 0.055; let cx = 0.0f32; let gap = h * 0.12; let b = std.bytes.of_str(s); let half = h * 0.5
+    for i in 0..b.len() {
+        if b[i] == 73u8 { line(mut o, pt(cx + w * 0.95, -half), pt(cx + w * 0.95, half), w, w, z); for q in [-half + t * 0.5, half - t * 0.5] { line(mut o, pt(cx, q), pt(cx + w * 1.9, q), t, t, z) }; cx += w * 1.9 + gap * 0.35 }
+        else if b[i] == 86u8 { let k = h * 0.72; line(mut o, pt(cx + w * 0.6, half), pt(cx + k * 0.5, -half), w * 1.05, w * 0.8, z); line(mut o, pt(cx + k - w * 0.5, half), pt(cx + k * 0.5 + t * 0.4, -half), t * 1.1, t * 1.1, z); line(mut o, pt(cx - w * 0.15, half - t * 0.5), pt(cx + w * 1.5, half - t * 0.5), t, t, z); line(mut o, pt(cx + k - w * 1.1, half - t * 0.5), pt(cx + k + w * 0.2, half - t * 0.5), t, t, z); cx += k + gap * 0.5 }
+        else { let k = h * 0.74; line(mut o, pt(cx + w * 0.55, half), pt(cx + k - w * 0.55, -half), w * 1.05, w * 1.05, z); line(mut o, pt(cx + k - w * 0.6, half), pt(cx + w * 0.6, -half), t * 1.1, t * 1.1, z); for q in [-half + t * 0.5, half - t * 0.5] { line(mut o, pt(cx - w * 0.1, q), pt(cx + w * 1.4, q), t, t, z); line(mut o, pt(cx + k - w * 1.4, q), pt(cx + k + w * 0.1, q), t, t, z) }; cx += k + gap * 0.5 }
+    }
+    let q = blank(); put(mut q, o, at(-(cx - gap * 0.4) * 0.5, 0.0, 0.0)); put(mut m, q, spin(a, x, y, 0.0))
+}
+pub fn roman(i: u64) -> str { let all = ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"]; all[i % 12].clone() }
+/// The hours round a circle, feet towards the middle.
+pub fn hours(mut m: bloodshot.Mesh3D, r: f32, h: f32, z: f32) { for i in 0..12 { let a = TAU * 0.25 - frac(i, 12) * TAU; let q = pol(a, r); numeral(mut m, roman(i), q.x, q.y, h, a - TAU * 0.25, z) } }
+/// A wave engraved round a circle: n petals, `amp` deep.
+pub fn wave(mut m: bloodshot.Mesh3D, r: f32, amp: f32, n: f32, phase: f32, w: f32, z: f32, steps: u64) { for i in 0..steps { let a = frac(i, steps) * TAU; let b = frac(i + 1, steps) * TAU; line(mut m, pol(a, r + amp * sn(a * n + phase)), pol(b, r + amp * sn(b * n + phase)), w, w, z) } }
+/// A line through points.
+pub fn pathline(mut m: bloodshot.Mesh3D, q: [bloodshot.Point2], w0: f32, w1: f32, z: f32) { for i in 0..(q.len - 1) { let a = w0 + (w1 - w0) * frac(i, q.len - 1); let b = w0 + (w1 - w0) * frac(i + 1, q.len - 1); line(mut m, q[i], q[i + 1], a, b, z) } }
+/// An engraver's scroll: a spiral with a tail. s is its size, `hand` 1 or -1.
+pub fn scroll(mut m: bloodshot.Mesh3D, x: f32, y: f32, a: f32, s: f32, hand: f32, w: f32, z: f32) {
+    let q: Vec<bloodshot.Point2> = []; for i in 0..49 { let t = frac(i, 48); let r = s * (0.06 + 0.94 * t * t); let b = a + hand * (1.0 - t) * 9.0; q.push(pt(x + cs(b) * r - cs(a) * s, y + sn(b) * r - sn(a) * s)) }; pathline(mut m, q.view_of(), w * 1.5, w * 0.4, z)
+}
+
+priv fn put_str(mut o: Vec<u8>, s: str) { let b = std.bytes.of_str(s); o.push_u32_le(b.len().to_u32()); o.push_bytes(b.view_of()) }
+pub fn write_model(dir: str, m: Model) needs { std.sys.Fs, std.sys.Stdio } {
+    let o: Vec<u8> = []; put_str(mut o, "LWM1"); put_str(mut o, m.name); o.push_u32_le(m.size); o.push_u32_le(m.half.to_bits()); o.push_u32_le(m.parts.len().to_u32())
+    // cuts last: they need the surface they are cut into
+    for pass in 0..2 { for q in m.parts { let cut = q.mat.starts_with("engrave"); if cut != (pass == 1) { continue }
+        put_str(mut o, q.how); put_str(mut o, q.mat); o.push_u32_le(q.mesh.positions.len().to_u32())
+        for i in 0..q.mesh.positions.len() { let a = q.mesh.positions[i]; let n = q.mesh.normals[i]; for f in [a.x, a.y, a.z, n.x, n.y, n.z] { o.push_u32_le(f.to_bits()) }; o.push_u32_le(q.dye) }
+        o.push_u32_le(q.mesh.indices.len().to_u32()); for i in q.mesh.indices { o.push_u32_le(i) }
+    } }
+    let path = "${dir}/${m.name}.lwm"; try { std.sys.Fs.write(path, o)? } catch { std.sys.IoError { .. } => std.sys.Stdio.eprintln("could not write $path") }
+}
