@@ -1,0 +1,52 @@
+/// Pieces of the interface, seen from the front. World height 2 fills the picture height; corners carry the detail so the middles can stretch.
+namespace bloodshot.props
+
+/// Brass brushed along X, from a stretched noise.
+pub fn brushed(mut s: Shop, c: bloodshot.V3, rough: f32) -> bloodshot.Material3D {
+    let n = 512u64; let h: Vec<f32> = []; for y in 0..n { for x in 0..n { h.push(tf(x.to_f32() / 512.0, y.to_f32() / 512.0, 3, 150, 3, 5)) } }
+    let a: Vec<u8> = []; let r: Vec<u8> = []
+    for y in 0..n { for x in 0..n { let d = h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x]; a.push(128u8); a.push(b8(0.5 + d * 0.16)); a.push(255u8); a.push(255u8); let q = b8(0.62 + 0.38 * h[y * n + x] + 0.30 * tf(x.to_f32() / 512.0, y.to_f32() / 512.0, 3, 3, 4, 9)); r.push(q); r.push(q); r.push(q); r.push(255u8) } }
+    let base = metal(c, rough)
+    try { bloodshot.Material3D { normal_map: s.g.image(512u32, 512u32, a.view_of())?.repeat(), roughness_map: s.g.image(512u32, 512u32, r.view_of())?.repeat(), normal_strength: 0.6, uv_scale: 0.42, anisotropy: 0.45, ..base.clone() } } catch { bloodshot.Error { .. } => base.clone() }
+}
+pub fn papery(mut s: Shop, tint: bloodshot.V3) -> bloodshot.Material3D {
+    let sh = paper_sheet(1024); let a: Vec<u8> = []; for c in sh.col { a.push(g8(c.x)); a.push(g8(c.y)); a.push(g8(c.z)); a.push(255u8) }
+    let base = bloodshot.Material3D { albedo: tint, roughness: 0.86, diffuse_roughness: 0.6 }
+    try { bloodshot.Material3D { albedo_map: s.g.image(1024u32, 1024u32, a.view_of())?.repeat(), uv_scale: 0.25, ..base.clone() } } catch { bloodshot.Error { .. } => base.clone() }
+}
+pub fn round_rect(w: f32, h: f32, r: f32) -> Vec<bloodshot.Point2> { bloodshot.rounded_rect_pts(w, h, r, 10u64) }
+/// Corners bitten out in quarter circles, as on old name plates.
+pub fn bitten(w: f32, h: f32, r: f32) -> Vec<bloodshot.Point2> {
+    let o: Vec<bloodshot.Point2> = []; for (cx, cy, a0) in [(-w * 0.5, -h * 0.5, 1.5708f32), (w * 0.5, -h * 0.5, 3.14159), (w * 0.5, h * 0.5, 4.71239), (-w * 0.5, h * 0.5, 0.0)] { let q: Vec<bloodshot.Point2> = []; for i in 0..11 { let a = a0 - i.to_f32() / 10.0 * 1.5708; q.push(pt(cx + cs(a) * r, cy + sn(a) * r)) }; for z in q { o.push(z) } }; o
+}
+pub fn frame(o: Vec<bloodshot.Point2>, i: Vec<bloodshot.Point2>, d: f32, b: f32) -> bloodshot.Mesh3D { let h: Vec<Vec<bloodshot.Point2>> = []; h.push(i.clone()); slab_holes(o.view_of(), h.view_of(), d, b) }
+/// A slotted screw facing the front.
+pub fn screw(mut s: Shop, x: f32, y: f32, z: f32, r: f32, deg: f32) {
+    let m = mesh(); let f = turn(v(1.0, 0.0, 0.0), 90.0, v(x, y, z)); put(mut m, lathe([p(0.0, 0.0), p(r, 0.0), p(r, r * 0.16), p(r * 0.90, r * 0.30), p(r * 0.55, r * 0.40), p(0.0, r * 0.44)]), f); s.add(move m, metal(v(0.80, 0.50, 0.19), 0.24)); let k = mesh(); put(mut k, slab([pt(-r * 0.93, -r * 0.10), pt(r * 0.93, -r * 0.10), pt(r * 0.93, r * 0.10), pt(-r * 0.93, r * 0.10)], r * 0.16, 0.001), turn(v(0.0, 0.0, 1.0), deg, v(x, y, z + r * 0.375))); s.add(move k, matt(0x140A05u32, 0.7)); let c = mesh(); put(mut c, bloodshot.mesh_torus(r * 1.06, r * 0.07, 48, 10), f); s.add(move c, matt(0x1C0F07u32, 0.6))
+}
+pub fn make_ui(mut s: Shop) {
+    let bright = brushed(mut s, v(0.88, 0.55, 0.20), 0.36); let card = papery(mut s, v(1.0, 1.0, 1.0)); let ink = matt(0x20130Au32, 0.7)
+    // ---- 0 label: 512x256
+    s.front("ui_label", 2.0); let l = mesh(); let lp: Vec<bloodshot.Point2> = []; for q in round_rect(3.72, 1.72, 0.05) { let w = 0.012 * sn(q.x * 9.0 + q.y * 4.0); lp.push(pt(q.x + w, q.y - w)) }; put(mut l, slab(lp.view_of(), 0.02, 0.004), at(0.0, 0.0, 0.0)); s.add(move l, card.clone()); let e = mesh(); put(mut e, frame(round_rect(3.46, 1.46, 0.10), round_rect(3.425, 1.425, 0.09), 0.02, 0.0), at(0.0, 0.0, 0.0015)); s.add(move e, matt(0x7A2A1Cu32, 0.8))
+    for x in [-1.0f32, 1.0] { for y in [-1.0f32, 1.0] { let m = mesh(); put(mut m, lathe([p(0.0, 0.0), p(0.075, 0.0), p(0.080, 0.020), p(0.070, 0.050), p(0.045, 0.068), p(0.0, 0.074)]), turn(v(1.0, 0.0, 0.0), 90.0, v(1.76 * x, 0.76 * y, 0.01))); s.add(move m, brass()) } }
+    // ---- 1, 2 buttons: 512x192, so 5.33 wide
+    for on in [false, true] { s.front(if on { "ui_button_on" } else { "ui_button" }, 2.0); let b = mesh(); put(mut b, slab(bitten(5.16, 1.84, 0.26).view_of(), 0.16, 0.055), at(0.0, 0.0, 0.0)); s.add(move b, bright.clone()); let g = mesh(); put(mut g, frame(bitten(4.78, 1.46, 0.24), bitten(4.70, 1.38, 0.24), 0.02, 0.0), at(0.0, 0.0, 0.073)); s.add(move g, if on { lamp(v(1.9, 1.05, 0.30)) } else { ink.clone() })
+        if on { let f = mesh(); put(mut f, slab(bitten(4.62, 1.30, 0.24).view_of(), 0.02, 0.006), at(0.0, 0.0, 0.074)); s.add(move f, enamel(0x8E2A1Cu32)) }; for x in [-1.0f32, 1.0] { screw(mut s, 2.30 * x, 0.0, 0.078, 0.095, 28.0 + 50.0 * x) } }
+    // ---- 3 plate: 512x512, dark enamel in a brass edge
+    s.front("ui_plate", 2.0); let pl = mesh(); put(mut pl, slab(round_rect(1.88, 1.88, 0.10).view_of(), 0.06, 0.02), at(0.0, 0.0, 0.0)); s.add(move pl, enamel(0x0D1A1Eu32)); let pf = mesh(); put(mut pf, frame(round_rect(1.92, 1.92, 0.12), round_rect(1.76, 1.76, 0.06), 0.12, 0.028), at(0.0, 0.0, 0.01)); s.add(move pf, bright.clone()); for x in [-1.0f32, 1.0] { for y in [-1.0f32, 1.0] { let c = mesh(); put(mut c, slab(circle(0.115, 40, 0.0, 0.0).view_of(), 0.12, 0.02), at(0.80 * x, 0.80 * y, 0.012)); s.add(move c, bright.clone()); screw(mut s, 0.80 * x, 0.80 * y, 0.070, 0.062, 40.0 * x + 20.0 * y) } }
+    // ---- 4 tab: 384x192 (4 wide), a drawer divider with a card in it
+    s.front("ui_tab", 2.0); let tb = mesh(); let to: Vec<bloodshot.Point2> = []; to.push(pt(-1.92, -0.98)); to.push(pt(1.92, -0.98)); for i in 0..13 { let a = i.to_f32() / 12.0 * 1.5708; to.push(pt(1.42 + cs(a) * 0.50, 0.38 + sn(a) * 0.50)) }; for i in 0..13 { let a = 1.5708 + i.to_f32() / 12.0 * 1.5708; to.push(pt(-1.42 + cs(a) * 0.50, 0.38 + sn(a) * 0.50)) }; put(mut tb, slab(to.view_of(), 0.10, 0.035), at(0.0, 0.0, 0.0)); s.add(move tb, bright.clone()); let tw = mesh(); put(mut tw, frame(round_rect(3.10, 1.14, 0.16), round_rect(2.88, 0.92, 0.08), 0.07, 0.028), at(0.0, -0.06, 0.060)); s.add(move tw, brass()); let tc = mesh(); put(mut tc, slab(round_rect(2.94, 0.98, 0.05).view_of(), 0.02, 0.004), at(0.0, -0.06, 0.05)); s.add(move tc, card.clone())
+    // ---- 5 knob, 6 screw, 7 hook: 256 square
+    s.front("ui_knob", 2.0); let kb = mesh(); let fr = turn(v(1.0, 0.0, 0.0), 90.0, v(0.0, 0.0, 0.0)); put(mut kb, lathe([p(0.0, 0.0), p(0.92, 0.0), p(0.94, 0.03), p(0.90, 0.09), p(0.74, 0.13), p(0.66, 0.12), p(0.62, 0.16), p(0.62, 0.30), p(0.70, 0.40), p(0.71, 0.50), p(0.64, 0.62), p(0.46, 0.71), p(0.30, 0.73), p(0.26, 0.70), p(0.20, 0.70), p(0.10, 0.74), p(0.0, 0.75)]), fr); s.add(move kb, metal(v(0.88, 0.55, 0.20), 0.20))
+    s.front("ui_screw", 2.0); screw(mut s, 0.0, 0.0, 0.0, 0.86, 24.0)
+    s.front("ui_hook", 2.0); let hp = mesh(); put(mut hp, slab(circle(0.42, 64, 0.0, 0.50).view_of(), 0.09, 0.03), at(0.0, 0.0, 0.0)); s.add(move hp, bright.clone()); let hk = mesh(); wire(mut hk, [v(0.0, 0.40, 0.05), v(0.0, 0.30, 0.42), v(0.0, -0.05, 0.60), v(0.0, -0.50, 0.55), v(0.0, -0.78, 0.68), v(0.0, -0.70, 0.95), v(0.0, -0.46, 1.02)], 0.095, 0.085); ball(mut hk, v(0.0, -0.40, 1.02), 0.125); put(mut hk, lathe([p(0.0, 0.0), p(0.19, 0.0), p(0.18, 0.05), p(0.11, 0.09), p(0.0, 0.10)]), turn(v(1.0, 0.0, 0.0), 90.0, v(0.0, 0.40, 0.045))); s.add(move hk, brass()); screw(mut s, 0.0, 0.72, 0.045, 0.085, 60.0)
+    // ---- 8 the great winding key: 512 square
+    s.front("ui_key", 2.0); let bw = mesh(); let o: Vec<bloodshot.Point2> = []; for i in 0..96 { let a = i.to_f32() / 96.0 * 6.2831853; let c = cs(a); let r = 0.36 + 0.56 * c * c; let r2 = r * (0.80 + 0.10 * c * c); o.push(pt(c * (0.32 + 0.60 * ab(c)), 0.44 + sn(a) * r2 * 1.12 * (0.60 + 0.52 * ab(c)))) }
+    let hs2: Vec<Vec<bloodshot.Point2>> = []; for e2 in [-1.0f32, 1.0] { let h: Vec<bloodshot.Point2> = []; for i in 0..40 { let a = i.to_f32() / 40.0 * 6.2831853; h.push(pt(e2 * 0.56 + cs(a) * 0.205, 0.44 + sn(a) * 0.235)) }; hs2.push(move h) }; put(mut bw, slab_holes(o.view_of(), hs2.view_of(), 0.17, 0.06), at(0.0, 0.0, 0.0)); s.add(move bw, metal(v(0.88, 0.55, 0.20), 0.21))
+    let kr = mesh(); for e2 in [-1.0f32, 1.0] { put(mut kr, bloodshot.mesh_torus(1.0, 0.13, 64, 16), bloodshot.Transform3D { x: v(0.225, 0.0, 0.0), y: v(0.0, 0.0, 0.225), z: v(0.0, 0.255, 0.0), origin: v(e2 * 0.56, 0.44, 0.075) }) }; put(mut kr, lathe([p(0.0, 0.0), p(0.17, 0.0), p(0.175, 0.03), p(0.13, 0.06), p(0.12, 0.09), p(0.06, 0.115), p(0.0, 0.12)]), turn(v(1.0, 0.0, 0.0), 90.0, v(0.0, 0.44, 0.08))); s.add(move kr, brass())
+    let sh = mesh(); put(mut sh, lathe([p(0.0, 0.16), p(0.150, 0.16), p(0.175, 0.12), p(0.175, 0.07), p(0.12, 0.03), p(0.105, -0.02), p(0.105, -0.10), p(0.155, -0.13), p(0.165, -0.17), p(0.155, -0.21), p(0.110, -0.24), p(0.110, -0.56), p(0.145, -0.60), p(0.150, -0.68), p(0.150, -0.92), p(0.135, -0.95), p(0.0, -0.95)]), at(0.0, 0.0, 0.0)); s.add(move sh, metal(v(0.88, 0.55, 0.20), 0.21)); let jw = mesh(); ball(mut jw, v(0.0, 0.44, 0.185), 0.062); s.add(move jw, enamel(0xB01C2Cu32))
+    // ---- 9 the cylinder: 1024x384 (5.33 wide)
+    s.front("ui_cylinder", 2.0); let cy = mesh(); put(mut cy, lathe([p(0.0, -2.20), p(0.80, -2.20), p(0.80, 2.20), p(0.0, 2.20)]), turn(v(0.0, 0.0, 1.0), 90.0, v(0.0, 0.0, 0.0))); s.add(move cy, metal(v(0.86, 0.53, 0.19), 0.30)); let ce = mesh(); for e2 in [-1.0f32, 1.0] { put(mut ce, lathe([p(0.0, e2 * 2.18), p(0.86, e2 * 2.18), p(0.90, e2 * 2.21), p(0.90, e2 * 2.29), p(0.86, e2 * 2.32), p(0.30, e2 * 2.33), p(0.22, e2 * 2.37), p(0.14, e2 * 2.38), p(0.12, e2 * 2.62), p(0.0, e2 * 2.63)]), turn(v(0.0, 0.0, 1.0), 90.0, v(0.0, 0.0, 0.0))) }; s.add(move ce, bronze())
+    // ---- 10 a blank old postcard: 768x512 (3 wide)
+    s.front("ui_postcard", 2.0); let pc = mesh(); let po: Vec<bloodshot.Point2> = []; for q in round_rect(2.88, 1.88, 0.07) { po.push(pt(q.x + 0.006 * sn(q.y * 14.0), q.y + 0.005 * sn(q.x * 11.0))) }; put(mut pc, slab(po.view_of(), 0.024, 0.006), at(0.0, 0.0, 0.0)); s.add(move pc, papery(mut s, v(0.96, 0.90, 0.78))); let pi = mesh(); put(mut pi, frame(round_rect(2.62, 1.62, 0.03), round_rect(2.60, 1.60, 0.03), 0.024, 0.0), at(0.0, 0.0, 0.0008)); s.add(move pi, matt(0x8A6A48u32, 0.9))
+}

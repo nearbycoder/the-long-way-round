@@ -1,0 +1,118 @@
+/// Surfaces: tiling felt, walnut, paper and leather for the drawer, and lumps of comet ice seen from straight above.
+/// Written straight to PNG: <name>_a (colour, alpha), _n (normal, y up), _m (roughness, occlusion, metal, translucency).
+namespace bloodshot.props
+
+priv fn hs(x: i64, y: i64, seed: u64) -> f32 { let a = (x.to_u64() & 0xFFFFu64) * 374761393u64 + (y.to_u64() & 0xFFFFu64) * 668265263u64 + seed * 2246822519u64; let h = (a & 0xFFFFFFFFu64).to_u32(); h = (h ^ (h >> 13u32)).wrapping_mul(0x5BD1E995u32); h = (h ^ (h >> 15u32)).wrapping_mul(0xC2B2AE35u32); h = h ^ (h >> 16u32); (h & 0xFFFFu32).to_f32() / 32767.5 - 1.0 }
+priv fn wrap(a: i64, n: i64) -> i64 { let r = a % n; if r < 0 { r + n } else { r } }
+/// Value noise in -1..1 that repeats every px, py cells.
+priv fn tn(x: f32, y: f32, px: i64, py: i64, seed: u64) -> f32 {
+    let fx = std.f32.floor(x); let fy = std.f32.floor(y); let u = x - fx; let w = y - fy; let ix = fx.to_i64(); let iy = fy.to_i64()
+    let a = u * u * u * (u * (u * 6.0 - 15.0) + 10.0); let b = w * w * w * (w * (w * 6.0 - 15.0) + 10.0)
+    let x0 = wrap(ix, px); let x1 = wrap(ix + 1, px); let y0 = wrap(iy, py); let y1 = wrap(iy + 1, py)
+    mix(mix(hs(x0, y0, seed), hs(x1, y0, seed), a), mix(hs(x0, y1, seed), hs(x1, y1, seed), a), b)
+}
+/// The same with octaves; u, w in 0..1, px, py cells across.
+pub fn tf(u: f32, w: f32, px: i64, py: i64, oct: u64, seed: u64) -> f32 {
+    let s = 0.0f32; let k = 0.5f32; let x = px; let y = py; for i in 0..oct { s += tn(u * x.to_f32(), w * y.to_f32(), x, y, seed + i * 17) * k; k *= 0.55; x *= 2; y *= 2 }; s
+}
+priv fn n3(q: bloodshot.V3, seed: u64) -> f32 { let z = std.f32.floor(q.z); let t = q.z - z; let s = seed + (z.to_i64() + 40).to_u64() * 7; let a = t * t * (3.0 - 2.0 * t); mix(tn(q.x + 40.0, q.y + 40.0, 4096, 4096, s), tn(q.x + 40.0, q.y + 40.0, 4096, 4096, s + 7), a) }
+priv fn f3(q: bloodshot.V3, oct: u64, seed: u64) -> f32 { let s = 0.0f32; let k = 0.5f32; let r = q; for i in 0..oct { s += n3(r, seed + i * 31) * k; k *= 0.5; r = v(r.y * 1.6 + r.x * 1.2, r.y * 1.2 - r.x * 1.6, r.z * 2.0 + 3.1) }; s }
+
+pub struct Sheet { pub w: u64, pub h: u64, pub col: Vec<bloodshot.V3>, pub alpha: Vec<f32>, pub hi: Vec<f32>, pub rough: Vec<f32>, pub ao: Vec<f32>, pub thin: Vec<f32> }
+priv fn Sheet.new(w: u64, h: u64) -> Sheet { let n = w * h; Sheet { w, h, col: Vec.filled<bloodshot.V3>(n, v(0.0, 0.0, 0.0)), alpha: Vec.filled<f32>(n, 1.0), hi: Vec.filled<f32>(n, 0.0), rough: Vec.filled<f32>(n, 0.6), ao: Vec.filled<f32>(n, 1.0), thin: Vec.filled<f32>(n, 0.0) } }
+pub fn b8(x: f32) -> u8 { (mx(0.0, mn(1.0, x)) * 255.0 + 0.5).to_u8() }
+pub fn g8(x: f32) -> u8 { b8(std.f32.pow(mx(0.0, x), 1.0 / 2.2)) }
+priv fn save(dir: str, name: str, w: u64, h: u64, px: Vec<u8>) needs { std.sys.Fs, std.sys.Stdio } { let b = bloodshot.measure.encode_png_rgba(w.to_u32(), h.to_u32(), px.view_of()); let path = "${dir}/${name}.png"; try { std.sys.Fs.write(path, b)? } catch { std.sys.IoError { .. } => std.sys.Stdio.eprintln("could not write $path") } }
+/// Tiling sheets: normals from the height.
+priv fn Sheet.write(s: Sheet, dir: str, name: str, bump: f32) needs { std.sys.Fs, std.sys.Stdio } {
+    let a: Vec<u8> = []; let n: Vec<u8> = []; let m: Vec<u8> = []
+    for y in 0..s.h { for x in 0..s.w { let i = y * s.w + x; let c = s.col[i]; a.push(g8(c.x)); a.push(g8(c.y)); a.push(g8(c.z)); a.push(255u8)
+        let dx = s.hi[y * s.w + (x + 1) % s.w] - s.hi[y * s.w + (x + s.w - 1) % s.w]; let dy = s.hi[((y + s.h - 1) % s.h) * s.w + x] - s.hi[((y + 1) % s.h) * s.w + x]
+        let q = v(-dx * bump, -dy * bump, 1.0).unit(); n.push(b8(q.x * 0.5 + 0.5)); n.push(b8(q.y * 0.5 + 0.5)); n.push(b8(q.z * 0.5 + 0.5)); n.push(255u8)
+        m.push(b8(s.rough[i])); m.push(b8(s.ao[i])); m.push(0u8); m.push(b8(s.thin[i])) } }
+    save(dir, "${name}_a", s.w, s.h, a); save(dir, "${name}_n", s.w, s.h, n); save(dir, "${name}_m", s.w, s.h, m)
+}
+/// One hair laid across a tiling sheet: raises it and tints it.
+priv fn hair(mut s: Sheet, x: f32, y: f32, a: f32, len: f32, curl: f32, lift: f32, tint: bloodshot.V3, k: f32) {
+    let px = x; let py = y; let an = a; let n = (len * 1.4).to_u64(); let wf = s.w.to_f32(); let hf = s.h.to_f32()
+    for i in 0..n { let t = i.to_f32() / n.to_f32(); let e = 1.0 - (2.0 * t - 1.0) * (2.0 * t - 1.0); px += cs(an) * 0.71; py += sn(an) * 0.71; an += curl
+        let bx = std.f32.floor(px); let by = std.f32.floor(py)
+        for oy in 0..2 { for ox in 0..2 { let fx = 1.0 - ab(px - bx - ox.to_f32()); let fy = 1.0 - ab(py - by - oy.to_f32()); let c = mx(0.0, fx) * mx(0.0, fy) * e; let j = wrap(by.to_i64() + oy.to_i64(), hf.to_i64()).to_u64() * s.w + wrap(bx.to_i64() + ox.to_i64(), wf.to_i64()).to_u64(); s.hi[j] = mix(s.hi[j], lift, c); s.col[j] = mix3(s.col[j], tint, c * k) } } }
+}
+priv fn felt(dir: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let s = Sheet.new(1024, 1024); let base = hex(0x1C4A36u32)
+    for y in 0..1024u64 { for x in 0..1024u64 { let i = y * 1024 + x; let u = x.to_f32() / 1024.0; let w = y.to_f32() / 1024.0; let big = tf(u, w, 3, 3, 4, 11); let fine = tf(u, w, 160, 160, 2, 90); s.col[i] = base.mul(1.0 + 0.20 * big + 0.35 * fine); s.hi[i] = 0.25 + 0.3 * fine; s.rough[i] = 0.93 - 0.06 * big } }
+    for k in 0..52000u64 { let r = rnd(k * 5 + 1); let g = rnd(k * 5 + 2); let l = 0.35 + 0.65 * k.to_f32() / 52000.0; let c = if r > 0.93 { hex(0x9DB79Au32) } else if r < 0.10 { hex(0x0C2A1Eu32) } else { mix3(hex(0x1B4B36u32), hex(0x3E7B5Au32), g * l) }
+        hair(mut s, rnd(k * 5 + 3) * 1024.0 + rnd(k + 9000001), rnd(k * 5 + 4) * 1024.0 + rnd(k + 7000001), rnd(k * 5 + 5) * 6.283, 9.0 + 26.0 * rnd(k * 5 + 6), (rnd(k * 5 + 7) - 0.5) * 0.16, l, c, 0.62) }
+    for i in 0..1048576u64 { s.ao[i] = 0.55 + 0.45 * mn(1.0, s.hi[i] * 1.15) }
+    s.write(dir, "felt", 1.35)
+}
+priv fn wood(dir: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let s = Sheet.new(1024, 1024)
+    for y in 0..1024u64 { for x in 0..1024u64 { let i = y * 1024 + x; let u = x.to_f32() / 1024.0; let w = y.to_f32() / 1024.0
+        let bend = 0.62 * tf(u, w, 2, 3, 3, 5) + 0.14 * tf(u, w, 3, 9, 3, 8); let ring = w * 9.0 + bend * 2.4; let f = ring - std.f32.floor(ring); let late = ramp(0.35, 0.93, f) * ramp(1.0, 0.94, f)
+        let streak = tf(u, w, 4, 90, 3, 21); let fibre = tf(u, w, 12, 420, 2, 33); let pore = ramp(0.30, 0.52, tn(u * 46.0, w * 400.0, 46, 400, 77)) * ramp(-0.1, 0.5, f + 0.3 * streak); let tone = tf(u, w, 1, 2, 3, 50)
+        let c = mix3(hex(0x8A5632u32), hex(0x4A2A17u32), ui.clamp01(0.30 + 0.55 * late + 0.30 * streak - 0.35 * tone)); c = c.mul(1.0 + 0.26 * fibre); c = mix3(c, hex(0x1C0F08u32), pore * 0.72)
+        let wear = ramp(0.10, 0.42, tf(u, w, 3, 3, 5, 61)); let grime = ramp(0.12, 0.42, tf(u, w, 5, 4, 5, 71)); c = mix3(c, hex(0xA8743Fu32), wear * 0.22); c = c.mul(1.0 - 0.38 * grime)
+        s.col[i] = c; s.hi[i] = 0.5 + 0.10 * fibre - 0.55 * pore - 0.10 * late + 0.05 * streak; s.rough[i] = 0.40 - 0.10 * wear + 0.20 * grime + 0.25 * pore + 0.10 * late; s.ao[i] = 1.0 - 0.45 * pore - 0.12 * grime } }
+    for k in 0..70u64 { let l = 40.0 + 260.0 * rnd(k * 9 + 3) * rnd(k * 9 + 4); hair(mut s, rnd(k * 9 + 1) * 1024.0, rnd(k * 9 + 2) * 1024.0, (rnd(k * 9 + 5) - 0.5) * 1.2 + (if k % 5 == 0 { 1.5f32 } else { 0.0f32 }), l, (rnd(k * 9 + 6) - 0.5) * 0.004, 0.18, if k % 3 == 0 { hex(0x2A160Bu32) } else { hex(0xB98A58u32) }, 0.45) }
+    s.write(dir, "wood", 1.7)
+}
+pub fn paper_sheet(n: u64) -> Sheet {
+    let s = Sheet.new(n, n)
+    for y in 0..1024u64 { for x in 0..1024u64 { let i = y * 1024 + x; let u = x.to_f32() / 1024.0; let w = y.to_f32() / 1024.0; let big = tf(u, w, 3, 3, 5, 3); let tooth = tf(u, w, 200, 200, 2, 13); let fox = ramp(0.52, 0.72, tn(u * 11.0, w * 11.0, 11, 11, 401)) * (0.5 + tf(u, w, 60, 60, 3, 9)); let laid = 0.5 + 0.5 * sn(w * 6.2831853 * 128.0)
+        let c = mix3(hex(0xEFE3C6u32), hex(0xDCC79Cu32), ui.clamp01(0.40 + 0.75 * big)); c = c.mul(1.0 + 0.055 * tooth - 0.012 * laid); s.col[i] = mix3(c, hex(0xA87B45u32), 0.42 * fox); s.hi[i] = 0.5 + 0.30 * tooth + 0.06 * laid; s.rough[i] = 0.86 } }
+    for k in 0..2600u64 { let dark = rnd(k * 6 + 5) > 0.62; hair(mut s, rnd(k * 6 + 1) * 1024.0, rnd(k * 6 + 2) * 1024.0, rnd(k * 6 + 3) * 6.283, 12.0 + 44.0 * rnd(k * 6 + 4), (rnd(k * 6 + 6) - 0.5) * 0.10, 0.85, if dark { hex(0xA98A5Cu32) } else { hex(0xFBF4E2u32) }, if dark { 0.30 } else { 0.42 }) }
+    s
+}
+priv fn paper(dir: str) needs { std.sys.Fs, std.sys.Stdio } { let s = paper_sheet(1024); s.write(dir, "paper", 0.55) }
+priv fn leather(dir: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let s = Sheet.new(512, 512); let (f1, gap) = bloodshot.worley_tile(512u32, 512u32, 46u32, 46u32, 5u32); let (_, fine) = bloodshot.worley_tile(512u32, 512u32, 92u32, 92u32, 9u32)
+    for y in 0..512u64 { for x in 0..512u64 { let i = y * 512 + x; let u = x.to_f32() / 512.0; let w = y.to_f32() / 512.0; let g = ramp(0.0, 0.34, gap.data[i]); let h = ramp(0.0, 0.30, fine.data[i]); let big = tf(u, w, 3, 3, 4, 3); let wear = ramp(0.05, 0.4, tf(u, w, 4, 4, 5, 8)) * g
+        s.hi[i] = g * 0.7 + h * 0.22 - 0.1 * f1.data[i]; s.col[i] = mix3(mix3(hex(0x1E0D09u32), hex(0x4E2318u32), g * (0.75 + 0.5 * big)), hex(0x7A4630u32), wear * 0.4); s.rough[i] = 0.62 - 0.20 * wear - 0.08 * g; s.ao[i] = 0.55 + 0.45 * g } }
+    s.write(dir, "leather", 2.4)
+}
+
+// ------------------------------------------------------------------ ice, straight down
+@derive(Copy)
+priv struct Ice { seed: u64, k: u32 } // k 0 the comet, 1..3 splinters
+priv fn Ice.d(f: Ice, q: bloodshot.V3) -> f32 {
+    if f.k == 0u32 {
+        let w = v(f3(q.mul(1.7), 2, 5), f3(q.mul(1.7).add(v(5.0, 1.0, 0.0)), 2, 9), 0.0).mul(0.16); let p2 = q.add(w); let d = ell(p2, v(0.0, 0.0, 0.0), v(0.80, 0.70, 0.62))
+        for i in 0..26u64 { let z = 1.0 - 2.0 * (i.to_f32() + 0.5) / 26.0; let r = std.f32.sqrt(1.0 - z * z); let a = i.to_f32() * 2.39996 + rnd(f.seed + i) * 1.2; let n = v(cs(a) * r, sn(a) * r, z).unit(); d = cut(d, p2.dot(n) - (0.52 + 0.20 * rnd(f.seed + 60 + i)) * (0.86 + 0.14 * r), 0.035) }
+        for i in 0..7u64 { let a = rnd(f.seed + 200 + i) * 6.283; let r = 0.15 + 0.45 * rnd(f.seed + 210 + i); let c = v(cs(a) * r, sn(a) * r, 0.52 - r * 0.35); d = cut(d, -(p2.sub(c).length() - 0.07 - 0.09 * rnd(f.seed + 220 + i)), 0.05) }
+        d + 0.060 * f3(q.mul(5.0), 4, f.seed)
+    } else {
+        let l = if f.k == 1u32 { 0.92f32 } else if f.k == 2u32 { 0.86f32 } else { 0.78f32 }; let wd = if f.k == 1u32 { 0.26f32 } else if f.k == 2u32 { 0.40f32 } else { 0.55f32 }; let an = 0.7 + f.k.to_f32() * 0.5; let e = v(q.x * cs(an) + q.y * sn(an), -q.x * sn(an) + q.y * cs(an), q.z); let d = ab(e.x) - l
+        for i in 0..7u64 { let a = i.to_f32() / 7.0 * 6.283 + rnd(f.seed + i) * 0.6; let tilt = (rnd(f.seed + 20 + i) - 0.5) * 0.7; d = mx(d, e.dot(v(tilt, cs(a), sn(a)).unit()) - wd * (0.72 + 0.35 * rnd(f.seed + 40 + i))) }
+        for i in 0..4u64 { let a = rnd(f.seed + 60 + i) * 6.283; let g = if i % 2 == 0 { 1.0f32 } else { -1.0f32 }; d = mx(d, e.dot(v(g * 0.80, cs(a) * 0.55, sn(a) * 0.55).unit()) - l * (0.60 + 0.16 * rnd(f.seed + 80 + i))) }
+        d + 0.012 * f3(q.mul(7.0), 2, f.seed)
+    }
+}
+priv fn chip(dir: str, name: str, f: Ice, n: u64) needs { std.sys.Fs, std.sys.Stdio } {
+    let col: Vec<u8> = []; let nor: Vec<u8> = []; let mat: Vec<u8> = []; let e = 2.0 / n.to_f32() * 0.8
+    for y in 0..n { for x in 0..n {
+        let acc = 0.0f32; let sum = v(0.0, 0.0, 0.0); let c = v(0.0, 0.0, 0.0); let ao = 0.0f32; let thin = 0.0f32; let ro = 0.0f32; let near = 9.0f32; let best = v(0.0, 0.0, 0.0)
+        for sy in 0..2u64 { for sx in 0..2u64 {
+            let q = v(((x.to_f32() + 0.25 + 0.5 * sx.to_f32()) / n.to_f32() * 2.0 - 1.0) * 1.04, (1.0 - (y.to_f32() + 0.25 + 0.5 * sy.to_f32()) / n.to_f32() * 2.0) * 1.04, 1.0); let hit = false; let d = 1.0f32; let low = 9.0f32; let at2 = q
+            for i in 0..70 { d = f.d(q); if d < low { low = d; at2 = q }; if d < 0.0015 { hit = true; break }; q = v(q.x, q.y, q.z - mx(0.003, d * 0.62)); if q.z < -0.9 { break } }
+            if hit { acc += 1.0 } else if low < near { near = low; best = at2 }
+            let z = if hit { q } else { at2 }
+            if hit || acc == 0.0 { let o = f.d(z); let g = v(f.d(v(z.x + e, z.y, z.z)) - o, f.d(v(z.x, z.y + e, z.z)) - o, f.d(v(z.x, z.y, z.z + e)) - o).unit(); let wt = if hit { 1.0f32 } else { 0.0001f32 }
+                let thick = 0.0f32; for i in 1..9 { if f.d(v(z.x, z.y, z.z - i.to_f32() * 0.14)) < 0.0 { thick += 0.125 } }
+                let occ = 0.0f32; for i in 1..5 { let h = i.to_f32() * 0.055; occ += mx(0.0, h - f.d(z.add(g.mul(h)))) * (1.0 / i.to_f32()) }
+                let vein = ramp(0.055, 0.0, ab(f3(z.mul(3.1), 3, 71))); let milk = ramp(-0.12, 0.30, f3(z.mul(2.2), 3, 33)); let dust = if f.k == 0u32 { ramp(0.10, 0.34, f3(z.mul(4.0), 4, 91)) * ramp(0.2, 0.8, g.z + 0.35 * occ) } else { 0.0f32 }
+                let k = mix3(hex(0x4F9CC8u32), hex(0xD8EEF6u32), 0.22 + 0.62 * milk); k = mix3(k, hex(0xF6FCFFu32), vein * 0.65); k = mix3(k, hex(0x4A4640u32), dust * 0.58); c = c.add(k.mul(wt)); sum = sum.add(g.mul(wt)); ao += (1.0 - mn(0.85, occ * 3.2)) * wt; thin += mx(0.0, 1.0 - thick * 0.75) * (1.0 - 0.7 * dust) * (0.75 + 0.25 * vein) * wt; ro += (0.16 + 0.34 * milk + 0.35 * dust) * wt
+                if !hit { let _ = best } } } }
+        let w = mx(0.0001, c.length() * 0.0 + (if acc > 0.0 { acc } else { 0.0001f32 })); if acc == 0.0 { w = mx(w, 0.0001) }
+        let k = c.mul(1.0 / w); if acc == 0.0 { k = c.mul(1.0 / mx(0.00001, (sum.length() + 0.00001))) }; let g = sum.unit(); let iw = 1.0 / (if acc > 0.0 { acc } else { mx(0.00001, sum.length()) })
+        col.push(g8(k.x)); col.push(g8(k.y)); col.push(g8(k.z)); col.push(b8(acc * 0.25)); nor.push(b8(g.x * 0.5 + 0.5)); nor.push(b8(g.y * 0.5 + 0.5)); nor.push(b8(mx(0.05, g.z) * 0.5 + 0.5)); nor.push(255u8); mat.push(b8(ro * iw)); mat.push(b8(ao * iw)); mat.push(0u8); mat.push(b8(thin * iw)) } }
+    save(dir, "${name}_a", n, n, col); save(dir, "${name}_n", n, n, nor); save(dir, "${name}_m", n, n, mat)
+}
+pub fn make_maps(dir: str, what: str) needs { std.sys.Fs, std.sys.Stdio } {
+    if what == "all" || what == "felt" { felt(dir) }
+    if what == "all" || what == "wood" { wood(dir) }
+    if what == "all" || what == "paper" { paper(dir) }
+    if what == "all" || what == "leather" { leather(dir) }
+    if what == "all" || what == "ice" { chip(dir, "comet_ice", Ice { seed: 4, k: 0u32 }, 512); chip(dir, "shard_a", Ice { seed: 21, k: 1u32 }, 128); chip(dir, "shard_b", Ice { seed: 58, k: 2u32 }, 128); chip(dir, "shard_c", Ice { seed: 95, k: 3u32 }, 128) }
+}

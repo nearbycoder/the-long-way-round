@@ -1,0 +1,113 @@
+/// The bench: shorthand for shapes, metals and enamels, and the tray the finished things are laid on.
+namespace bloodshot.props
+
+pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+pub fn at(x: f32, y: f32, z: f32) -> bloodshot.Transform3D { bloodshot.Transform3D.at(v(x, y, z)) }
+/// Turned about an axis (degrees) and then moved.
+pub fn turn(axis: bloodshot.V3, deg: f32, p: bloodshot.V3) -> bloodshot.Transform3D {
+    let t = bloodshot.transform_axis_angle(axis, deg * 0.017453292)
+    bloodshot.Transform3D { x: t.x, y: t.y, z: t.z, origin: p }
+}
+pub fn scaled(k: bloodshot.V3, p: bloodshot.V3) -> bloodshot.Transform3D { bloodshot.Transform3D { x: v(k.x, 0.0, 0.0), y: v(0.0, k.y, 0.0), z: v(0.0, 0.0, k.z), origin: p } }
+pub fn sn(x: f32) -> f32 { std.f32.sin(x) }
+pub fn cs(x: f32) -> f32 { std.f32.cos(x) }
+pub fn mn(a: f32, b: f32) -> f32 { std.f32.min(a, b) }
+pub fn mx(a: f32, b: f32) -> f32 { std.f32.max(a, b) }
+pub fn ab(a: f32) -> f32 { std.f32.abs(a) }
+pub fn ramp(a: f32, b: f32, x: f32) -> f32 { let t = mx(0.0, mn(1.0, (x - a) / (b - a))); t * t * (3.0 - 2.0 * t) }
+pub fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+pub fn mix3(a: bloodshot.V3, b: bloodshot.V3, t: f32) -> bloodshot.V3 { a.add(b.sub(a).mul(t)) }
+pub fn rnd(i: u64) -> f32 { let h = (i.to_u32() ^ 0x9E3779B9u32).wrapping_mul(0x85EBCA6Bu32); h = (h ^ (h >> 13u32)).wrapping_mul(0xC2B2AE35u32); h = h ^ (h >> 16u32); (h & 0xFFFFu32).to_f32() / 65536.0 }
+pub fn fuzz(q: bloodshot.V3, k: f32) -> f32 { let a = sn(q.x * k + 1.3 * sn(q.y * k * 0.71 + 0.6)) * cs(q.z * k * 0.93 + 1.1 * sn(q.x * k * 0.57)); let b = sn(q.y * k * 1.17 + 1.7 * cs(q.z * k * 0.63 + 2.0)); (a + b) * 0.5 }
+pub fn hex(c: u32) -> bloodshot.V3 {
+    let f: fn(u32) -> f32 = { x => std.f32.pow((x & 255u32).to_f32() / 255.0, 2.2) }
+    v(f(c >> 16u32), f(c >> 8u32), f(c))
+}
+
+// ------------------------------------------------------------------ shapes
+pub fn mesh() -> bloodshot.Mesh3D { bloodshot.Mesh3D {} }
+pub fn put(mut m: bloodshot.Mesh3D, o: bloodshot.Mesh3D, x: bloodshot.Transform3D) { m.push_mesh(o, x) }
+pub fn bar(mut m: bloodshot.Mesh3D, c: bloodshot.V3, s: bloodshot.V3, r: f32) { let h = s.mul(0.5); m.push_beveled_aabb(c.sub(h), c.add(h), r, 3) }
+pub fn rod(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r: f32) { m.push_tube(a, b, bloodshot.TubeOptions { r0: r, r1: r, segments: 32, cap: true }) }
+pub fn cone(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r0: f32, r1: f32) { m.push_tube(a, b, bloodshot.TubeOptions { r0, r1, segments: 40, cap: true }) }
+pub fn ball(mut m: bloodshot.Mesh3D, c: bloodshot.V3, r: f32) { m.push_mesh(bloodshot.Mesh3D.icosphere(1.0, 4u32), scaled(v(r, r, r), c)) }
+pub fn torus(mut m: bloodshot.Mesh3D, x: bloodshot.Transform3D, r: f32, t: f32) { m.push_mesh(bloodshot.mesh_torus(r, t, 96, 20), x) }
+pub fn p(r: f32, y: f32) -> bloodshot.Profile3D { bloodshot.profile3d(r, y) }
+priv fn lathe_raw(q: [bloodshot.Profile3D]) -> bloodshot.Mesh3D { bloodshot.Mesh3D.lathe_profile(q, bloodshot.LatheOptions { segments: 96u32, crease_deg: 34.0 }) }
+/// Turned on a lathe; draw the outline from either end.
+pub fn lathe(q: [bloodshot.Profile3D]) -> bloodshot.Mesh3D {
+    let a = 0.0f32; for i in 1..q.len { a += (q[i].height - q[i - 1].height) * (q[i].radius + q[i - 1].radius) }
+    if a >= 0.0 { return lathe_raw(q) }
+    let o: Vec<bloodshot.Profile3D> = []; for i in 0..q.len { o.push(q[q.len - 1 - i]) }; lathe_raw(o.view_of())
+}
+pub fn pt(x: f32, y: f32) -> bloodshot.Point2 { bloodshot.pt2(x, y) }
+/// A plate cut from sheet, lying in XY, with rounded edges.
+pub fn slab(pts: [bloodshot.Point2], depth: f32, bevel: f32) -> bloodshot.Mesh3D { bloodshot.Mesh3D.extrude_polygon(pts, [], bloodshot.ExtrudeOptions { depth, bevel, bevel_segments: 3u32, centered: true }) }
+pub fn slab_holes(pts: [bloodshot.Point2], holes: [Vec<bloodshot.Point2>], depth: f32, bevel: f32) -> bloodshot.Mesh3D { bloodshot.Mesh3D.extrude_polygon(pts, holes, bloodshot.ExtrudeOptions { depth, bevel, bevel_segments: 3u32, centered: true }) }
+pub fn circle(r: f32, n: u64, cx: f32, cy: f32) -> Vec<bloodshot.Point2> { let o: Vec<bloodshot.Point2> = []; for i in 0..n { let a = i.to_f32() / n.to_f32() * 6.2831853; o.push(pt(cx + cs(a) * r, cy + sn(a) * r)) }; o }
+/// A wire along points.
+pub fn wire(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], r: f32, r2: f32) {
+    let k: Vec<bloodshot.Sweep3D> = []; for i in 0..pts.len { let t = i.to_f32() / (pts.len - 1).to_f32(); let w = r + (r2 - r) * t; k.push(bloodshot.section3d(pts[i], w, w)) }
+    m.sweep(k.view_of(), v(0.31, 0.77, 0.55), 20, 8)
+}
+/// A gear blank in XY: n teeth between two radii, `lean` slants them like an escape wheel.
+pub fn gear(n: u64, r0: f32, r1: f32, lean: f32, bore: f32, spokes: u64, depth: f32) -> bloodshot.Mesh3D {
+    let o: Vec<bloodshot.Point2> = []; let s = 6.2831853 / n.to_f32()
+    for i in 0..n { let a = i.to_f32() * s
+        for (f, r) in [(0.02f32, r0), (0.42f32, r0), (0.56 + lean * 0.4, r1), (0.80 + lean * 0.2, r1)] { o.push(pt(cs(a + f * s) * r, sn(a + f * s) * r)) } }
+    let h: Vec<Vec<bloodshot.Point2>> = []; h.push(circle(bore, 32, 0.0, 0.0))
+    if spokes > 0 { let ri = bore + (r0 - bore) * 0.22; let ro = r0 - (r0 - bore) * 0.22
+        for k in 0..spokes { let c = k.to_f32() / spokes.to_f32() * 6.2831853; let w = 3.14159 / spokes.to_f32(); let q: Vec<bloodshot.Point2> = []
+            for j in 0..13 { let a = c + (j.to_f32() / 12.0 - 0.5) * 2.0 * (w - 0.055 / ro * 1.2); q.push(pt(cs(a) * ro, sn(a) * ro)) }
+            for j in 0..9 { let a = c - (j.to_f32() / 8.0 - 0.5) * 2.0 * (w - 0.055 / ri * 1.2); q.push(pt(cs(a) * ri, sn(a) * ri)) }
+            h.push(move q) } }
+    slab_holes(o.view_of(), h.view_of(), depth, depth * 0.16)
+}
+
+// ------------------------------------------------------------------ clay: smooth sculpted shapes
+pub fn ell(q: bloodshot.V3, c: bloodshot.V3, r: bloodshot.V3) -> f32 {
+    let d = q.sub(c); let a = v(d.x / r.x, d.y / r.y, d.z / r.z).length(); let b = v(d.x / (r.x * r.x), d.y / (r.y * r.y), d.z / (r.z * r.z)).length()
+    if b < 0.00001 { -mn(r.x, mn(r.y, r.z)) } else { a * (a - 1.0) / b }
+}
+pub fn cap(q: bloodshot.V3, a: bloodshot.V3, b: bloodshot.V3, r0: f32, r1: f32) -> f32 {
+    let pa = q.sub(a); let ba = b.sub(a); let h = mx(0.0, mn(1.0, pa.dot(ba) / ba.dot(ba))); pa.sub(ba.mul(h)).length() - (r0 + (r1 - r0) * h)
+}
+pub fn rbox(q: bloodshot.V3, c: bloodshot.V3, h: bloodshot.V3, r: f32) -> f32 { bloodshot.sdf_round_box(q.sub(c), h, r) }
+pub fn un(a: f32, b: f32, k: f32) -> f32 { bloodshot.sdf_smin_quad(a, b, k) }
+pub fn cut(a: f32, b: f32, k: f32) -> f32 { bloodshot.sdf_smax_quad(a, b, k) }
+
+// ------------------------------------------------------------------ what things are made of
+pub fn metal(c: bloodshot.V3, rough: f32) -> bloodshot.Material3D { bloodshot.Material3D { albedo: c, metallic: 1.0, roughness: rough, weather: bloodshot.Weathering { ao_strength: 0.75, ao_radius: 0.10, ao_color: v(0.10, 0.05, 0.02), roughness_breakup: 0.35, micro_bump: 0.05, scale: 5.0 } } }
+pub fn brass() -> bloodshot.Material3D { metal(v(0.86, 0.52, 0.175), 0.23) }
+pub fn brass_dull() -> bloodshot.Material3D { metal(v(0.62, 0.36, 0.13), 0.42) }
+pub fn bronze() -> bloodshot.Material3D { metal(v(0.40, 0.19, 0.075), 0.36) }
+pub fn gold() -> bloodshot.Material3D { metal(v(1.0, 0.68, 0.26), 0.10) }
+pub fn silver() -> bloodshot.Material3D { metal(v(0.80, 0.80, 0.78), 0.20) }
+pub fn steel_blue() -> bloodshot.Material3D { metal(v(0.10, 0.17, 0.42), 0.22) }
+pub fn enamel(c: u32) -> bloodshot.Material3D { bloodshot.Material3D { albedo: hex(c), roughness: 0.42, clearcoat: 1.0, coat_roughness: 0.07, coat_ior: 1.55, weather: bloodshot.Weathering { ao_strength: 0.6, ao_radius: 0.10, mottle: 0.10, scale: 3.0 } } }
+pub fn matt(c: u32, r: f32) -> bloodshot.Material3D { bloodshot.Material3D { albedo: hex(c), roughness: r, weather: bloodshot.Weathering { ao_strength: 0.6, ao_radius: 0.12, mottle: 0.12, scale: 3.0 } } }
+pub fn lamp(c: bloodshot.V3) -> bloodshot.Material3D { bloodshot.Material3D { albedo: v(0.0, 0.0, 0.0), emission: c } }
+
+// ------------------------------------------------------------------ the tray
+pub struct Piece { pub mesh: bloodshot.MeshId, pub pose: bloodshot.Transform3D, pub mat: bloodshot.Material3D }
+pub struct Thing { pub name: str, pub eye: bloodshot.V3, pub aim: bloodshot.V3, pub fov: f32, pub flat: bool, pub pieces: Vec<Piece> = [] }
+pub struct Shop { pub g: bloodshot.Geometry3D, pub things: Vec<Thing> = [], pub pose: bloodshot.Transform3D = bloodshot.Transform3D {} }
+/// A new thing. `flat` is a front view for the interface, otherwise three-quarter from above.
+pub fn Shop.start(mut s: Shop, name: str, eye: bloodshot.V3, aim: bloodshot.V3, fov: f32, flat: bool) { s.things.push(Thing { name: name.clone(), eye, aim, fov, flat }); s.pose = bloodshot.Transform3D {} }
+/// Three-quarter view that shows about `size` units of height.
+pub fn Shop.view(mut s: Shop, name: str, size: f32) { s.start(name, v(-2.2, 6.6, 7.4), v(0.0, 0.0, 0.0), size / 10.2 * 57.3, false) }
+pub fn Shop.front(mut s: Shop, name: str, size: f32) { s.start(name, v(0.0, 0.0, 12.0), v(0.0, 0.0, 0.0), size / 12.0 * 57.3, true) }
+pub fn Shop.add(mut s: Shop, move m: bloodshot.Mesh3D, mat: bloodshot.Material3D) {
+    let id = s.g.add(move m); let k = s.things.len() - 1; let pose = s.pose
+    s.things[k].pieces.push(Piece { mesh: id, pose, mat: mat.clone() })
+}
+pub fn Shop.sculpt<F: bloodshot.SdfField>(mut s: Shop, f: F, lo: bloodshot.V3, hi: bloodshot.V3, cell: f32, mat: bloodshot.Material3D) { s.add(carve(f, lo, hi, cell), mat) }
+/// Sculpts a field: marching cubes, normals from the field itself.
+pub fn carve<F: bloodshot.SdfField>(f: F, lo: bloodshot.V3, hi: bloodshot.V3, cell: f32) -> bloodshot.Mesh3D {
+    let d = hi.sub(lo); let n: fn(f32) -> u32 = { x => (x.to_u32() / 8u32 + 1u32) * 8u32 }
+    let g = bloodshot.SdfGrid { min: lo, max: hi, nx: n(d.x / cell), ny: n(d.y / cell), nz: n(d.z / cell), lipschitz: 2.4 }
+    let o = try { bloodshot.sdf_mesh_field(f, g)?.mesh } catch { bloodshot.Error { .. } => mesh() }
+    bloodshot.sdf_recompute_normals(mut o, f, cell * 0.42); o
+}
+/// Lying back on the table with a turn, for flat things.
+pub fn lie(roll: f32) -> bloodshot.Transform3D { turn(v(1.0, 0.0, 0.0), -58.0, v(0.0, 0.0, 0.0)).compose(turn(v(0.0, 0.0, 1.0), roll, v(0.0, 0.0, 0.0))) }

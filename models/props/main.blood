@@ -1,0 +1,60 @@
+/// Every small thing in The Long Way Round, and its posters. One film; frame N is thing N.
+///   models/props/build.sh keys|guests|ui|maps|posters
+namespace bloodshot.props
+
+@derive(Copy)
+priv struct Settings { set: i64, matte: bool }
+pub struct Room { priv set: Settings, priv shop: Shop, priv panel: bloodshot.MeshId }
+
+priv fn studio(mut s: bloodshot.Scene3D, panel: bloodshot.MeshId, flat: bool) {
+    let o = v(0.0, 0.0, 0.0); let y = v(0.0, 1.0, 0.0)
+    if flat { // front view: a big soft key from above left, a strip on the right, a dim floor card
+        s.area_light(panel, v(-4.5, 6.0, 6.5), o, y, 5.0, 3.5, v(330.0, 285.0, 215.0))
+        s.area_light(panel, v(7.0, 1.0, 5.0), o, y, 1.2, 6.0, v(60.0, 78.0, 110.0))
+        s.area_light(panel, v(0.0, 2.2, 15.0), o, y, 9.0, 3.2, v(420.0, 360.0, 290.0))
+        s.area_light(panel, v(0.0, -7.0, 5.0), o, v(0.0, 0.0, 1.0), 7.0, 1.6, v(48.0, 36.0, 24.0))
+    } else {
+        s.area_light(panel, v(-4.6, 6.2, 1.6), o, y, 3.6, 3.2, v(330.0, 280.0, 205.0))
+        s.area_light(panel, v(5.0, 3.6, -3.2), o, y, 1.2, 4.6, v(120.0, 150.0, 205.0))
+        s.area_light(panel, v(3.4, 1.6, 7.0), o, y, 3.0, 1.2, v(46.0, 38.0, 30.0))
+        s.area_light(panel, v(0.0, 9.0, -1.0), o, v(0.0, 0.0, 1.0), 2.0, 5.0, v(90.0, 84.0, 76.0))
+    }
+}
+priv fn expose(r: Room, t: Thing, mut s: bloodshot.Scene3D) {
+    let lens = bloodshot.Camera3D { eye: t.eye, target: t.aim, fov_y_deg: t.fov, focus_distance: t.eye.sub(t.aim).length() }
+    let q = bloodshot.Trace3D { spp: 64u32, bounces: 6u32, sample_key: .Some(7u64), denoise_passes: 2u32, environment: v(0.030, 0.026, 0.024), zenith: v(0.16, 0.17, 0.20), exposure: 1.0, firefly_limit: 6.0, filter_glossy: 0.5 }
+    if r.set.matte { q = bloodshot.Trace3D { spp: 24u32, bounces: 1u32, sample_key: .Some(7u64), exposure: 1.0 } }
+    s.begin(lens, q)
+    for k in 0..t.pieces.len() { s.instance(t.pieces[k].mesh, t.pieces[k].pose, if r.set.matte { lamp(v(40.0, 40.0, 40.0)) } else { t.pieces[k].mat.clone() }) }
+    if !r.set.matte { studio(mut s, r.panel, t.flat) }
+}
+impl bloodshot.Painter for Room {
+    fn draw(r: Room, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("bench", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let i = std.num.min<u64>((sample.t_ns * 60u64 + 500_000_000u64) / 1_000_000_000u64, r.shop.things.len() - 1)
+            expose(r, r.shop.things[i], mut stage.scene3d)
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade { log_contrast: 1.12 })
+        }
+    }
+}
+priv fn build(s: Settings) -> bloodshot.Scene<Room> fails { bloodshot.Error } {
+    let shop = Shop { g: bloodshot.Geometry3D {} }
+    if s.set == 0 { make_keys(mut shop) }
+    if s.set == 1 { make_guests(mut shop) }
+    if s.set == 2 { make_ui(mut shop) }
+    let panel = shop.g.add(bloodshot.Mesh3D.panel()); let n = shop.things.len()
+    let seq = bloodshot.Seq.new(); let _ = seq.beat("One"); let ms = n * 17 + 40; seq.seek(bloodshot.ms(ms))
+    let Shop { g, things, pose } = move shop
+    bloodshot.Scene<Room> { title: "Props", duration_ns: bloodshot.ms(ms), rig: Room { set: s, shop: Shop { g: bloodshot.Geometry3D {}, things: move things, pose }, panel }, geometry: move g, spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: [] }
+}
+priv fn bind(mut q: bloodshot.FilmParams) -> Result<Settings, bloodshot.Error> {
+    try { .Ok(Settings { set: q.integer(bloodshot.IntParam { name: "set", initial: 0, min: 0, max: 9, help: "0 keys, 1 guests, 2 interface" })?, matte: q.boolean(bloodshot.BoolParam { name: "matte", initial: false, help: "White on black, for the alpha" })? }) } catch { e => .Err(e) }
+}
+priv fn make(s: Settings) -> Result<bloodshot.Scene<Room>, bloodshot.Error> { try { .Ok(build(s)?) } catch { e => .Err(e) } }
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let a = std.os.args()
+        if a.len() > 1 && a[0] == "maps" { make_maps(a[1], if a.len() > 2 { a[2].clone() } else { "all" }); return 0 }
+        bloodshot.run_parametric_cli(a, bind, make)
+    }
+}
