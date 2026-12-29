@@ -91,7 +91,7 @@ public sealed class CometsView : MonoBehaviour {
     Flown.End(); table.SetPixelData(Raw(), 0); table.Apply(false);
     crowd = Mathf.Lerp(crowd, wires < 12 ? 1 : Mathf.Lerp(1, .4f, Mathf.InverseLerp(12, 170, wires)), .05f); float lamp = s.Has("lamp") ? 1 : 0;
     press = Mathf.Lerp(press, 1 / (1 + .24f * Mathf.Max(0, near - 2.5f)), 1 - Mathf.Exp(-dt * 3)); mComet.SetFloat(iPress, press); mTail.SetFloat(iPress, press);      // many comets close to the sun share its light, or they melt into one white patch
-    mComet.SetFloat(iScale, zoom); mTail.SetFloat(iScale, zoom); mComet.SetFloat(iLamp, lamp); mComet.SetFloat(iCrowd, crowd); mTail.SetFloat(iCrowd, crowd); rComet.enabled = rTail.enabled = of.Count > 0 || loadR > 0;
+    float body = zoom * Mathf.Lerp(.42f, 1, press) * Mathf.Lerp(1, .8f, Mathf.InverseLerp(1.5f, 5, zoom)); mComet.SetFloat(iScale, body); mTail.SetFloat(iScale, body); mComet.SetFloat(iLamp, lamp); mComet.SetFloat(iCrowd, crowd); mTail.SetFloat(iCrowd, crowd); rComet.enabled = rTail.enabled = of.Count > 0 || loadR > 0;
     for (int k = 0; k < pages.Count; k++) { var pg = pages[k]; if (pg.dirty) { pg.tex.SetPixels(pg.px); pg.tex.Apply(false); pg.dirty = false; } bool on = k * Page < top; pg.rw.enabled = on; pg.rh.enabled = on && tails; pg.wire.SetFloat(iScale, zoom); pg.halo.SetFloat(iScale, zoom); pg.wire.SetFloat(iCrowd, crowd); pg.halo.SetFloat(iCrowd, crowd); pg.wire.SetFloat(iSafe, Game.Opt.colourSafe ? 1 : 0); }
   }
   Color[] Raw() => data;

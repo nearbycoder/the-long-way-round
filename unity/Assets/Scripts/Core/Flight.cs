@@ -39,7 +39,7 @@ public sealed partial class Sim {
   }
   /// Fills buf with a point every 1/30 s. Starts at p,v at sim time t0; pre: points already flown (for a split comet).
   void Fly(V2 p, V2 v, double t0, double tmax, bool wasLeft, int pre) {
-    int n = Worlds.Count; double px = p.x, py = p.y, vx = v.x, vy = v.y, t = 0; bool left = wasLeft, gone = false, skipped = false; bufN = pre; buf[bufN++] = p; flyWorld = -1; flyFate = "late"; splitT = 0; double nearSun = 1e9; double hd = 1e9;
+    int n = Worlds.Count; double px = p.x, py = p.y, vx = v.x, vy = v.y, t = 0; bool left = wasLeft, gone = false, skipped = false; for (int i = 0; i < pre && !gone; i++) { double gx = buf[i].x, gy = buf[i].y + K.HomeR; gone = gx * gx + gy * gy > 100; } /* a flight taken up again remembers that it has been away */ bufN = pre; buf[bufN++] = p; flyWorld = -1; flyFate = "late"; splitT = 0; double nearSun = 1e9; double hd = 1e9;
     for (int k = 0; k < 7; k++) { humD[k] = 1e9; }
     for (int i = 2; i < n; i++) { var w = Worlds[i]; double a = w.phase + 2 * Math.PI * (t0 / (w.teeth * K.Tooth) % 1); rx[i] = Math.Cos(a) * w.orbit; ry[i] = Math.Sin(a) * w.orbit; w1[i] = w.parent > 1 ? new V2(rx[i] + w1[w.parent].x, ry[i] + w1[w.parent].y) : w.parent == 1 ? new V2(rx[i], ry[i] - K.HomeR) : new V2(rx[i], ry[i]); }
     while (t < tmax && bufN < MaxPts - 2) {
@@ -99,7 +99,7 @@ public sealed partial class Sim {
   // the flight in buf becomes the comet's path: 256 points, closed if it comes home, and timed to end on the grid
   void Bend(Comet c) {
     c.fate = flyFate; c.fateWorld = flyWorld; bool home = flyFate == "home"; double end = c.born + flyT, g = GridOf(end); c.dur = g * K.Grid - c.born; c.due = (long)g; c.teeth = home ? Teeth(flyT) : 0; c.path = new float[K.PathPoints * 2]; V2 gap = home ? K.Home - buf[bufN - 1] : default; int n = home ? K.PathPoints : K.PathPoints - 1;
-    for (int i = 0; i < K.PathPoints; i++) { double s = (double)i / n; V2 q = BufAt(s * flyT) + gap * Ease(s); c.path[i * 2] = (float)q.x; c.path[i * 2 + 1] = (float)q.y; } if (home) { c.path[0] = 0; c.path[1] = (float)-K.HomeR; c.note = NoteOf(c.teeth); }
+    for (int i = 0; i < K.PathPoints; i++) { double s = (double)i / n; V2 q = BufAt(s * flyT) + gap * Ease(s); c.path[i * 2] = (float)q.x; c.path[i * 2 + 1] = (float)q.y; } if (home) { c.path[0] = 0; c.path[1] = (float)-K.HomeR; c.note = NoteOf(c.teeth); } else c.note = NoteOf(24);      // also one that never comes home is heard: when it touches the second porch, or something on its way
   }
   void CrackInTwo(Comet c, double t) {
     double turn = .16 + .1 * Rnd(); if (Rnd() < .5) turn = -turn; double cs = Math.Cos(turn), sn = Math.Sin(turn); int pre = Math.Max(1, (int)((t - c.born) / M)); if (pre > MaxPts / 2) return; var p = c.splitP; var v = new V2(c.splitV.x * cs - c.splitV.y * sn, c.splitV.x * sn + c.splitV.y * cs);

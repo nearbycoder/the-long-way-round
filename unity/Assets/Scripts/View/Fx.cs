@@ -73,10 +73,10 @@ public sealed class Fx : MonoBehaviour {
   void Homecoming(Ev e, float few) {
     rate += .5f; Vector2 at = e.pos.Len2 > 1e-4 && (F(e.pos) - Home).magnitude > 3 ? F(e.pos) : Home; bool tune = e.m == 1; int c = Mathf.Max(1, e.n); Color col = tune ? Color.Lerp(Bits.Gold, Bits.Of(Wd(e.world)), e.world >= 0 ? .35f : 0) : Honey; float big = Mathf.Min(3, 1 + Mathf.Log(c, 2) * .45f);
     bool lead = clock - chordAt > .06f || c > chordTick; if (lead) { chordAt = clock; chordTick = c; }                                  // a chord is one event for the eye: the first of it draws the rings
-    pops.Add(at == Home ? 1 : 2, at + new Vector2(0, 1.7f * Z), e.amount, tune ? Bits.Gold : new Color(1, .9f, .7f), (.85f + .12f * Mathf.Min(6, c - 1)) * (tune ? 1.12f : 1));
+    pops.Add(at == Home ? 1 : 2, at + new Vector2(0, at == Home && Z > 1.25f ? -3.6f * Z : 1.7f * Z), e.amount, tune ? Bits.Gold : new Color(1, .9f, .7f), (.85f + .12f * Mathf.Min(6, c - 1)) * (tune ? 1.12f : 1));
     if (!lead) { Glints(at, 1, 1.2f * big, col, .28f); return; }
-    Glow(at, 1.7f * big * Mathf.Sqrt(Z), .42f, new Color(1, .74f, .4f, (.5f + .25f * big) * Mathf.Lerp(.45f, 1, few))); Pool(at, 3 * big * Mathf.Sqrt(Z), .55f, new Color(1, .7f, .34f, .32f * Mathf.Lerp(.4f, 1, few)));
-    Ring(at, (2.6f + 1.8f * big) * Mathf.Sqrt(Z), .55f + .16f * big, col.A((.8f + .2f * big) * Mathf.Lerp(.35f, 1, few)), .035f, .5f);
+    Glow(at, 1.7f * big * Mathf.Sqrt(Z), .42f, new Color(1, .74f, .4f, (.5f + .25f * big) * Mathf.Lerp(.1f, 1, few))); Pool(at, 3 * big * Mathf.Sqrt(Z), .55f, new Color(1, .7f, .34f, .32f * Mathf.Lerp(.08f, 1, few)));
+    Ring(at, (2.6f + 1.8f * big) * Mathf.Sqrt(Z), .55f + .16f * big, col.A((.8f + .2f * big) * Mathf.Lerp(.18f, 1, few)), .035f, .5f);
     int sp = Mathf.CeilToInt((8 + 5 * c) * few); Sparks(at, Mathf.Min(sp, 60), 5 + big * 2, .6f, new Color(1.9f, 1.05f, .4f), .062f, Vector2.up, 1.3f, 3); Glints(at, Mathf.Min(2 + c, 9), 1.1f * big, col, .42f, .6f); { ref var q = ref New(T.Glint, V(at, .6f), 1.5f * Mathf.Sqrt(big * Z), .5f, new Color(1.3f, .95f, .55f, .9f * Mathf.Lerp(.3f, 1, few))); q.fade = 1; q.spin = .5f; } if (tune) Ring(at, 2.2f * Z, .4f, col.A(.8f), .06f, 0, .05f);
     if (c >= 3) { for (int i = 1; i < Mathf.Min(4, c / 2 + 1); i++) Ring(at, (3 + 2.6f * big) * (1 + i * .5f), .75f + i * .16f, Color.Lerp(col, Bits.Ice, i * .2f).A(.62f / i), .022f, .15f, i * .08f); Shake(Mathf.Min(.28f, .03f * c) * few); }
     if (c >= 8) { ref var q = ref New(T.Flare, V(at, .6f), 9 * Mathf.Sqrt(Z), .5f, Bits.Gold.A(.55f * Flash)); q.fade = 1; Ring(at, 24 * Mathf.Sqrt(Z), 1.3f, Bits.Gold.A(.5f), .012f, .12f, .05f); if (CometsView.I) CometsView.I.Flare(Mathf.Min(1, c * .05f)); }

@@ -35,8 +35,8 @@ for TRY in 1 2 3; do
   # 7000.0.0b2 forgets to restore the projects it generates when an assembly turns up after the first start (new package, module installed later) and calls that a compiler error.
   # Its build folder is only a cache: without it the next start restores everything (about 15 s more).
   if [ $C != 0 ] && [ $TRY -lt 3 ] && grep -aq "NETSDK1004" "$L" && ! grep -aq "error CS" "$L"; then echo "unity: beta restore bug (NETSDK1004), clearing Library/MSBuild and starting again"; rm -rf "$PROJ/Library/MSBuild"; continue; fi
-  # The first start of a fresh copy can compile before its package projects are written: the second start finds them.
-  if [ $C != 0 ] && [ $TRY -lt 3 ] && grep -aqE "Could not find file .*\.gen\.csproj" "$L" && ! grep -aq "error CS" "$L"; then echo "unity: package projects were not written yet, starting again"; continue; fi; break
+  # The same folder remembers that the projects of the packages were written, even when they are gone: clearing it writes them again.
+  if [ $C != 0 ] && [ $TRY -lt 3 ] && grep -aqE "Could not find file .*\.gen\.csproj" "$L" && ! grep -aq "error CS" "$L"; then echo "unity: package projects are missing, clearing Library/MSBuild and starting again"; rm -rf "$PROJ/Library/MSBuild"; continue; fi; break
 done
 grep -aE "error [A-Z]+[0-9]+:|^(KIT|BUILD|SETUP|SHOT|TEST|PLAY|BOT|PERF)\b|Shader error|Exception(:|$)|Aborting batchmode|Build Failed|error: |licens.*(fail|error|denied)|executeMethod .*(could not|not found)" "$L" | grep -avE "Licensing::|^\s+at " | sed "s#$PROJ/##g" | awk '!s[$0]++' | head -n "${MAX:-60}"
 echo "exit $C after $(($(date +%s) - S)) s, log $L"; exit $C
