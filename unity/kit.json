@@ -4,6 +4,21 @@
   "id": "com.nearbycoder.thelongwayround",
   "version": "1.0.0",
   "company": "Nearbycoder",
+  "description": "Every comet you throw keeps going round forever, and pays you every time it comes home. A brass orrery that is also an instrument.",
   "orientation": "any",
-  "scenes": []
+  "scenes": [],
+  "web": {
+    "accent": "#f0c274",
+    "background": "#05070c",
+    "text": "#f4ead6",
+    "tagline": "Every comet you throw comes home.",
+    "lines": [
+      "Winding the escapement",
+      "Polishing the inner worlds",
+      "Letting the sun warm up",
+      "Counting the teeth",
+      "Putting the kettle on"
+    ],
+    "memory": 256
+  }
 }

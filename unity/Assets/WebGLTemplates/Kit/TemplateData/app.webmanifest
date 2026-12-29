@@ -1,0 +1,11 @@
+{
+  "name": "__KIT_TITLE__",
+  "short_name": "__KIT_TITLE__",
+  "start_url": "../index.html",
+  "scope": "../",
+  "display": "fullscreen",
+  "orientation": "__KIT_ORIENT__",
+  "background_color": "__KIT_BACK__",
+  "theme_color": "__KIT_BACK__",
+  "icons": [{ "src": "app-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

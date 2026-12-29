@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="__KIT_BACK__">
+<meta name="description" content="__KIT_DESC__">
+<title>__KIT_TITLE__</title>
+<link rel="icon" type="image/png" href="TemplateData/favicon.png">
+<link rel="apple-touch-icon" href="TemplateData/touch-icon.png">
+<link rel="manifest" href="TemplateData/app.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="__KIT_TITLE__">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- YOURS TO CHANGE: put TemplateData/cover.webp (or .jpg, .png; a dark, calm picture, 1920x1080) and TemplateData/logo.svg or logo.png next to this file, and texts and colours in kit.json under "web". -->
+<style>
+:root { --accent: __KIT_ACCENT__; --back: __KIT_BACK__; --text: __KIT_TEXT__; }
+html, body { margin: 0; height: 100%; background: var(--back); color: var(--text); overflow: hidden; overscroll-behavior: none; position: fixed; inset: 0; width: 100%; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+#unity-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: var(--back); outline: none; touch-action: none; }
+#cover { position: fixed; inset: 0; z-index: 2; overflow: hidden; background: var(--back); transition: opacity .7s ease; }
+#cover::before { content: ""; position: absolute; inset: -2%; background: __KIT_COVER__ 50% 45% / cover; animation: drift 24s ease-in-out infinite alternate; }
+#cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(0, 0, 0, .62)); }
+#cover.gone { opacity: 0; pointer-events: none; }
+@keyframes drift { to { transform: scale(1.06); } }
+.words { position: absolute; z-index: 1; left: max(6vw, calc(env(safe-area-inset-left, 0px) + 20px)); right: max(6vw, calc(env(safe-area-inset-right, 0px) + 20px)); bottom: max(6vh, calc(env(safe-area-inset-bottom, 0px) + 22px)); text-shadow: 0 1px 14px rgba(0, 0, 0, .55); }
+.words h1 { margin: 0; font-size: clamp(34px, 7vw, 104px); line-height: .98; letter-spacing: -.02em; font-weight: 800; text-wrap: balance; } .words h1 img { display: block; max-width: min(70vw, 720px); max-height: 38vh; }
+#tag { margin: .5em 0 0; font-size: clamp(16px, 1.7vw, 24px); opacity: .88; max-width: 40em; } #tag:empty { display: none; }
+#bar { height: 6px; margin: 26px 0 12px; border-radius: 3px; background: rgba(255, 255, 255, .18); overflow: hidden; } #bar i { display: block; height: 100%; width: 100%; background: var(--accent); border-radius: 3px; transform: scaleX(0); transform-origin: 0 50%; }
+.row { display: flex; gap: 18px; justify-content: space-between; align-items: baseline; font-size: 15px; } #say { margin: 0; } #more { margin: 0; opacity: .75; font-variant-numeric: tabular-nums; }
+.words.note .row { display: block; margin-top: 22px; } .words.note #say { font-size: 1.5em; font-weight: 700; } .words.note #more { font-size: 1.05em; max-width: 44em; opacity: .9; margin-top: .3em; } .words.note #bar { display: none; }
+#go { all: unset; display: inline-block; box-sizing: border-box; min-height: 48px; margin-top: 18px; padding: 13px 28px; border-radius: 999px; background: var(--accent); color: #111; font-weight: 700; font-size: 18px; text-shadow: none; cursor: pointer; } #go:hover { filter: brightness(1.1); } #go:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+#turn { display: none; position: fixed; inset: 0; z-index: 3; place-items: center; text-align: center; background: var(--back); color: var(--text); font-size: 22px; font-weight: 600; } #turn svg { width: 92px; display: block; margin: 0 auto 18px; animation: turn 2.4s ease-in-out infinite; }
+@keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(var(--turn, 90deg)); } }
+@media (orientation: portrait) and (pointer: coarse) { body.up[data-orient=landscape] #turn { display: grid; } }
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 520px) { body.up[data-orient=portrait] #turn { display: grid; --turn: -90deg; } }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { #cover::before, #turn svg { animation: none; } }
+</style>
+</head>
+<body data-orient="__KIT_ORIENT__">
+<canvas id="unity-canvas" tabindex="0" aria-label="__KIT_TITLE__"></canvas>
+<div id="cover"><div class="words" id="words"><h1 id="title">__KIT_TITLE__</h1><p id="tag"></p><div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div><div class="row"><p id="say" role="status"></p><p id="more"></p></div><button id="go" hidden></button></div></div>
+<div id="turn" role="status"><div><svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="17" y="6" width="26" height="48" rx="5"/><path d="M27 48h6"/></svg>Turn your phone</div></div>
+<noscript><style>#cover .row, #bar { display: none } .words::after { content: "JavaScript is off. The game needs it to run."; }</style></noscript>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); }, canvas = $("unity-canvas"), cover = $("cover"), running = false, stopped = false, SLUG = "__KIT_SLUG__", ORIENT = "__KIT_ORIENT__";
+  var KIT = /*KIT*/null || {};                   // kit.json "web": tagline, lines
+  var PACK = /*PACK*/null;                       // filled in by WebPack.cs: {data: [[file, gzipped bytes, raw bytes], ...], phone: the same with ASTC textures, code: [...]}
+  // Flags for tests: ?dev=-autopilot+-speed_20 become command line arguments of the game. ?pack=phone or ?pack=desk overrules the choice of textures. ?direct=1 skips the start button on phones.
+  var query = new URLSearchParams(location.search), wish = query.get("pack"), flags = (query.get("dev") || "").split(/[ +]/).filter(Boolean);
+  $("tag").textContent = KIT.tagline || ""; var lines = KIT.lines && KIT.lines.length ? KIT.lines : ["Loading"];
+  ["logo.svg", "logo.png"].reduce(function (p, f) { return p.catch(function () { return new Promise(function (ok, no) { if (!/*LOGO*/false) return no(); var i = new Image(); i.onload = function () { i.alt = document.title; $("title").replaceChildren(i); ok(); }; i.onerror = no; i.src = "TemplateData/" + f; }); }); }, Promise.reject()).catch(function () { });
+
+  // ---------------------------------------------------------------- progress and words
+  var got = 0, size = 0, boot = 0, shown = 0, seen = 0;
+  function choose() {
+    if (!PACK) return; if (PACK.phone && (wish ? wish === "phone" : chip.astc && (handheld() || !chip.desk))) PACK.data = PACK.phone;
+    [PACK.data, PACK.code].forEach(function (l) { l.forEach(function (f) { size += f[1]; }); });
+  }
+  function level() { return PACK ? 0.86 * (size ? got / size : 0) + 0.14 * boot : boot; }
+  function paint() {
+    if (stopped) return; shown = Math.max(shown, level()); seen += (shown - seen) * 0.14; if (shown - seen < 0.002) seen = shown;
+    $("fill").style.transform = "scaleX(" + seen + ")"; $("bar").setAttribute("aria-valuenow", Math.round(seen * 100)); var line = lines[Math.min(lines.length - 1, Math.floor(shown * lines.length))]; if ($("say").textContent !== line) $("say").textContent = line;
+    var left = Math.max(0, size - got) / 1048576; $("more").textContent = PACK && left > 0.5 ? Math.ceil(left) + " MB to go" : Math.round(seen * 100) + "%"; setTimeout(paint, 40);
+  }
+  function note(title, body, label, act) { stopped = true; $("words").classList.add("note"); $("say").textContent = title; $("more").textContent = body; var b = $("go"); b.hidden = !label; b.textContent = label || ""; b.onclick = act || null; cover.classList.remove("gone"); if (!cover.isConnected) document.body.appendChild(cover); if (label) b.focus({ preventScroll: true }); }
+  function again() { location.reload(); }
+  function failed(message) { console.error(message); if (running || stopped) return; note("It could not start", "The game stopped while starting in this browser. Try again, or use a recent Chrome, Edge, Firefox or Safari.", "Try again", again); }
+  function lost(message) { console.error(message); if (running || stopped) return; note("The connection dropped", "Part of the game did not arrive. What has arrived is kept, so trying again is quick.", "Try again", again); }
+
+  // Safari wipes by hand every buffer the engine says it may forget, which costs 20 ms a frame. It is only a hint, so it is kept from Safari.
+  if (window.WebGL2RenderingContext && /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent)) WebGL2RenderingContext.prototype.invalidateFramebuffer = WebGL2RenderingContext.prototype.invalidateSubFramebuffer = function () { };
+  // Unity 7000.0.0b2 uses Chrome's WebAssembly suspension inside its touch handler, where it must not, and stops at the first finger with "SuspendError". Without the feature it takes the plain path of Safari and Firefox.
+  try { if (window.WebAssembly && WebAssembly.promising) { WebAssembly.promising = undefined; WebAssembly.Suspending = undefined; } } catch (e) { }
+
+  // Which packed textures can the graphics chip read? Phones read ASTC, computers DXT; with the wrong kind every texture is unpacked to full size and the tab runs out of memory.
+  var chip = { astc: false, desk: false };
+  function webgl2() {
+    try {
+      var c = document.createElement("canvas"), gl = c.getContext("webgl2"); if (!gl) return false; var has = function (n) { return !!gl.getExtension(n); };
+      chip.astc = has("WEBGL_compressed_texture_astc"); chip.desk = has("WEBGL_compressed_texture_s3tc") && has("WEBGL_compressed_texture_s3tc_srgb"); var lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext(); return true;
+    } catch (e) { return false; }
+  }
+  function handheld() { var m = window.matchMedia; return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (m && m("(pointer: coarse)").matches && !m("(any-pointer: fine)").matches); }
+
+  // ---------------------------------------------------------------- fetching: pieces side by side, each retried on its own, kept for next time
+  var store = null;
+  function shelf() {
+    if (!PACK || !window.caches) return Promise.resolve(null);
+    return caches.open("kit-" + SLUG).then(function (c) {
+      var keep = {}; PACK.data.concat(PACK.code).forEach(function (f) { keep[f[0]] = 1; });      // pieces are named by their contents, so anything not in this build is stale
+      c.keys().then(function (ks) { ks.forEach(function (k) { if (!keep[k.url.split("/").pop()]) c.delete(k); }); }).catch(function () { }); return c;
+    }).catch(function () { return null; });
+  }
+  function grab(f) {
+    var url = new URL("Build/" + f[0], document.baseURI).href;
+    function pull(tries) {
+      var mine = 0, ctl = new AbortController(), dog, kick = function () { clearTimeout(dog); dog = setTimeout(function () { ctl.abort(); }, 20000); }; kick();
+      return fetch(url, { signal: ctl.signal }).then(function (r) {
+        if (!r.ok) throw new Error(r.status + " for " + f[0]); var out = new Uint8Array(f[1]), rd = r.body.getReader();
+        return rd.read().then(function step(x) { if (x.done) { if (mine !== f[1]) throw new Error(f[0] + " came up short"); return out; } if (mine + x.value.length > f[1]) throw new Error(f[0] + " is the wrong size"); out.set(x.value, mine); mine += x.value.length; got += x.value.length; kick(); return rd.read().then(step); });
+      }).then(function (b) { clearTimeout(dog); if (store) store.put(url, new Response(b)).catch(function () { }); return b; },
+        function (e) { clearTimeout(dog); got -= mine; if (tries <= 0) throw e; return new Promise(function (ok) { setTimeout(ok, 700 * (5 - tries)); }).then(function () { return pull(tries - 1); }); });
+    }
+    return (store ? store.match(url).then(function (r) { return r ? r.arrayBuffer() : null; }).catch(function () { return null; }) : Promise.resolve(null))
+      .then(function (b) { if (b && b.byteLength === f[1]) { got += f[1]; return new Uint8Array(b); } return pull(4); });
+  }
+  function unzip(b) { return new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")); }
+  // Unity's loader asks for two addresses that do not exist; they are answered from the pieces. It would set aside as much memory again as Content-Length says, and then take the array as it is.
+  function serve() {
+    var total = 0, at = PACK.data.map(function (f) { var o = total; total += f[2]; return o; }), raw = new Uint8Array(total), code = grab(PACK.code[0]);
+    var data = Promise.all(PACK.data.map(function (f, i) { return grab(f).then(function (b) { var rd = unzip(b).getReader(), o = at[i]; return rd.read().then(function step(x) { if (x.done) return; raw.set(x.value, o); o += x.value.length; return rd.read().then(step); }); }); }));
+    code.catch(lost); data.catch(lost); var real = window.fetch;
+    window.fetch = function (u, o) {
+      var s = String(u && u.url || u);
+      if (/kit-pack\.data$/.test(s)) return data.then(function () { var b = raw.buffer; raw = null; return { ok: true, status: 200, url: s, headers: new Headers({ "Content-Length": "1" }), arrayBuffer: function () { return Promise.resolve(b); } }; });
+      if (/kit-pack\.wasm$/.test(s)) return code.then(function (b) { code = null; return new Response(unzip(b), { headers: { "Content-Type": "application/wasm" } }); });
+      return real.apply(window, arguments);
+    };
+  }
+
+  // ---------------------------------------------------------------- input: the page must never scroll, open a menu or navigate away because of a key the game uses
+  var held = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1, Tab: 1, PageUp: 1, PageDown: 1, Home: 1, End: 1, Backspace: 1, Quote: 1, Slash: 1, AltLeft: 1, AltRight: 1, F1: 1, F3: 1 };
+  window.addEventListener("keydown", function (e) { if (running && held[e.code] && !e.ctrlKey && !e.metaKey) e.preventDefault(); }, { passive: false });
+  window.addEventListener("contextmenu", function (e) { e.preventDefault(); }); window.addEventListener("dragstart", function (e) { e.preventDefault(); });
+  ["gesturestart", "gesturechange", "dblclick", "selectstart"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }); });
+  document.addEventListener("touchmove", function (e) { if (running) e.preventDefault(); }, { passive: false }); window.addEventListener("wheel", function (e) { if (running) e.preventDefault(); }, { passive: false });
+  canvas.addEventListener("auxclick", function (e) { e.preventDefault(); });
+  function focus() { window.focus(); canvas.focus({ preventScroll: true }); } ["pointerdown", "mousedown"].forEach(function (n) { canvas.addEventListener(n, focus); });
+  window.addEventListener("focus", function () { if (running && document.activeElement !== canvas) canvas.focus({ preventScroll: true }); }); window.addEventListener("gamepadconnected", function () { if (running) focus(); });
+  canvas.addEventListener("webglcontextlost", function () { if (!running) return; running = false; stopped = false; try { window.kit.save(); } catch (e) { } note("The picture went away", "The graphics card let go of the game, which happens when a device is low on memory. Your progress is saved.", "Start again", again); });
+
+  // ---------------------------------------------------------------- sound: browsers hold it back until the first touch, click or key, and phones cut it off whenever the game is put away
+  var horns = [], Horn = window.AudioContext || window.webkitAudioContext;
+  if (Horn) { window.AudioContext = function (o) { var c = new Horn(o); horns.push(c); return c; }; window.AudioContext.prototype = Horn.prototype; }
+  function wake() { horns.forEach(function (c) { if (c.state !== "running" && c.state !== "closed") { var p = c.resume(); if (p && p.catch) p.catch(function () { }); } }); }
+  ["touchend", "pointerup", "mousedown", "keydown"].forEach(function (n) { window.addEventListener(n, wake, true); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) wake(); else { try { window.kit.save(); } catch (e) { } horns.forEach(function (c) { if (c.state === "running") c.suspend(); }); } });
+
+  // Browsers refuse to hold the mouse for a moment after Esc. That is no error worth a message box: the next click asks again.
+  var hold = Element.prototype.requestPointerLock; if (hold) Element.prototype.requestPointerLock = function () { var p = hold.apply(this, arguments); return p && p.catch ? p.catch(function (e) { console.warn("mouse not held: " + e.message); }) : p; };
+
+  // A phone that runs out of memory closes the page without a word and opens it again. The mark it leaves behind is how we know.
+  var sank = false, MARK = "kit-up-" + SLUG; try { sank = !!sessionStorage.getItem(MARK); sessionStorage.removeItem(MARK); } catch (e) { }
+  window.addEventListener("pagehide", function () { try { sessionStorage.removeItem(MARK); } catch (e) { } });
+
+  function whole() {                             // full screen, and on phones held to the direction the game wants; must be called from a click or a key
+    var el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; if (!f) return; if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    try { var p = f.call(el, { navigationUI: "hide" }); if (p && p.then) p.then(function () { return ORIENT !== "any" && screen.orientation && screen.orientation.lock && screen.orientation.lock(ORIENT); }).catch(function () { }); } catch (e) { }
+  }
+  // For the game: kit.fullscreen(), kit.safe() -> "left,top,right,bottom" in CSS pixels, kit.save() flushes the save files now. kit.game is the Unity instance (SendMessage), kit.ready a promise.
+  var probe = document.createElement("div"); probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"; document.body.appendChild(probe);
+  var rise; window.kit = { fullscreen: whole, game: null, ready: new Promise(function (ok) { rise = ok; }), safe: function () { var s = getComputedStyle(probe); return [s.paddingLeft, s.paddingTop, s.paddingRight, s.paddingBottom].map(parseFloat).join(","); }, save: function () { var m = window.kit.game && window.kit.game.Module; if (m && m.FS && m.FS.syncfs) m.FS.syncfs(false, function () { }); } };
+
+  function start() {
+    try { sessionStorage.setItem(MARK, "1"); } catch (e) { }
+    $("go").hidden = true; $("words").classList.remove("note"); stopped = false; paint();
+    // A 4K or retina window is rendered at up to 1200 lines, a phone at 810: sharper than that costs frames and cannot be seen.
+    var ratio = window.devicePixelRatio || 1, lines = handheld() ? 810 : 1200; ratio = Math.max(Math.min(1, ratio), Math.min(ratio, lines / Math.max(1, Math.min(window.innerHeight, window.innerWidth))));
+    var config = {
+      arguments: flags,
+      dataUrl: PACK ? "Build/kit-pack.data" : "Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+      workerUrl: "Build/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+      codeUrl: PACK ? "Build/kit-pack.wasm" : "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+      symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      autoSyncPersistentDataPath: true,
+      devicePixelRatio: ratio,
+      showBanner: function (message, type) { if (type === "error") failed(message); else console.warn(message); }
+    };
+    shelf().then(function (s) {
+      store = s; if (PACK) serve();
+      var script = document.createElement("script"); script.src = "Build/{{{ LOADER_FILENAME }}}"; script.onerror = function () { failed("Loader did not download"); };
+      script.onload = function () {
+        var creep = setInterval(function () { if (!PACK || got >= size) boot = Math.max(boot, boot + (0.9 - boot) * 0.06); }, 100);      // the engine reports nothing while it starts
+        createUnityInstance(canvas, config, function (p) { if (!PACK) boot = p; }).then(function (game) {
+          clearInterval(creep); boot = 1; running = true; window.kit.game = window.unityInstance = game; rise(game); document.body.classList.add("up"); performance.mark("kit-ready"); cover.classList.add("gone"); focus();
+          setTimeout(function () { if (running) { stopped = true; cover.remove(); } }, 1000);
+        }).catch(failed);
+      };
+      document.body.appendChild(script);
+    });
+  }
+
+  var able = webgl2(); choose();
+  if (!able) note("This browser cannot draw the game", "It needs WebGL 2, which is missing here or switched off. Recent versions of Chrome, Edge, Firefox and Safari all have it.", "", null);
+  else if (PACK && !window.DecompressionStream) note("This browser is a little old", "Update it, or use a recent Chrome, Edge, Firefox or Safari, and it will run.", "", null);
+  else if (handheld() && !query.get("direct")) note(sank ? "It ran out of room" : "Ready when you are", sank ? "The phone closed the game to free some memory. Close other tabs and apps, then try again. Your progress is saved." : PACK ? "The first visit downloads " + Math.max(1, Math.round(size / 1048576)) + " MB, once." : "", "Play", function () { if (!document.fullscreenElement) whole(); start(); });
+  else start();
+})();
+</script>
+</body>
+</html>
