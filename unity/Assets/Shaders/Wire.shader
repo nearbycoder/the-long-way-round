@@ -40,7 +40,7 @@ Shader "LongWay/Wire" {
         c *= age * _Crowd;
         half run = exp(-behind * 7) * 2.2 + exp(-behind * 1.5) * .42; half3 bead = lerp(half3(.62, .85, 1), half3(1, .74, .34), .35 + .65 * tune); bead = lerp(bead, i.tint.rgb, i.tint.a * .5);
         half core = .35 + .65 * (1 - x * x); c += bead * run * core * (.45 + .55 * _Crowd);
-        half shimmer = .72 + .28 * sin(s * 140 - _GameTime * 7); if (_Safe > .5) shimmer *= .35 + 1.3 * step(.5, frac(s * 60)); c += half3(1, .62, .2) * tune * core * (.28 * shimmer * _Crowd * (.4 + .6 * age) + sound * 1.1);
+        half shimmer = .62 + .2 * sin(s * 140 - _GameTime * 7) + .7 * pow(.5 + .5 * sin(s * 25.1327 - _GameTime * 2.4), 12); if (_Safe > .5) shimmer *= .35 + 1.3 * step(.5, frac(s * 60)); c += half3(1.1, .62, .17) * tune * core * (1.2 * shimmer * _Crowd * (.4 + .6 * age) + sound * 1.1);
         c += lerp(half3(1, .72, .4), i.tint.rgb, i.tint.a * .6) * core * (lit * .8 + sound * .35);
         half tip = exp(-(draw - s) * 34) * step(draw, .999) + i.r2.w * .22; c += half3(1.6, .72, .24) * tip * core * 3;
         half al = cov * i.px.y; return half4(c * al, al * saturate(age * 1.4) * .92);
