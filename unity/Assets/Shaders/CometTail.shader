@@ -7,7 +7,7 @@ Shader "LongWay/CometTail" {
       #pragma fragment frag
       #pragma target 3.5
       #include "Pieces.hlsl"
-      TEXTURE2D(_Comets); float _Scale, _Crowd;
+      TEXTURE2D_FLOAT(_Comets); float _Scale, _Crowd;
       struct A { float3 p : POSITION; float3 uv : TEXCOORD0; };   // p.x slot; uv: side, along, which tail
       struct V { float4 pos : SV_POSITION; float4 uv : TEXCOORD0; half4 c : TEXCOORD1; float3 w : TEXCOORD2; float k : TEXCOORD3; };
       float3 At(float4 r0, float R, float u, float which) {

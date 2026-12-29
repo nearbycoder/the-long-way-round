@@ -7,7 +7,7 @@ Shader "LongWay/Wire" {
       #pragma fragment frag
       #pragma target 3.5
       #include "Pieces.hlsl"
-      TEXTURE2D(_Comets); TEXTURE2D(_Paths); float _Page, _Scale, _Crowd, _Safe, _Halo;
+      TEXTURE2D_FLOAT(_Comets); TEXTURE2D_FLOAT(_Paths); float _Page, _Scale, _Crowd, _Safe, _Halo;
       struct A { float3 p : POSITION; };   // point 0..256, side, row
       struct V { float4 pos : SV_POSITION; float4 u : TEXCOORD0; float3 w : TEXCOORD1; float3 t : TEXCOORD2; float3 sd : TEXCOORD3; nointerpolation float4 r2 : TEXCOORD4; nointerpolation float4 r3 : TEXCOORD5; nointerpolation float4 r5 : TEXCOORD6; float2 px : TEXCOORD7; nointerpolation half4 tint : TEXCOORD8; };
       float4 Pt(int i, int row) { return LOAD_TEXTURE2D_LOD(_Paths, int2(i & 255, row), 0); }

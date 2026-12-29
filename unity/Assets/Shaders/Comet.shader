@@ -7,7 +7,7 @@ Shader "LongWay/Comet" {
       #pragma fragment frag
       #pragma target 3.5
       #include "Pieces.hlsl"
-      TEXTURE2D(_Comets); float _Scale, _Lamp, _Crowd;
+      TEXTURE2D_FLOAT(_Comets); float _Scale, _Lamp, _Crowd;
       struct A { float3 p : POSITION; float2 uv : TEXCOORD0; };
       struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 w : TEXCOORD1; nointerpolation float4 a : TEXCOORD2; nointerpolation float4 tint : TEXCOORD3; nointerpolation float2 dir : TEXCOORD4; float px : TEXCOORD5; };
       #define EXT 5.5
