@@ -23,6 +23,8 @@ public sealed class QuadBatch {
   public void Glyph(Vector3 p, float hx, float hy, bool drawn, Rect uv, Color c) {
     if (N >= cap) return; int o = N++ * 4; for (int i = 0; i < 4; i++) { float x = i == 0 || i == 3 ? -1 : 1, y = i < 2 ? -1 : 1; v[o + i] = new Vtx { p = p, a = new Vector4(x * hx, y * hy, x, y), b = new Vector4(drawn ? 1 : 0, x < 0 ? uv.xMin : uv.xMax, y < 0 ? uv.yMin : uv.yMax, 0), c = c }; }
   }
+  /// A dark plate behind words
+  public void Plate(Vector3 p, float hx, float hy, Color c) { if (N >= cap) return; int o = N++ * 4; for (int i = 0; i < 4; i++) { float x = i == 0 || i == 3 ? -1 : 1, y = i < 2 ? -1 : 1; v[o + i] = new Vtx { p = p, a = new Vector4(x * hx, y * hy, x, y), b = new Vector4(2, x * hx / hy, y, hx / hy), c = c }; } }
   public void End() { if (N > 0) mesh.SetVertexBufferData(v, 0, 0, N * 4, 0, Flags); mesh.SetSubMesh(0, new SubMeshDescriptor(0, N * 6), Flags); R.enabled = N > 0; }
   public void Free() { if (v.IsCreated) v.Dispose(); Object.Destroy(mesh); Object.Destroy(M); }
 }

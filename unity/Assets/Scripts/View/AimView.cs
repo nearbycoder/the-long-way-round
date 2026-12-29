@@ -77,6 +77,7 @@ public sealed class AimView : MonoBehaviour {
     sayK = Mathf.MoveTowards(sayK, say && show > .5f ? 1 : 0, Game.Dt * 6); if (sayK < .01f || sayN == 0) return; Vector3 R = Vector3.right, U = Vector3.up; if (CameraRig.I) { R = CameraRig.I.transform.right; U = CameraRig.I.transform.up; }
     float want = a.v0.x >= 0 ? 1 : -1; side = Mathf.MoveTowards(side, want, Game.Dt * 8); float sz = Bits.Half * .072f * (1 + .1f * clickK) * (a.comesHome ? 1 : .8f), s2 = Bits.Half * .046f, wd = Mathf.Max(Glyphs.Width(big, sayN) * sz, Glyphs.Width(small, sayM) * s2), off = (2.5f + Mathf.Max(0, a.teeth - 1) / 24 * .42f) * q, al = show * sayK;
     float x = home.x + (want > 0 ? off : -off - wd); if (CameraRig.I && CameraRig.I.Cam) { float half = Bits.Half * CameraRig.I.Cam.aspect * .96f, mid = CameraRig.I.Focus.x; x = Mathf.Clamp(x, mid - half, Mathf.Max(mid - half, mid + half - wd)); } var at = new Vector3(x, home.y, -.3f) - U * (.9f * q + sz * .5f);
+    { float hw = wd * .5f + sz * .55f, top = sz * .86f, bot = sayM > 0 ? s2 * 1.62f : sz * .38f, hh = (top + bot) * .5f; text.Plate(at + R * wd * .5f + U * (top - bot) * .5f, hw, hh, new Color(.72f, .56f, .3f, al)); }
     var face = a.comesHome ? new Color(1.1f, .96f, .68f, al) : a.fate == "sun" ? new Color(1.1f, .6f, .32f, al) : new Color(.75f, .88f, 1.05f, al); Glyphs.Put(text, at, R, U, big, sayN, sz, face); if (sayM > 0) Glyphs.Put(text, at - U * s2 * 1.12f, R, U, small, sayM, s2, new Color(.98f, .92f, .78f, al * .92f));
   }
 

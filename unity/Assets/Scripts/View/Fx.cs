@@ -168,8 +168,9 @@ public sealed class Popups {
   public void Add(int place, Vector2 at, double amount, Color c, float size) {
     if (!(amount > 0)) return; c = Color.Lerp(new Color(1, .87f, .6f, c.a), c, .22f); for (int i = 0; i < Max; i++) if (p[i].on && p[i].place == place && p[i].since < .5f && p[i].full < 1.4f) { ref var o = ref p[i]; o.sum += amount; o.since = 0; o.age = Mathf.Min(o.age, .12f); o.kick = 1; o.size = Mathf.Max(o.size, size); o.c = Color.Lerp(o.c, c, .5f); return; }
     int live = 0; double top = 0; for (int i = 0; i < Max; i++) if (p[i].on && p[i].place >= 0) { live++; top = Math.Max(top, p[i].sum); } if (live >= 3 && amount < top * (live >= 5 ? 1 : .3)) return;      // never a heap of numbers: the big ones speak
+    float z = Bits.Zoom; Vector2 hub = at, house = at - new Vector2(0, -10); if (place != 1 && place != 2) { if (hub.magnitude < 5.4f) at = (hub.sqrMagnitude < .01f ? Vector2.up : hub.normalized) * (5.4f + .6f * z); if (house.magnitude < 3.2f * z) at.x = (house.x < 0 ? -1 : 1) * 4.2f * z; } else if (place == 1) at = new Vector2(0, -10 - 3.4f * z);
     int k = Slot(); ref var n = ref p[k]; n.on = true; n.place = place; n.at = at; n.sum = amount; n.show = 0; n.age = n.since = n.full = 0; n.size = size; n.kick = 1; n.c = c; n.icon = 1; n.life = 1.15f; n.len = 0;
-    for (int i = 0; i < Max; i++) if (i != k && p[i].on && p[i].place == place) p[i].at += Vector2.up * 1.1f * Bits.Zoom * size;                // the older one makes room
+    for (int i = 0; i < Max; i++) if (i != k && p[i].on && p[i].place == place) p[i].age = Mathf.Max(p[i].age, p[i].life * .82f);                // the older one goes
   }
   public void Word(Vector2 at, string s, Color c, float size) { int k = Slot(); ref var n = ref p[k]; n.on = true; n.place = -1; n.at = at; n.sum = 0; n.age = n.since = 0; n.size = size; n.kick = 1; n.c = c; n.icon = 0; n.life = 1.5f; n.len = Mathf.Min(Chars, s.Length); for (int i = 0; i < n.len; i++) n.txt[i] = s[i]; }
   static readonly string[] Suf = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" };
@@ -183,9 +184,9 @@ public sealed class Popups {
     for (int i = 0; i < Max; i++) {
       ref var o = ref p[i]; if (!o.on) continue; o.age += dt; o.since += dt; o.full += dt; o.kick = Mathf.Max(0, o.kick - dt * 5); if (o.age > o.life) { o.on = false; continue; }
       if (o.icon == 1) { double want = o.sum; o.show = Math.Abs(want - o.show) < want * .02 ? want : o.show + (want - o.show) * Math.Min(1, dt * 16); o.len = Write(o.show < 1 && want >= 1 ? want : o.show, o.txt); }
-      float u = o.age / o.life, pop = 1 + (Game.Opt.reducedMotion ? 0 : .32f * o.kick * o.kick) - .25f * Mathf.Exp(-o.age * 26), sz = unit * o.size * pop, a = Mathf.Min(1, (1 - u) * 3.4f) * quiet, ic = o.icon == 1 ? sz * .62f : 0, x = -(Glyphs.Width(o.txt, o.len) * sz + ic) * .5f;
+      float u = o.age / o.life, pop = 1 + (Game.Opt.reducedMotion ? 0 : .32f * o.kick * o.kick) - .25f * Mathf.Exp(-o.age * 26), sz = unit * o.size * pop, a = Mathf.Min(1, (1 - u) * 3.4f) * quiet, ic = o.icon == 1 ? sz * .8f : 0, x = -(Glyphs.Width(o.txt, o.len) * sz + ic) * .5f;
       var at = new Vector3(o.at.x, o.at.y, -.9f) + U * (1 - Mathf.Exp(-o.age * 2.6f)) * unit * 1.5f; var col = new Color(o.c.r * 1.12f, o.c.g * 1.12f, o.c.b * 1.12f, a);
-      if (o.icon == 1) { q.Glyph(at + R * (x + sz * .24f) + U * sz * .35f, sz * .4f, sz * .4f, true, default, col); x += ic; } Glyphs.Put(q, at + R * x, R, U, o.txt, o.len, sz, col);
+      if (o.icon == 1) { q.Glyph(at + R * (x + sz * .24f) + U * sz * .35f, sz * .36f, sz * .36f, true, default, col); x += ic; } Glyphs.Put(q, at + R * x, R, U, o.txt, o.len, sz, col);
     }
     q.End();
   }
