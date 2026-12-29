@@ -34,7 +34,7 @@ case "$W" in
   windows) go desktop Windows Win64 && size "$KIT_OUT/windows";;
   mac) go desktop Mac OSXUniversal && { "$T/macsign.sh" "$KIT_OUT"/mac/*.app || echo "mac: not signed, run tools/macsign.sh"; size "$KIT_OUT/mac"; };;
   desktop) "$0" linux "${ARGS[@]:1}" && "$0" windows "${ARGS[@]:1}" && "$0" mac "${ARGS[@]:1}";;
-  web) heavy web; go web Web WebGL && size "$KIT_OUT/web";;
+  web) heavy web; go web Web WebGL && python3 "$T/webscrub.py" "$KIT_OUT/web" && size "$KIT_OUT/web";;
   android) heavy android; SLUG=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["slug"])' "$PROJ/kit.json"); eval "$("$T/android.sh" key "$SLUG")" || exit 1; go android Android Android && "$T/android.sh" scrub "$KIT_OUT/android/$SLUG.apk" "$SLUG" && "$T/android.sh" check "$KIT_OUT/android/$SLUG.apk";;
   all) R=("${ARGS[@]}"); for i in "${!R[@]}"; do [ "${R[$i]}" = all ] && unset "R[$i]"; done
        "$0" web "${R[@]}" > "$ROOT/build/logs/all-web.txt" 2>&1 & A=$!; X=0; "$0" linux "${R[@]}" || X=1; "$0" windows "${R[@]}" || X=1; "$0" mac "${R[@]}" || X=1; "$0" android "${R[@]}" || X=1; wait $A || X=1; cat "$ROOT/build/logs/all-web.txt"; exit $X;;
