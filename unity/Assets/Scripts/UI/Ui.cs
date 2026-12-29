@@ -115,7 +115,7 @@ public static class E {
   public static VisualElement Icon(string n, string c = "") { var v = Div("icon " + c).Through(); var t = Skin(n); if (t) v.style.backgroundImage = new StyleBackground(t); return v; }
   static readonly Dictionary<string, Texture2D> skin = new Dictionary<string, Texture2D>();
   public static Texture2D Skin(string n) { if (!skin.TryGetValue(n, out var t)) skin[n] = t = Resources.Load<Texture2D>("ui/skin/" + n); return t; }
-  public static void Pic(VisualElement v, string art, string fallback) { var t = Art.Tex(art); v.style.backgroundImage = new StyleBackground(t ? t : Skin(fallback)); }
+  public static void Pic(VisualElement v, string art, string fallback) { var t = Art.Tex(art); if (!t) t = Skin("f_" + art.Substring(art.IndexOf('_') + 1)); v.style.backgroundImage = new StyleBackground(t ? t : Skin(fallback)); }
   public static Btn Button(string text, Action a, string c = "") { var b = new Btn(a).Cls(c); if (text != null) b.Add(b.Word = Text(text, "")); return b; }
   public static Btn Round(string icon, Action a, string c = "") { var b = new Btn(a).Cls("round " + c); b.Add(Icon(icon, c.Contains("cream") ? "dk" : "")); return b; }
   public static void Show(this VisualElement v, bool on) { var d = on ? DisplayStyle.Flex : DisplayStyle.None; if (v.style.display != d) v.style.display = d; }
