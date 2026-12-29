@@ -35,7 +35,7 @@ The builds are not signed with a paid certificate, so each system asks you once 
 | Closer, farther | Wheel or two fingers | | |
 | Settings | The corner button | Esc | Menu |
 
-It saves by itself. Text size, reduced motion, flashes, colour-safe cues, sound and picture quality are in the settings, together with a page of switches that turns each graphics technique off and on.
+It saves by itself. Text size, reduced motion, flashes, colour-safe cues, sound and picture quality are in the settings, together with a page of switches that turns each graphics technique off and on. [The same twelve pairs](docs/GRAPHICS.md), with what each one is and what it costs, are in `docs/`.
 
 ## How it is made
 
@@ -54,6 +54,8 @@ To build it on Linux with that editor installed:
 
 ```
 tools/build.sh linux            # or windows, mac, android, web, all: results in build/out/
+tools/ram.sh dev                # a player for testing, built in memory
+tools/capture.sh                # plays it and takes every picture and film on the page
 tools/release.sh 1.0.0          # packs the downloads into dist/
 tools/site/build.sh             # converts captures, reads the sizes, assembles build/pages/
 node tools/site/check.mjs       # four widths, links, and a throw by mouse, keyboard and finger
