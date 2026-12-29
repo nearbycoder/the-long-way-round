@@ -127,6 +127,8 @@ half3 OrreryLitS(Surf s, half sh1, half sh2) {
   c += s.sssCol * s.sss * _T06 * .06 * _TintFill.rgb;
   return Fog(c + s.emit, s.pos);
 }
+// detail finer than a pixel makes a surface rougher, instead of making it sparkle
+half Calmer(half rough, half3 n) { half3 a = ddx(n), b = ddy(n); return sqrt(saturate(rough * rough + min(.22, .6 * (dot(a, a) + dot(b, b))))); }
 half3 OrreryLit(Surf s) { half b = (_Sun2Col.r + _Sun2Col.b > .001) ? SunShadow(s.pos, _Sun2Pos.xyz) : 1; return OrreryLitS(s, SunShadow(s.pos, _SunPos.xyz), b); }
 Surf NewSurf(float3 pos, half3 n, half3 albedo) { Surf s; s.pos = pos; s.n = n; s.v = normalize(_WorldSpaceCameraPos.xyz - pos); s.albedo = albedo; s.rough = .4; s.metal = 0; s.ao = 1; s.sss = 0; s.rim = .5; s.sssCol = albedo; s.emit = 0; return s; }
 half3 Unpack3(half4 t, half k) { half3 n = t.xyz * 2 - 1; n.xy *= k * _T02; return normalize(half3(n.xy, max(n.z, .05))); }

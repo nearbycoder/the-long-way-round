@@ -30,7 +30,7 @@ Shader "LongWay/Glass" {
         for (int i = 0; i < 9; i++) {
           if (i >= n) break;
           float f = (i + jit) / n, z = lerp(5, 62, f * f * .6 + f * .4); float3 p = ro + rd * ((z - ro.z) / rd.z);
-          float2 q = p.xy * .0105 + float2(z * .013, -z * .021) + _GameTime * .00022 * float2(1, .4);
+          float2 q = p.xy * .0105 + float2(z * .0043, -z * .0051) + float2(sin(p.y * .021 + z * .05), cos(p.x * .017 - z * .04)) * .11 + _GameTime * .00022 * float2(1, .4);
           half a = Noise4L(q, 0).r, b = Noise4L(q * 2.9 + a * .16, .5).g, d2 = Noise4L(q * 7.3 - b * .1, 1).b;
           half band = Noise4L(p.xy * .0043 + .21, 2).g; half d = saturate(a * .72 + b * .42 + d2 * .14 - .60 - (.5 - band) * .8) * 2.2; d *= d * 1.4;
           half3 col = lerp(_TintCloudA.rgb, _TintCloudB.rgb, saturate(b * 2.2 - .55)); col = lerp(col, _TintCloudC.rgb, saturate(d * .8) * saturate(f * 1.6));
@@ -42,7 +42,7 @@ Shader "LongWay/Glass" {
         return (_TintSky.rgb + c) * .92 + st * T * (1 - .35 * _Dark * 0);
       }
       half4 frag(V2F i) : SV_Target {
-        float3 P = i.w, V = normalize(_WorldSpaceCameraPos - P); float2 suv = i.sp.xy / i.sp.w; float jit = frac(52.9829189 * frac(dot(i.pos.xy, float2(.06711056, .00583715))));
+        float3 P = i.w, V = normalize(_WorldSpaceCameraPos - P); float2 suv = i.sp.xy / i.sp.w;
         // hands and years on the glass: greasy arcs, dust and hairline scratches
         half4 n0 = Noise4(P.xy * .021), n1 = Noise4(P.xy * .087 + .3), n2 = Noise4(P.xy * .41);
         half grease = smoothstep(.42, .78, n0.r * .6 + n1.g * .5); half wipe = Noise4(float2(dot(P.xy, float2(.94, .34)) * .012, dot(P.xy, float2(-.34, .94)) * .19) + n0.rg * .05).r;
@@ -58,15 +58,15 @@ Shader "LongWay/Glass" {
         half film = .007 + .040 * smudge + .006 * n2.a; half pool = exp(-d2 / (_SunPos.w * _SunPos.w * .20)) * .030;
         half3 c = 0;
         half contact = lerp(1, ms.x, .9); for (int k = 0; k < OCC_MAX; k++) { if (k >= (int)_OccN) break; float3 q = P - _Occ[k].xyz; float r = _Occ[k].w; contact *= 1 - .6 * _T04 * exp(-max(length(q) - r, 0) / (r * .55)); }
-        half3 deep = Deep(_WorldSpaceCameraPos, -V, jit); half shade = lerp(.42, 1, s1);
+        half inside = 1 - smoothstep(.90, 1.02, length(P.xy) / max(_FogR.w, 1)); half3 deep = Deep(_WorldSpaceCameraPos, -V, .5) * (1 - .62 * inside);      // no dither here: it wove a pattern over the whole sky. Inside the ring the glass is black, so that the brass has something dark to shine against half shade = lerp(.42, 1, s1);
         c += deep * (1 - .55 * smudge) * lerp(1, contact, .75) * lerp(1, shade, .55 * saturate(att * 2));
-        c += L * (film + pool) * contact + _TintFill.rgb * film * .10 * contact;
+        c += L * (film + pool) * (1 - .6 * inside) * contact + _TintFill.rgb * film * .10 * contact;
         c += Caustics(P) * (.16 + .30 * smudge) * lerp(1, contact, .5);
         // the mirrored machine
         half3 refl = 0; float2 uv = suv + wob * float2(1, 1); float lod = rough * 6.2;
         refl = SAMPLE_TEXTURE2D_LOD(_ReflTex, sampler_trilinear_clamp, uv, lod).rgb * .62 + SAMPLE_TEXTURE2D_LOD(_ReflTex, sampler_trilinear_clamp, uv, lod + 1.6).rgb * .38;
         half3 room = Env(reflect(-V, N), rough) * .35;
-        c += refl * _T07 * (.30 + fr) * (1 - .25 * smudge) + room * (fr * .9 + .02) * contact;
+        c += refl * _T07 * (.30 + .24 * inside + fr) * (1 - .25 * smudge) + room * (fr * .9 + .02) * contact;
         // the lamp itself, smeared in the grease
         half3 R = reflect(-V, N), toL = normalize(_SunPos.xyz - P); half g = pow(saturate(dot(R, toL)), lerp(260, 24, rough)); c += _SunCol.rgb * g * lerp(.5, .07, rough) * s1;
         return half4(max(Fog(c, P), 0), 1);

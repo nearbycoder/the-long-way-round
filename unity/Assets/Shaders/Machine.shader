@@ -18,7 +18,7 @@ Shader "LongWay/Machine" {
         half4 a = SAMPLE_TEXTURE2D(_MainTex, sampler_trilinear_repeat, i.uv) * _Color; if (_Clip > 0) { float q = length(i.uv - .5) * 2; a.a *= saturate((_Clip - q) / max(fwidth(q), 1e-4) + .5); } clip(a.a - .004); half3 Z = normalize(i.n), X = normalize(i.t - Z * dot(i.t, Z)), Y = cross(X, Z);
         half3 t = Unpack3(SAMPLE_TEXTURE2D(_MapN, sampler_trilinear_repeat, i.uv), _NK); half4 m = SAMPLE_TEXTURE2D(_MapM, sampler_trilinear_repeat, i.uv);
         m.g *= 1 - _Under.w * smoothstep(_Under.z * 1.35, _Under.z * .75, length(i.w.xy - _Under.xy)); m.g *= 1 - _Under2.w * smoothstep(_Under2.z * 1.35, _Under2.z * .75, length(i.w.xy - _Under2.xy));
-        half4 g = Noise4(i.uv * 1.7); Surf s = NewSurf(i.w, normalize(X * t.x + Y * t.y + Z * t.z), a.rgb * (.9 + .2 * g.r)); s.rough = saturate(m.r + (g.g - .5) * .16); s.ao = m.g; s.metal = m.b; s.rim = .5; s.emit = _Glow.rgb * m.a * _Glow.a * 2.4 + a.rgb * _Flash;
+        half4 g = Noise4(i.uv * 1.7); Surf s = NewSurf(i.w, normalize(X * t.x + Y * t.y + Z * t.z), a.rgb * (.9 + .2 * g.r)); s.rough = Calmer(saturate(m.r + (g.g - .5) * .16), s.n); s.ao = m.g; s.metal = m.b; s.rim = .5; s.emit = _Glow.rgb * m.a * _Glow.a * 2.4 + a.rgb * _Flash;
         return half4(max(OrreryLit(s), 0), a.a);
       }
       ENDHLSL

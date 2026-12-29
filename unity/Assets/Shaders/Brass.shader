@@ -30,7 +30,7 @@ Shader "LongWay/Brass" {
           float k = i.uv.x * _Ticks, id = round(k), f = (k - id) * _Scale / _Ticks, aa = max(fwidth(k) * _Scale / _Ticks, 1e-4), big = step(abs(id / _Major - round(id / _Major)), .01);
           float w = lerp(.012, .022, big), len = lerp(.68, .42, big), y = i.uv.y, ay = max(fwidth(y), 1e-4); float in01 = smoothstep(len - ay, len + ay, y) * smoothstep(.94 + ay, .94 - ay, y);
           cut = saturate((w - abs(f)) / aa + .5) * in01 * saturate(w * 2.5 / aa); slope = clamp(f / w, -1, 1) * cut;
-          if (_Inlay > 0) { float m = abs(y - .24); inlay = saturate((_Inlay - m) / ay + .5); cut = max(cut, saturate((.02 - abs(m - _Inlay)) / ay + .5) * .6); }
+          if (_Inlay > 0) { float m = abs(y - .24); inlay = saturate((_Inlay - m) / ay + .5) * saturate(_Inlay * 2.4 / ay); cut = max(cut, saturate((.02 - abs(m - _Inlay)) / ay + .5) * .6 * saturate(.05 / ay)); }
         }
         n += T * slope * .7 * _T02; n = normalize(n);
         half wear = saturate(low.g * .9 + mid.b * .35 - .25), pat = saturate((1 - i.c.r) * 1.5 + (low.r - .55) * 1.6) * _Patina;
@@ -38,6 +38,7 @@ Shader "LongWay/Brass" {
         Surf s = NewSurf(i.w, n, brass); s.v = V; s.metal = lerp(1, .25, saturate(pat * .6 + cut * .7)); s.rough = saturate(_Rough + wear * .30 + abs(br) * .15 + pat * .3 + cut * .3 - .08); s.ao = i.c.r * (1 - cut * .55); s.rim = .55; s.sss = 0; s.sssCol = 0;
         half en = max(enamel, inlay); if (en > .002) { half cr = smoothstep(.035, 0, abs(mid.b - .5)) * .3; half3 ec = _Enamel.rgb * (.7 + .6 * mid.r) * (1 - cr * .6); s.albedo = lerp(s.albedo, ec, en); s.metal *= 1 - en; s.rough = lerp(s.rough, .12 + cr * .5 + .15 * wear, en); s.sss = .35 * en; s.sssCol = _Enamel.rgb; }
         s.emit = _Glow.rgb * _Glow.a * i.c.g * (1.6 + .25 * sin(_GameTime * 2.3 + i.w.x)) + _Color.rgb * _Flash;
+        s.rough = Calmer(s.rough, n);
         half3 c = OrreryLit(s);
         // a turned face throws a long streak across the grain
         half3 Ls = _SunPos.xyz - i.w; float d2 = dot(Ls, Ls); half3 H = normalize(normalize(Ls) + V); half th = dot(T, H), nl = saturate(dot(N, normalize(Ls)) + .25); half st = pow(saturate(1 - th * th), 90) * nl; half sh = SunShadow(i.w, _SunPos.xyz);
