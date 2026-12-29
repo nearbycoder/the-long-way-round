@@ -158,14 +158,14 @@ public sealed class Fx : MonoBehaviour {
 
 /// Numbers that rise from where they were earned. The same place within a third of a second adds up instead of piling up. At most 24 live.
 public sealed class Popups {
-  struct P { public bool on; public int place, len, icon; public Vector2 at; public double sum, show; public float age, since, size, kick, life; public Color c; public char[] txt; }
+  struct P { public bool on; public int place, len, icon; public Vector2 at; public double sum, show; public float age, since, size, kick, life, full; public Color c; public char[] txt; }
   const int Max = 24, Chars = 14; readonly P[] p = new P[Max]; readonly QuadBatch q; static readonly int iMain = Shader.PropertyToID("_MainTex"); 
   public Popups(Transform root) { for (int i = 0; i < Max; i++) p[i].txt = new char[Chars]; q = new QuadBatch("numbers", root, "Popup", 520, 3200); q.R.gameObject.layer = 8; Glyphs.Need(); q.M.SetTexture(iMain, Glyphs.Tex); }
   public void Free() => q.Free(); public void Clear() { for (int i = 0; i < Max; i++) p[i].on = false; }
   int Slot() { int b = 0; float o = -1; for (int i = 0; i < Max; i++) { if (!p[i].on) return i; if (p[i].age > o) { o = p[i].age; b = i; } } return b; }
   public void Add(int place, Vector2 at, double amount, Color c, float size) {
-    if (!(amount > 0)) return; for (int i = 0; i < Max; i++) if (p[i].on && p[i].place == place && p[i].since < .35f && p[i].age < 1.6f) { ref var o = ref p[i]; o.sum += amount; o.since = 0; o.age = Mathf.Min(o.age, .12f); o.kick = 1; o.size = Mathf.Max(o.size, size); o.c = Color.Lerp(o.c, c, .5f); return; }
-    int k = Slot(); ref var n = ref p[k]; n.on = true; n.place = place; n.at = at; n.sum = amount; n.show = 0; n.age = n.since = 0; n.size = size; n.kick = 1; n.c = c; n.icon = 1; n.life = 1.15f; n.len = 0;
+    if (!(amount > 0)) return; for (int i = 0; i < Max; i++) if (p[i].on && p[i].place == place && p[i].since < .35f && p[i].full < .9f) { ref var o = ref p[i]; o.sum += amount; o.since = 0; o.age = Mathf.Min(o.age, .12f); o.kick = 1; o.size = Mathf.Max(o.size, size); o.c = Color.Lerp(o.c, c, .5f); return; }
+    int k = Slot(); ref var n = ref p[k]; n.on = true; n.place = place; n.at = at; n.sum = amount; n.show = 0; n.age = n.since = n.full = 0; n.size = size; n.kick = 1; n.c = c; n.icon = 1; n.life = 1.15f; n.len = 0;
     for (int i = 0; i < Max; i++) if (i != k && p[i].on && p[i].place == place) p[i].at += Vector2.up * 1.1f * Bits.Zoom * size;                // the older one makes room
   }
   public void Word(Vector2 at, string s, Color c, float size) { int k = Slot(); ref var n = ref p[k]; n.on = true; n.place = -1; n.at = at; n.sum = 0; n.age = n.since = 0; n.size = size; n.kick = 1; n.c = c; n.icon = 0; n.life = 1.5f; n.len = Mathf.Min(Chars, s.Length); for (int i = 0; i < n.len; i++) n.txt[i] = s[i]; }
@@ -178,7 +178,7 @@ public sealed class Popups {
   public void Draw(float dt) {
     Glyphs.Need(); q.Begin(); float unit = Bits.Half * .062f * Mathf.Clamp(Game.Opt.textSize, .8f, 1.6f); if (CameraRig.I && CameraRig.I.Cam && CameraRig.I.Cam.aspect < 1) unit *= .8f; Vector3 R = Vector3.right, U = Vector3.up; if (CameraRig.I) { R = CameraRig.I.transform.right; U = CameraRig.I.transform.up; }
     for (int i = 0; i < Max; i++) {
-      ref var o = ref p[i]; if (!o.on) continue; o.age += dt; o.since += dt; o.kick = Mathf.Max(0, o.kick - dt * 5); if (o.age > o.life) { o.on = false; continue; }
+      ref var o = ref p[i]; if (!o.on) continue; o.age += dt; o.since += dt; o.full += dt; o.kick = Mathf.Max(0, o.kick - dt * 5); if (o.age > o.life) { o.on = false; continue; }
       if (o.icon == 1) { double want = o.sum; o.show = Math.Abs(want - o.show) < want * .02 ? want : o.show + (want - o.show) * Math.Min(1, dt * 16); o.len = Write(o.show < 1 && want >= 1 ? want : o.show, o.txt); }
       float u = o.age / o.life, pop = 1 + (Game.Opt.reducedMotion ? 0 : .32f * o.kick * o.kick) - .25f * Mathf.Exp(-o.age * 26), sz = unit * o.size * pop, a = Mathf.Min(1, (1 - u) * 3.4f), ic = o.icon == 1 ? sz * .62f : 0, x = -(Glyphs.Width(o.txt, o.len) * sz + ic) * .5f;
       var at = new Vector3(o.at.x, o.at.y, -.9f) + U * (1 - Mathf.Exp(-o.age * 2.6f)) * unit * 1.5f; var col = new Color(o.c.r * 1.12f, o.c.g * 1.12f, o.c.b * 1.12f, a);
