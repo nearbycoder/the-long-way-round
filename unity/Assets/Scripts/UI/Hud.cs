@@ -48,7 +48,7 @@ public sealed class Hud {
   bool didWire, didPart; float hintAt; string hintNow;
   void Teach(float dt, Sim s) {
     string want = null; float after = 5; bool any = s.S.nextId > 1; if (Game.I.Phase != Phase.Play || ui.AnyScene || ui.Drawer.Open || Game.I.Aiming) { hintAt = 0; }
-    else if (s.S.lastReady) { want = "This one is hers. Pull back, and let go."; after = 2.5f; } else if (!any) { want = ThrowInput.I && ThrowInput.I.PadUsed ? "Pull the stick. Press A." : "Pull back. Let go."; after = 2.5f; }
+    else if (s.S.lastReady) { want = "This one is hers. Pull back, and let go."; after = 2.5f; } else if (!any) { want = !ThrowInput.I ? "Pull back. Let go." : ThrowInput.I.PadUsed ? "Pull the stick. Press A." : ThrowInput.I.KeysUsed ? "Arrows to aim. Space to throw." : "Pull back. Let go."; after = 2.5f; }
     else if (s.CanWind && s.S.winds == 0) { want = "The key is full. Turn it."; after = 9; } else if (!didWire && s.S.wiresBought == 0 && s.S.winds == 0 && afford) { want = "You can hang another wire."; after = 5; } else if (!didPart && s.S.parts.Count == 0 && ui.Drawer.Affordable > 0) { want = "Something in the drawer is ready."; after = 4; }
     else if (s.S.winds == 0 && s.FreeWires < 1 && !afford && s.S.parts.Count == 0 && s.S.comets.Count > 2) { want = "Wires full. Throw anyway, it still pays."; after = 14; }
     if (want == null) hintAt = 0; else hintAt += dt; bool on = want != null && hintAt > after && hintAt < after + 14; if (hintAt > after + 40) hintAt = 0; if (on && want != hintNow) hint.text = hintNow = want; hintBox.EnableInClassList("on", on);
