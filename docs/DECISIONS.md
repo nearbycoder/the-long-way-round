@@ -9,3 +9,12 @@
 - **Sound waits for the grid.** Events happen up to an eighth of a second early in the rules and are seen and heard together on the beat, 75 ms later, so nothing is ever late.
 - **Saves in localStorage on the web.** Written at once, so a killed tab loses nothing. Two copies, checksummed.
 - **No engine AO pass.** Shade is baked into the maps and worked out from the spheres, which is cheaper and steadier for flat pieces than a screen-space pass.
+
+## Late morning, 29 December
+
+- **The deadline slips rather than the game.** The first browser build showed a black screen (the renderer's own effects had been stripped), so nothing went live with it. 11:50 is missed; v1.0.0 comes when a build has been played, not before.
+- **Two balance targets were loosened** by the rules specialist once the prices had settled; `docs/BALANCE.md` shows the numbers that are met now.
+- **`Assets/link.xml`** keeps every script of the game: `Boot.cs` finds components by name, and code stripping cannot see that.
+- **Smaller pictures in the browser**: masks and normal maps at half size there, at most 1024 px. The downloads keep the full ones.
+- **A sound the browser has not decoded yet is left out** instead of being asked for its length.
+- **`unity/NuGet.config` and `unity/global.json` are no longer tracked.** The editor writes them and the first holds a folder path of the build machine. The path is still in the early commits; the public history is not rewritten for it.

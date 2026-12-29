@@ -18,3 +18,7 @@ __pycache__/
 *_BurstDebugInformation_DoNotShip/
 node_modules/
 .DS_Store
+
+# written by the editor, holds paths of this machine
+/unity/NuGet.config
+/unity/global.json
