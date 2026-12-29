@@ -30,15 +30,17 @@ static float fbm(float x, float y, int s, int o) { float a = .5f, t = 0, n = 0; 
 // nearest and second nearest cell point: cracks run where they are equal
 static float crackle(float x, float y, int s) { int i = (int)floorf(x), j = (int)floorf(y); float a = 9, b = 9; for (int q = -1; q < 2; q++) for (int p = -1; p < 2; p++) { float dx = i + p + h01(i + p, j + q, s) - x, dy = j + q + h01(i + p, j + q, s + 5) - y, d = sqrtf(dx * dx + dy * dy); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; }
 
-enum { NONE, CIRC, LINE, SUN, PERL };
+enum { NONE, CIRC, LINE, SUN, PERL, CYL, GUIL };
+// engine turning: n waves round the circle that swing k times on their way out
+static float guil(float x, float y, float n, float k, float half) { float r = sqrtf(x * x + y * y) / half, a = atan2f(y, x); return .5f + .5f * sinf(a * n + 1.5f * sinf(r * k)) * ss(0, .12f, r * 60 / n); }
 typedef struct { const char *name; uint32_t col; float rough, metal, emit; int brush; float bamt, tarnish, wear, crack, grain; } Mat;
 static const Mat MATS[] = {
   //                 colour    rough metal emit  brush bamt  tarn wear crack grain
-  {"brass",         0xD9AC5C, .30, 1, 0,        CIRC, .55, .75, .8, 0, .10},   // brushed faces
-  {"brass_line",    0xD9AC5C, .31, 1, 0,        LINE, .60, .75, .8, 0, .10},
-  {"brass_sun",     0xDDB263, .27, 1, 0,        SUN,  .60, .60, .8, 0, .08},   // sunburst
-  {"brass_perl",    0xD6AA5E, .28, 1, 0,        PERL, .80, .70, .7, 0, .08},   // perlage: overlapping turned spots
-  {"brass_polish",  0xE8BE70, .13, 1, 0,        NONE, .00, .35, .5, 0, .04},   // chamfers and turned mouldings
+  {"brass",         0xE2BA6E, .30, 1, 0,        CIRC, .55, .75, .8, 0, .10},   // brushed faces
+  {"brass_line",    0xE2BA6E, .31, 1, 0,        LINE, .60, .75, .8, 0, .10},
+  {"brass_sun",     0xE5BE74, .27, 1, 0,        SUN,  .60, .60, .8, 0, .08},   // sunburst
+  {"brass_perl",    0xDFB86E, .28, 1, 0,        PERL, .80, .70, .7, 0, .08},   // perlage: overlapping turned spots
+  {"brass_polish",  0xF0CC84, .13, 1, 0,        NONE, .00, .35, .5, 0, .04},   // chamfers and turned mouldings
   {"brass_dark",    0x7A5A30, .46, 1, 0,        NONE, .00, .90, .6, 0, .35},   // sunk, aged, matted
   {"gold",          0xF2CD84, .14, 1, 0,        NONE, .00, .20, .4, 0, .05},
   {"gold_line",     0xEEC77C, .24, 1, 0,        LINE, .50, .20, .4, 0, .05},
@@ -110,7 +112,7 @@ int main(int ac, char **av) {
     for (int i = 0; i < nv; i++) { p[i] = v3(0, 0, 0); p[i].x = f32(); p[i].y = f32(); p[i].z = f32(); n[i].x = f32(); n[i].y = f32(); n[i].z = f32(); dy[i] = u32(); }
     int ni = u32(); uint32_t *ix = (uint32_t *)malloc(ni * 4); for (int i = 0; i < ni; i++) ix[i] = u32(); tris += ni / 3;
     int eng = !strncmp(mname, "engrave", 7), waxc = eng ? (!strcmp(mname, "engrave_blue") ? 0x14307A : !strcmp(mname, "engrave_gold") ? 0xE6BC6A : !strcmp(mname, "engrave_red") ? 0x8A2418 : !strcmp(mname, "engrave") ? 0x4A3418 : 0x12100F) : 0;
-    Tri t = {0, 0, 0, 0, 0}; if (!eng) { int m = -1; for (int i = 0; MATS[i].name; i++) if (!strcmp(MATS[i].name, mname)) m = i; if (m < 0) { fprintf(stderr, "%s: no material %s\n", name, mname); m = 0; } t.mat = m; t.brush = MATS[m].brush; char *q = strchr(node, ':'); if (q) sscanf(q + 1, "%f,%f", &t.bx, &t.by); if (!strncmp(node, "lin", 3)) t.brush = LINE; if (!strncmp(node, "circ", 4)) t.brush = CIRC; if (!strncmp(node, "sun", 3)) t.brush = SUN; if (!strncmp(node, "flat", 4)) t.brush = NONE; }
+    Tri t = {0, 0, 0, 0, 0}; if (!eng) { int m = -1; for (int i = 0; MATS[i].name; i++) if (!strcmp(MATS[i].name, mname)) m = i; if (m < 0) { fprintf(stderr, "%s: no material %s\n", name, mname); m = 0; } t.mat = m; t.brush = MATS[m].brush; char *q = strchr(node, ':'); if (q) sscanf(q + 1, "%f,%f", &t.bx, &t.by); if (!strncmp(node, "lin", 3)) t.brush = LINE; if (!strncmp(node, "circ", 4)) t.brush = CIRC; if (!strncmp(node, "sun", 3)) t.brush = SUN; if (!strncmp(node, "cyl", 3)) t.brush = CYL; if (!strncmp(node, "guil", 4)) t.brush = GUIL; if (!strncmp(node, "flat", 4)) t.brush = NONE; }
     int tid = nt; if (nt < 4095) tr[nt++] = t; (void)NM;
     for (int i = 0; i + 2 < ni; i += 3) { V a = p[ix[i]], b = p[ix[i + 1]], c = p[ix[i + 2]]; float x0 = (a.x + half) / px * S, y0 = (half - a.y) / px * S, x1 = (b.x + half) / px * S, y1 = (half - b.y) / px * S, x2 = (c.x + half) / px * S, y2 = (half - c.y) / px * S;
       double ar = (double)(x1 - x0) * (y2 - y0) - (double)(x2 - x0) * (y1 - y0); if (fabs(ar) < 1e-9) continue;
@@ -150,7 +152,9 @@ int main(int ac, char **av) {
 #pragma omp parallel for schedule(dynamic, 16)
   for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { size_t o = (size_t)y * N + x; if (al[o] <= 0) { alb[o] = v3(0, 0, 0); continue; }
     Tri *t = tr + own[o]; const Mat *k = MATS + t->mat; float X = x * K, Y = y * K, wx_ = (x + .5f) * px - half, wy = half - (y + .5f) * px, sx = 0, sy = 0; V c = co[o]; float r = ro[o], up = ss(.75f, .98f, az[o]);   // brushing lies on the faces, not on polished slopes
-    float shade = 0; if (t->brush && k->bamt > 0) { float ux, uy, a, b; // u along the stroke
+    if (t->brush == CYL) up = 1;
+    float shade = 0; if (t->brush == GUIL) { float e = px, h = guil(wx_, wy, t->bx, t->by, half), hx = guil(wx_ + e, wy, t->bx, t->by, half), hy = guil(wx_, wy + e, t->bx, t->by, half), am = me[o] > .5f ? 1.1f : .30f; sx -= (hx - h) * am; sy -= (hy - h) * am; c = mul(c, me[o] > .5f ? .90f + .16f * h : .62f + .75f * h); }
+    if (t->brush && t->brush != GUIL && k->bamt > 0) { float ux, uy, a, b; // u along the stroke
       if (t->brush == CIRC || t->brush == SUN || t->brush == PERL) { float dx = wx_ - t->bx, dy = wy - t->by; if (t->brush == PERL) { float g = half * .115f, gx = floorf(wx_ / g + .5f), gy = floorf(wy / g + .5f); int bi = 0; for (int q = 1; q >= -1; q--) for (int p = 1; p >= -1; p--) { float ex = wx_ - (gx + p) * g, ey = wy - (gy + q) * g; if (!bi && ex * ex + ey * ey < g * g * .52f) dx = ex, dy = ey, bi = 1; } } float R = sqrtf(dx * dx + dy * dy) + 1e-6f, th = atan2f(dy, dx); float pr = R / px * K; if (t->brush == SUN) { ux = dx / R; uy = dy / R; a = R / half * 6; b = th * 160; } else { ux = -dy / R; uy = dx / R; a = th * 5; b = pr * .55f; } }
       else { float an = t->bx * .0174533f; ux = cosf(an); uy = sinf(an); a = (wx_ * ux + wy * uy) / half * 5; b = (-wx_ * uy + wy * ux) / px * K * .55f; }
       // a slope across the stroke, from streaks of three widths, and the matching shade
@@ -169,6 +173,7 @@ int main(int ac, char **av) {
     // slopes: height up along +x gives a normal leaning to -x. sx, sy above are already the lean of the normal
     V n = unit(v3(ax[o] / fmaxf(.12f, az[o]) + sx * 1.0f, ay[o] / fmaxf(.12f, az[o]) + sy, 1)); if (gr[o] > .002f) { }
     ax[o] = n.x; ay[o] = n.y; az[o] = n.z; alb[o] = v3(cl(c.x), cl(c.y), cl(c.z)); ro[o] = r < .045f ? .045f : r > 1 ? 1 : r; me[o] = cl(metal); ao[o] = cl(ao[o] * (1 - .35f * ss(.1f, .8f, gr[o]))); }
+  if (!strcmp(name, "rim_segment")) { int w = N / 7; for (int y = 0; y < N; y++) for (int x = 0; x < w; x++) { float t = .5f * (1 - x / (float)w); size_t a = (size_t)y * N + x, b = (size_t)y * N + N - 1 - x; (void)0; V ca = alb[a], cb = alb[b], na = v3(ax[a], ay[a], az[a]), nb = v3(ax[b], ay[b], az[b]); float ra = ro[a], rb = ro[b], t2 = t * t * 2; alb[a] = mixv(ca, cb, t2); alb[b] = mixv(cb, ca, t2); if (x < 2) { V m = unit(add(na, nb)); m.x = 0; ax[a] = ax[b] = m.x; ay[a] = ay[b] = m.y; az[a] = az[b] = m.z; } ro[a] = mixf(ra, rb, t2); ro[b] = mixf(rb, ra, t2); } }
   // pad: colours, normals and masks run on past the edge so that mips never pick up black
   float *fill = malloc(A * 4); for (size_t i = 0; i < A; i++) fill[i] = al[i] > .02f; V *nm = malloc(A * sizeof(V)), *mm = malloc(A * sizeof(V)); for (size_t i = 0; i < A; i++) { nm[i] = v3(ax[i], ay[i], az[i]); mm[i] = v3(ro[i], ao[i], me[i]); }
   int st = 1; for (int it = 0; it < 10; it++) { V *a2 = malloc(A * sizeof(V)), *n2 = malloc(A * sizeof(V)), *m2 = malloc(A * sizeof(V)); float *f2 = malloc(A * 4); memcpy(a2, alb, A * sizeof(V)); memcpy(n2, nm, A * sizeof(V)); memcpy(m2, mm, A * sizeof(V)); memcpy(f2, fill, A * 4); if (it > 5) st = 1 << (it - 4);

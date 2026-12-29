@@ -19,13 +19,13 @@ public static class FxLab {
   static void Tick(float dt) {
     sim.Step(dt); foreach (var e in sim.Events) queue.Add(e); sim.Events.Clear(); for (int i = 0; i < queue.Count; i++) if (queue[i].t + .075 <= sim.Now) { Send(queue[i]); queue.RemoveAt(i--); }
     int o = 0; for (int i = 0; i < balls.Count; i++) { var p = sim.WorldPos(ballOf[i], sim.Now); balls[i].position = new Vector3((float)p.x, (float)p.y, 0); var w = sim.Worlds[ballOf[i]]; if (w.kind != WorldKind.Sun && o < 24) look.Occ[o++] = new Vector4((float)p.x, (float)p.y, 0, (float)w.radius); } look.OccN = o;
-    AimInfo a = default; if (aiming) a = sim.Aim(angle, sim.Snap(angle, power)); game.Aiming = aiming; if (aiming) game.AimNow = a; comets.Draw(sim, sim.Now, dt); fx.Draw(dt); aim.Draw(sim, aiming, game.AimNow, dt);
+    AimInfo a = default; if (aiming) a = sim.Aim(angle, sim.Snap(angle, power)); game.Aiming = aiming; if (aiming) game.AimNow = a; aim.Draw(sim, aiming, game.AimNow, dt); comets.Draw(sim, sim.Now, dt); fx.Draw(dt);
   }
   static void Send(Ev e) { try { mC.Invoke(comets, new object[] { e }); mF.Invoke(fx, new object[] { e }); } catch (TargetInvocationException x) { Debug.LogException(x.InnerException); } }
   static void Run(double sec, Action<double> each = null) { int n = (int)(sec / Dt); for (int i = 0; i < n; i++) { each?.Invoke(i * Dt); Tick(Dt); } }
   static void Snap(string name, int w = 1600, int h = 900, bool zoomSnap = true, Vector3? at = null, float close = 0) {
     var cam = rig.Cam; cam.aspect = (float)w / h; if (at.HasValue) { rig.Manual = true; rig.ManualLook = at.Value; rig.ManualPos = at.Value + new Vector3(0, -Mathf.Sin(.35f), -Mathf.Cos(.35f)) * close; } else { rig.Manual = false; if (zoomSnap) rig.Snap(); } Call(rig, "LateUpdate"); look.Tick(.5f);
-    comets.Draw(sim, sim.Now, 0); fx.Draw(0); aim.Draw(sim, aiming, game.AimNow, 0); look.Tick(0); Render(cam, w, h, name);
+    aim.Draw(sim, aiming, game.AimNow, 0); comets.Draw(sim, sim.Now, 0); fx.Draw(0); look.Tick(0); Render(cam, w, h, name);
   }
   static void Render(Camera cam, int w, int h, string name) { if (rt == null || rt.width != w || rt.height != h) { rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 }; rt.Create(); } foreach (var c in Object.FindObjectsByType<Camera>()) if (c != cam && c.enabled && c.targetTexture) c.Render(); cam.targetTexture = rt; cam.Render(); cam.Render(); RenderTexture.active = rt; var t = new Texture2D(w, h, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, w, h), 0, 0); t.Apply(); File.WriteAllBytes(Path.Combine(dir, name + ".png"), t.EncodeToPNG()); Object.DestroyImmediate(t); RenderTexture.active = null; cam.targetTexture = null; Debug.Log("SHOT " + name); }
   static void Fill(int n, int minT = 6, int maxT = 40) { var r = new System.Random(3); for (int i = 0; i < n; i++) { if (sim.BestAim(r.Next(minT, maxT), out var a, out var p)) sim.Throw(a, p); Tick(.45f); sim.S.wires = n + 5; } }

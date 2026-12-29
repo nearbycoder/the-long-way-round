@@ -20,7 +20,7 @@ ff() { ffmpeg -v error -y "$@" </dev/null; }
 echo "pictures"; pic "$C/keyart" $S/img/keyart.webp '2560x>' 82
 for n in 01 02 03 04 05 06 07 08 09 10 11 12; do for s in on off; do pic "$C/gfx/${n}_$s" $S/img/gfx/${n}_$s.webp '1600x>' 86; [ -s $S/img/gfx/${n}_$s.webp ] || pic "docs/graphics/${n}_$s" $S/img/gfx/${n}_$s.webp '1600x>' 86; done; done
 for n in 1 2 3 4 5; do pic "$C/act$n" $S/img/acts/act$n.webp '1600x1000^>' 80; done; for n in 1 2 3 4; do pic "$C/shot-$n" press/shot-$n.jpg '1920x1080^' 90; done
-for id in $(sed -nE "s/^ *\{ id: '([a-z0-9]+)'.*/\1/p" $S/js/parts.js); do pic "$ART/part_$id" $S/img/parts/$id.webp '360x360>' 88; done; if [ ! -s $S/img/parts/steel.webp ]; then pic "$ART/part_felt" $S/img/parts/steel.webp '360x360>' 88; fi
+for id in felt $(sed -nE "s/^ *\{ id: '([a-z0-9]+)'.*/\1/p" $S/js/parts.js); do pic "$ART/part_$id" $S/img/parts/$id.webp '360x360>' 88; done
 
 echo "film and sound"; H=$(find1 "$C/hero" mp4 webm mkv mov)
 if [ -n "$H" ]; then newer "$H" $S/media/hero.mp4 && { ff -i "$H" -an -t 30 -vf "scale='min(1920,iw)':-2,format=yuv420p" -c:v libx264 -preset slow -crf 25 -maxrate 6M -bufsize 12M -movflags +faststart $S/media/hero.mp4; ff -i $S/media/hero.mp4 -frames:v 1 build/pages/.p.png; magick build/pages/.p.png -quality 82 $S/img/hero.webp; rm -f build/pages/.p.png; echo "  hero $(du -h $S/media/hero.mp4 | cut -f1)"; }
@@ -30,7 +30,7 @@ M=$(find1 "$C/listen" wav flac ogg mp3 m4a); [ -z "$M" ] || { newer "$M" $S/medi
 for v in celesta musicbox; do for f in "$AUD"/ins_${v}_*.ogg "$AUD"/ins_${v}_*.wav; do [ -s "$f" ] || continue; n=$(basename "${f%.*}" | sed "s/ins_${v}_//"); o=$S/media/ins/${v}_$n.mp3; [ "$n" -ge 48 ] && [ "$n" -le 96 ] || continue; newer "$f" "$o" && ff -i "$f" -ac 1 -t 3 -af "afade=t=out:st=2.4:d=0.6" -c:a libmp3lame -b:a 80k "$o"; done; done; true
 
 echo "manifests"; node tools/site/manifest.mjs
-if [ "$FORCE" = --force ] || [ ! -s $S/img/share.jpg ] || [ ! -s docs/cover.jpg ] || [ $S/img/keyart.webp -nt $S/img/share.jpg ] || [ tools/site/card.html -nt $S/img/share.jpg ]; then echo "share card, cover and icons"; node tools/site/card.mjs; fi
+if [ "$FORCE" = --force ] || [ ! -s $S/img/share.jpg ] || [ ! -s docs/cover.jpg ] || [ $S/img/keyart.webp -nt $S/img/share.jpg ] || [ tools/site/card.html -nt $S/img/share.jpg ]; then echo "share card, cover and icons"; node tools/site/card.mjs || { [ -s $S/img/share.jpg ] && echo "  NOTE: Chrome did not start, the old card stays: run this again"; }; fi
 
 echo "pages"; rsync -a --delete --exclude play --exclude '.gitkeep' $S/ build/pages/; touch build/pages/.nojekyll
 if [ -f "$WEB/index.html" ]; then rsync -a --delete "$WEB/" build/pages/play/; else echo "  NOTE: no web build in $WEB, so play/ is missing"; fi

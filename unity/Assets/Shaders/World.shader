@@ -65,7 +65,7 @@ Shader "LongWay/World" {
         if (_RingR.y > 0) { half3 ax = normalize(half3(_RingR.zw, -1)); float den = dot(toS, ax), tt = -dot(h, ax) / (abs(den) < 1e-3 ? 1e-3 : den); float rr = length(h + toS * tt); sh1 *= 1 - .72 * _T05 * step(0, tt) * smoothstep(_RingR.x - .1, _RingR.x + .1, rr) * smoothstep(_RingR.y + .1, _RingR.y - .1, rr) * (.7 + .3 * sin(rr * 24)); }
         half3 c = OrreryLitS(s, sh1, sh2);
         // fired enamel: a clear, hard coat over everything, and light bouncing up from the glass
-        half nv = saturate(dot(n, s.v)), cf = (.045 + .955 * pow(1 - nv, 5)) * _Coat; half3 R = reflect(-s.v, normalize(lerp(n, N, .25))); c += Env(R, .04) * cf * .9 * lerp(1, ao, .4);
+        half nv = saturate(dot(n, s.v)), cf = (.045 + .955 * pow(1 - nv, 5)) * _Coat; half3 R = reflect(-s.v, normalize(lerp(n, N, .25))); c += (Env(R, .04) + Room(R, 1.5) * 1.3) * cf * .9 * lerp(1, ao, .4);
         half3 H = normalize(s.v + toS); c += _SunCol.rgb * sh1 * pow(saturate(dot(n, H)), 420) * _Coat * 2.2 * saturate(day * 4);
         c += albedo * _SunCol.rgb * .018 * saturate(n.z) * _T01 + _Air.rgb * _T09 * _AirK * pow(1 - nv, 2.6) * (.10 + .95 * saturate(day * .8 + .35)) * _SunCol.rgb * .17;
         half3 dead = (albedo * .010 + _TintRim.rgb * pow(1 - nv, 3) * .10 * _T09 + Env(R, .2) * cf * .25); c = lerp(dead, c, _Lit); c += _GlowCol.rgb * _Flash * (.15 + pow(1 - nv, 2) * 1.6);

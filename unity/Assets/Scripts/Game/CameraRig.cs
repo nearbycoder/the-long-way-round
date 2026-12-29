@@ -17,7 +17,7 @@ public sealed class CameraRig : MonoBehaviour {
     x = Mathf.Max(x, far) + 1.2f; y1 = Mathf.Max(y1, far) + 1.2f; y0 = Mathf.Min(y0, -far * .96f) - 1; float m = Most[act]; boxw = Mathf.Clamp(x, Least[act], m); box1 = Mathf.Clamp(y1, 8, m); box0 = Mathf.Clamp(y0, -m, -13.2f);
   }
   void LateUpdate() {
-    if (Game.I == null || Game.I.Sim == null) return; float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
+    if (Game.I == null || Game.I.Sim == null) return; float dt = Mathf.Min(Game.Dt, .1f);
     if (Manual) { Cam.fieldOfView = ManualFov; transform.position = ManualPos; transform.rotation = Quaternion.LookRotation(ManualLook - ManualPos, Vector3.up); return; }
     if (--scanAt <= 0) { scanAt = 12; Scan(); }
     cover = Vector4.Lerp(cover, Cover, 1 - Mathf.Exp(-dt * 6)); float asp = Cam.aspect, freeW = Mathf.Max(.3f, 1 - cover.x - cover.z), freeH = Mathf.Max(.3f, 1 - cover.y - cover.w - .06f);

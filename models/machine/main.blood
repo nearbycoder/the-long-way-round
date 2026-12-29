@@ -3,9 +3,31 @@ namespace bloodshot.tlwr
 
 priv fn make(n: str) -> Option<Model> {
     if n == "gear_a" { return .Some(gear_a()) }
+    if n == "gear_b" { return .Some(gear_b()) }
+    if n == "gear_c" { return .Some(gear_c()) }
+    if n == "gear_d" { return .Some(gear_d()) }
+    if n == "ring_teeth" { return .Some(ring_teeth()) }
+    if n == "ring_thin" { return .Some(ring_thin()) }
+    if n == "arm_long" { return .Some(arm_long()) }
+    if n == "arm_short" { return .Some(arm_short()) }
+    if n == "hub" { return .Some(hub()) }
+    if n == "collar" { return .Some(collar()) }
+    if n == "finial" { return .Some(finial()) }
+    if n == "rim_segment" { return .Some(rim_segment()) }
+    if n == "screw" { return .Some(screw_()) }
+    if n == "plate_name" { return .Some(plate_name()) }
+    if n == "sling_fork" { return .Some(sling_fork()) }
+    if n == "sling_cup" { return .Some(sling_cup()) }
+    if n == "home_base" { return .Some(home_base()) }
+    if n == "home_house" { return .Some(home_house()) }
+    if n == "porch" { return .Some(porch()) }
+    if n == "key_hole" { return .Some(key_hole()) }
+    if n == "winding_key" { return .Some(winding_key()) }
+    if n == "lens_frame" { return .Some(lens_frame()) }
+    if n == "cylinder" { return .Some(cylinder()) }
     .None
 }
-priv const ALL: [str; 1] = ["gear_a"]
+priv const ALL: [str; 23] = ["gear_a", "gear_b", "gear_c", "gear_d", "ring_teeth", "ring_thin", "arm_long", "arm_short", "hub", "collar", "finial", "rim_segment", "screw", "plate_name", "sling_fork", "sling_cup", "home_base", "home_house", "porch", "key_hole", "winding_key", "lens_frame", "cylinder"]
 pub fn main() -> u8 {
     provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } {
     let args = std.os.args(); let dir = if args.len() > 0 { args[0].clone() } else { "." }

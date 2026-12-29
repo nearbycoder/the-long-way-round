@@ -1,14 +1,14 @@
 using System; using LongWay.Core; using UnityEngine;
 namespace LongWay {
 /// The pull: two bands and a cup, the way ahead engraved on the glass as far as your glasses let you see, a tick every tooth, and round Home the teeth it will take and the note it will sing.
-[DefaultExecutionOrder(35)]
+[DefaultExecutionOrder(25)]
 public sealed class AimView : MonoBehaviour {
   public static AimView I; QuadBatch marks, text; RibbonBatch bands, thread; Transform root; float show, tuneK, homeK, burnK, loose = 9, looseP; Vector2 dir = Vector2.up; float power, clickK; int lastTeeth; Color col = Bits.Warm; readonly char[] buf = new char[16]; readonly float[] hum = new float[7];
   static readonly Color[] lost = new Color[7]; static readonly string[] Names = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
   void Awake() { I = this; root = new GameObject("aim").transform; root.SetParent(transform, false); marks = new QuadBatch("engraving", root, "Spark", 2400, 3070); thread = new RibbonBatch("thread", root, "Tail", 1600, 3068); bands = new RibbonBatch("bands", root, "Tail", 200, 3080); text = new QuadBatch("aim text", root, "Popup", 40, 3205); text.M.SetTexture("_MainTex", Need()); text.R.gameObject.layer = 8; for (int i = 0; i < 7; i++) lost[i] = Bits.Of(new World { id = "lost_" + (i + 1), kind = WorldKind.Lost }); }
   static Texture Need() { Glyphs.Need(); return Glyphs.Tex; }
   void OnDestroy() { marks.Free(); text.Free(); bands.Free(); thread.Free(); if (I == this) I = null; }
-  void LateUpdate() { if (Game.I == null || Game.I.Sim == null) return; Draw(Game.I.Sim, Game.I.Aiming, Game.I.AimNow, Mathf.Min(Time.unscaledDeltaTime, .1f)); }
+  void LateUpdate() { if (Game.I == null || Game.I.Sim == null) return; Draw(Game.I.Sim, Game.I.Aiming, Game.I.AimNow, Mathf.Min(Game.Dt, .1f)); }
 
   static Vector3 G(Vector2 p, float h = .03f) => new Vector3(p.x, p.y, -h);
   static float Ez(float x) => x * x * (3 - 2 * x);

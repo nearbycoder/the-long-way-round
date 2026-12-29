@@ -94,6 +94,7 @@ fieldset input:checked{background:radial-gradient(circle at 38% 32%,#fff,#ffd98a
 .part.wide{grid-column:span 4}.part.slim{grid-column:span 2}
 .part .hole{position:relative;width:100%;height:clamp(104px,11.5vw,264px);display:grid;place-items:center;border-radius:14px}
 .part .hole>*{position:absolute;width:88%;height:94%;object-fit:contain}
+.part .l{width:56%;left:0}.part .r{width:56%;right:0}
 .part .cut{filter:brightness(0) blur(.6px) drop-shadow(0 1.5px 0 #6fae8f88);opacity:.6}
 .part .thing{transition:transform .34s cubic-bezier(.2,1.5,.4,1),filter .3s;filter:drop-shadow(0 2px 2px #000a)}
 .part:hover .thing,.part:focus-visible .thing,.part[aria-pressed=true] .thing{transform:translateY(-13%) rotate(-3deg) scale(1.1);filter:drop-shadow(0 22px 12px #000a)}

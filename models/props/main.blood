@@ -9,10 +9,10 @@ pub struct Room { priv set: Settings, priv shop: Shop, priv panel: bloodshot.Mes
 priv fn studio(mut s: bloodshot.Scene3D, panel: bloodshot.MeshId, flat: bool) {
     let o = v(0.0, 0.0, 0.0); let y = v(0.0, 1.0, 0.0)
     if flat { // front view: a big soft key from above left, a strip on the right, a dim floor card
-        s.area_light(panel, v(-4.5, 6.0, 6.5), o, y, 5.0, 3.5, v(330.0, 285.0, 215.0))
+        s.area_light(panel, v(-4.5, 6.0, 6.5), o, y, 5.0, 3.5, v(820.0, 720.0, 560.0))
         s.area_light(panel, v(7.0, 1.0, 5.0), o, y, 1.2, 6.0, v(60.0, 78.0, 110.0))
-        s.area_light(panel, v(0.0, 2.2, 15.0), o, y, 9.0, 3.2, v(420.0, 360.0, 290.0))
-        s.area_light(panel, v(0.0, -7.0, 5.0), o, v(0.0, 0.0, 1.0), 7.0, 1.6, v(48.0, 36.0, 24.0))
+        s.area_light(panel, v(0.0, 2.2, 15.0), o, y, 9.0, 5.2, v(400.0, 350.0, 285.0))
+        s.area_light(panel, v(0.0, -7.0, 5.0), o, v(0.0, 0.0, 1.0), 7.0, 1.6, v(110.0, 84.0, 56.0))
     } else {
         s.area_light(panel, v(-4.6, 6.2, 1.6), o, y, 3.6, 3.2, v(330.0, 280.0, 205.0))
         s.area_light(panel, v(5.0, 3.6, -3.2), o, y, 1.2, 4.6, v(120.0, 150.0, 205.0))
@@ -20,20 +20,21 @@ priv fn studio(mut s: bloodshot.Scene3D, panel: bloodshot.MeshId, flat: bool) {
         s.area_light(panel, v(0.0, 9.0, -1.0), o, v(0.0, 0.0, 1.0), 2.0, 5.0, v(90.0, 84.0, 76.0))
     }
 }
-priv fn expose(r: Room, t: Thing, mut s: bloodshot.Scene3D) {
+priv fn expose(r: Room, t: Thing, src: Thing, mut s: bloodshot.Scene3D) {
     let lens = bloodshot.Camera3D { eye: t.eye, target: t.aim, fov_y_deg: t.fov, focus_distance: t.eye.sub(t.aim).length() }
     let q = bloodshot.Trace3D { spp: 64u32, bounces: 6u32, sample_key: .Some(7u64), denoise_passes: 2u32, environment: v(0.030, 0.026, 0.024), zenith: v(0.16, 0.17, 0.20), exposure: 1.0, firefly_limit: 6.0, filter_glossy: 0.5 }
     if r.set.matte { q = bloodshot.Trace3D { spp: 24u32, bounces: 1u32, sample_key: .Some(7u64), exposure: 1.0 } }
+    if r.set.set == 3 { let hero = v(-3.2, 1.4, 4.2); lens = bloodshot.Camera3D { focus_distance: hero.sub(t.eye).dot(t.aim.sub(t.eye).unit()), lens_radius: 0.13, blades: 7u32, ..lens }; q = bloodshot.Trace3D { spp: 128u32, bounces: 6u32, sample_key: .Some(7u64), denoise_passes: 2u32, environment: v(0.012, 0.014, 0.022), zenith: v(0.030, 0.038, 0.062), exposure: 1.3, firefly_limit: 8.0, filter_glossy: 0.6 } }
     s.begin(lens, q)
-    for k in 0..t.pieces.len() { s.instance(t.pieces[k].mesh, t.pieces[k].pose, if r.set.matte { lamp(v(40.0, 40.0, 40.0)) } else { t.pieces[k].mat.clone() }) }
-    if !r.set.matte { studio(mut s, r.panel, t.flat) }
+    for k in 0..src.pieces.len() { s.instance(src.pieces[k].mesh, src.pieces[k].pose, if r.set.matte { lamp(v(40.0, 40.0, 40.0)) } else { src.pieces[k].mat.clone() }) }
+    if !r.set.matte { if r.set.set == 3 { light_poster(mut s, r.panel) } else if r.set.set == 4 { light_icon(mut s, r.panel, src.name != "icon_bg") } else { studio(mut s, r.panel, t.flat) } }
 }
 impl bloodshot.Painter for Room {
     fn draw(r: Room, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         v.stack("bench", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
             let i = std.num.min<u64>((sample.t_ns * 60u64 + 500_000_000u64) / 1_000_000_000u64, r.shop.things.len() - 1)
-            expose(r, r.shop.things[i], mut stage.scene3d)
-            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade { log_contrast: 1.12 })
+            expose(r, r.shop.things[i], r.shop.things[if r.set.set == 3 { 0u64 } else { i }], mut stage.scene3d)
+            stage.set_cinema_grade(if r.set.set == 3 { bloodshot.gpu.CinemaGrade { log_contrast: 1.10, bloom_threshold: 0.9, bloom_intensity: 0.13, bloom_radius_px: mx(stage.canvas.w, stage.canvas.h) * 0.045, vignette: 0.30 } } else { bloodshot.gpu.CinemaGrade { log_contrast: 1.12 } })
         }
     }
 }
@@ -42,6 +43,8 @@ priv fn build(s: Settings) -> bloodshot.Scene<Room> fails { bloodshot.Error } {
     if s.set == 0 { make_keys(mut shop) }
     if s.set == 1 { make_guests(mut shop) }
     if s.set == 2 { make_ui(mut shop) }
+    if s.set == 3 { make_poster(mut shop) }
+    if s.set == 4 { make_icon(mut shop) }
     let panel = shop.g.add(bloodshot.Mesh3D.panel()); let n = shop.things.len()
     let seq = bloodshot.Seq.new(); let _ = seq.beat("One"); let ms = n * 17 + 40; seq.seek(bloodshot.ms(ms))
     let Shop { g, things, pose } = move shop

@@ -1,0 +1,163 @@
+/// The parts drawer of The Long Way Round: shared materials and builders for every drawer icon.
+/// Y is up, the felt is y = 0, a part is about two units across. The camera comes from the front (+Z), above.
+namespace bloodshot.tlwrparts
+
+pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+pub fn at(x: f32, y: f32, z: f32) -> bloodshot.Transform3D { bloodshot.Transform3D.at(v(x, y, z)) }
+pub fn sn(x: f32) -> f32 { std.f32.sin(x) }
+pub fn cs(x: f32) -> f32 { std.f32.cos(x) }
+pub fn mn(a: f32, b: f32) -> f32 { std.f32.min(a, b) }
+pub fn mx(a: f32, b: f32) -> f32 { std.f32.max(a, b) }
+pub const PI: f32 = 3.14159265
+/// Turned about an axis (degrees), then moved.
+pub fn turn(axis: bloodshot.V3, deg: f32, p: bloodshot.V3) -> bloodshot.Transform3D { let t = bloodshot.transform_axis_angle(axis.unit(), deg * 0.017453292); bloodshot.Transform3D { x: t.x, y: t.y, z: t.z, origin: p } }
+pub fn grow(k: f32, p: bloodshot.V3) -> bloodshot.Transform3D { bloodshot.Transform3D { x: v(k, 0.0, 0.0), y: v(0.0, k, 0.0), z: v(0.0, 0.0, k), origin: p } }
+pub fn stretch(x: f32, y: f32, z: f32, p: bloodshot.V3) -> bloodshot.Transform3D { bloodshot.Transform3D { x: v(x, 0.0, 0.0), y: v(0.0, y, 0.0), z: v(0.0, 0.0, z), origin: p } }
+/// Stood on `p` with its own up along `d`.
+pub fn along(p: bloodshot.V3, d: bloodshot.V3) -> bloodshot.Transform3D { bloodshot.Transform3D.align_y(p, d.unit()) }
+pub fn rnd(i: u64) -> f32 { let h = (i.to_u32() ^ 0x9E3779B9u32).wrapping_mul(0x85EBCA6Bu32); h = (h ^ (h >> 13u32)).wrapping_mul(0xC2B2AE35u32); h = h ^ (h >> 16u32); (h & 0xFFFFu32).to_f32() / 65536.0 }
+
+// ------------------------------------------------------------------ what things are made of
+pub const BRASS: u32 = 0u32
+pub const BRONZE: u32 = 1u32
+pub const STEEL: u32 = 2u32
+pub const IRON: u32 = 3u32
+pub const CREAM: u32 = 4u32
+pub const NAVY: u32 = 5u32
+pub const CORAL: u32 = 6u32
+pub const GREEN: u32 = 7u32
+pub const FELT: u32 = 8u32
+pub const WOOD: u32 = 9u32
+pub const DARKWOOD: u32 = 10u32
+pub const ICE: u32 = 11u32
+pub const DEEPICE: u32 = 12u32
+pub const GLASS: u32 = 13u32
+pub const PAPER: u32 = 14u32
+pub const INK: u32 = 15u32
+pub const GLOW: u32 = 16u32
+pub const WARM: u32 = 17u32
+pub const STONE: u32 = 18u32
+pub const COIR: u32 = 19u32
+pub const CLOTH: u32 = 20u32
+pub const REDFELT: u32 = 21u32
+pub const GOLD: u32 = 22u32
+pub const SAND: u32 = 23u32
+pub const LEATHER: u32 = 24u32
+pub const TEAL: u32 = 25u32
+pub const FROST: u32 = 26u32
+pub const CREAM_FELT: u32 = 27u32
+pub const THREAD: u32 = 28u32
+pub const SPOT: u32 = 29u32
+
+pub fn see_through(m: u32) -> bool { m == GLASS }
+priv fn metal(r: f32, g: f32, b: f32, rough: f32, grit: f32) -> bloodshot.Material3D { bloodshot.Material3D { albedo: v(r, g, b), metallic: 1.0, roughness: rough, grain: .Tarnish, texture_strength: grit, texture_scale: 1.4, clearcoat: 0.25, coat_roughness: 0.12 } }
+priv fn enamel(r: f32, g: f32, b: f32) -> bloodshot.Material3D { bloodshot.Material3D { albedo: v(r, g, b), roughness: 0.42, clearcoat: 0.9, coat_roughness: 0.09, coat_ior: 1.52 } }
+priv fn soft(r: f32, g: f32, b: f32) -> bloodshot.Material3D { bloodshot.Material3D { albedo: v(r, g, b), roughness: 0.95, base_ior: 1.2, fuzz_weight: 0.0 } }
+priv fn lamp(r: f32, g: f32, b: f32) -> bloodshot.Material3D { bloodshot.Material3D { albedo: v(0.0, 0.0, 0.0), emission: v(r, g, b) } }
+pub fn stuff(m: u32) -> bloodshot.Material3D {
+    if m == BRASS { return metal(0.86, 0.58, 0.215, 0.23, 0.10) }
+    if m == GOLD { return metal(0.98, 0.70, 0.27, 0.17, 0.04) }
+    if m == BRONZE { return metal(0.50, 0.285, 0.12, 0.34, 0.22) }
+    if m == STEEL { return metal(0.66, 0.69, 0.74, 0.19, 0.05) }
+    if m == IRON { return metal(0.115, 0.12, 0.14, 0.36, 0.1) }
+    if m == CREAM { return enamel(0.80, 0.735, 0.585) }
+    if m == NAVY { return enamel(0.030, 0.075, 0.24) }
+    if m == CORAL { return enamel(0.62, 0.085, 0.045) }
+    if m == GREEN { return enamel(0.035, 0.20, 0.13) }
+    if m == TEAL { return enamel(0.04, 0.30, 0.31) }
+    if m == FELT { return soft(0.05, 0.21, 0.125) }
+    if m == REDFELT { return soft(0.50, 0.050, 0.050) }
+    if m == CREAM_FELT { return soft(0.74, 0.70, 0.60) }
+    if m == WOOD { return bloodshot.Material3D { albedo: v(0.40, 0.165, 0.062), roughness: 0.42, clearcoat: 0.45, coat_roughness: 0.2, grain: .Bark, texture_strength: 0.05, texture_scale: 1.5 } }
+    if m == DARKWOOD { return bloodshot.Material3D { albedo: v(0.12, 0.043, 0.020), roughness: 0.40, clearcoat: 0.6, coat_roughness: 0.16 } }
+    if m == ICE { return bloodshot.Material3D { albedo: v(0.66, 0.87, 0.97), roughness: 0.20, ior: 1.31, transmission: 0.38, clearcoat: 0.8, coat_roughness: 0.05, sigma_a: v(0.50, 0.14, 0.05), emission: v(0.05, 0.11, 0.15) } }
+    if m == DEEPICE { return bloodshot.Material3D { albedo: v(0.20, 0.50, 0.82), roughness: 0.20, ior: 1.31, transmission: 0.42, clearcoat: 0.8, coat_roughness: 0.05, sigma_a: v(1.1, 0.42, 0.12), emission: v(0.015, 0.07, 0.15) } }
+    if m == FROST { return bloodshot.Material3D { albedo: v(0.86, 0.93, 0.98), roughness: 0.7 } }
+    if m == GLASS { return bloodshot.Material3D { ior: 1.5, roughness: 0.0, shadow_group: 7u8 } }
+    if m == PAPER { return bloodshot.Material3D { albedo: v(0.80, 0.72, 0.56), roughness: 0.9, base_ior: 1.3 } }
+    if m == INK { return bloodshot.Material3D { albedo: v(0.022, 0.026, 0.045), roughness: 0.6 } }
+    if m == GLOW { return lamp(0.75, 2.6, 3.4) }
+    if m == THREAD { return lamp(0.10, 0.62, 0.88) }
+    if m == SPOT { return lamp(9.0, 6.0, 2.6) }
+    if m == WARM { return lamp(6.5, 3.5, 1.15) }
+    if m == STONE { return bloodshot.Material3D { albedo: v(0.20, 0.205, 0.225), roughness: 0.62 } }
+    if m == COIR { return soft(0.36, 0.19, 0.075) }
+    if m == CLOTH { return soft(0.80, 0.50, 0.10) }
+    if m == SAND { return soft(0.86, 0.66, 0.34) }
+    if m == LEATHER { return bloodshot.Material3D { albedo: v(0.23, 0.035, 0.028), roughness: 0.45, clearcoat: 0.25, coat_roughness: 0.3 } }
+    bloodshot.Material3D {}
+}
+
+// ------------------------------------------------------------------ a part: one mesh for each material in it
+pub struct Thing { pub mats: Vec<u32> = [], pub meshes: Vec<bloodshot.Mesh3D> = [], pub yaw: f32 = 24.0, pub elev: f32 = 38.0, pub fill: f32 = 0.88 }
+pub fn thing(yaw: f32, elev: f32) -> Thing { Thing { yaw, elev } }
+pub fn Thing.put(mut t: Thing, m: u32, mesh: bloodshot.Mesh3D, xf: bloodshot.Transform3D) {
+    for i in 0..t.mats.len() { if t.mats[i] == m { t.meshes[i].push_mesh(mesh, xf); return } }
+    let fresh = bloodshot.Mesh3D {}; fresh.push_mesh(mesh, xf); t.mats.push(m); t.meshes.push(move fresh)
+}
+pub fn Thing.add(mut t: Thing, m: u32, mesh: bloodshot.Mesh3D) { t.put(m, mesh, at(0.0, 0.0, 0.0)) }
+/// All of another thing, placed.
+pub fn Thing.with(mut t: Thing, o: Thing, xf: bloodshot.Transform3D) { for i in 0..o.mats.len() { t.put(o.mats[i], o.meshes[i], xf) } }
+
+// ------------------------------------------------------------------ the workbench
+pub fn p(r: f32, y: f32) -> bloodshot.Profile3D { bloodshot.profile3d(r, y) }
+pub fn lathe(q: [bloodshot.Profile3D]) -> bloodshot.Mesh3D { turned(q, 72u32, 34.0) }
+pub fn turned(q: [bloodshot.Profile3D], n: u32, crease: f32) -> bloodshot.Mesh3D {
+    let a = 0.0f32; for i in 1..q.len { a += (q[i].height - q[i - 1].height) * (q[i].radius + q[i - 1].radius) }
+    let o = bloodshot.LatheOptions { segments: n, crease_deg: crease }
+    if a >= 0.0 { return bloodshot.Mesh3D.lathe_profile(q, o) }
+    let r: Vec<bloodshot.Profile3D> = []; for i in 0..q.len { r.push(q[q.len - 1 - i]) }; bloodshot.Mesh3D.lathe_profile(r.view_of(), o)
+}
+pub fn rod(a: bloodshot.V3, b: bloodshot.V3, r: f32) -> bloodshot.Mesh3D { cone(a, b, r, r) }
+pub fn cone(a: bloodshot.V3, b: bloodshot.V3, r0: f32, r1: f32) -> bloodshot.Mesh3D { let m = bloodshot.Mesh3D {}; m.push_tube(a, b, bloodshot.TubeOptions { r0, r1, segments: 28, cap: true }); m }
+pub fn block(c: bloodshot.V3, s: bloodshot.V3, r: f32) -> bloodshot.Mesh3D { let m = bloodshot.Mesh3D {}; let h = s.mul(0.5); m.push_beveled_aabb(c.sub(h), c.add(h), r, 3); m }
+pub fn ball(c: bloodshot.V3, r: f32) -> bloodshot.Mesh3D { let m = bloodshot.Mesh3D {}; m.push_mesh(bloodshot.Mesh3D.sphere(r, 2), bloodshot.Transform3D.at(c)); m }
+pub fn torus(big: f32, small: f32) -> bloodshot.Mesh3D { bloodshot.mesh_torus(big, small, 96, 20) }
+/// A smooth pipe through points.
+pub fn pipe(q: [bloodshot.V3], r0: f32, r1: f32, steps: u64) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}; let k: Vec<bloodshot.Sweep3D> = []
+    for i in 0..q.len { let r = r0 + (r1 - r0) * i.to_f32() / (q.len - 1).to_f32(); k.push(bloodshot.section3d(q[i], r, r)) }
+    m.sweep(k.view_of(), v(0.31, 0.83, 0.17), 14, steps); m
+}
+/// A row of short rods and balls through points: exact, for tight bends and closed loops.
+pub fn wire(q: [bloodshot.V3], r: f32) -> bloodshot.Mesh3D { let m = bloodshot.Mesh3D {}; let s = bloodshot.Mesh3D.sphere(r, 0); for i in 0..q.len { m.push_mesh(s, bloodshot.Transform3D.at(q[i])); if i > 0 { m.push_tube(q[i - 1], q[i], bloodshot.TubeOptions { r0: r, r1: r, segments: 12, cap: false }) } }; m }
+pub fn spring(a: bloodshot.V3, b: bloodshot.V3, big: f32, r: f32, turns: f32) -> bloodshot.Mesh3D {
+    let f = along(a, b.sub(a)); let l = b.sub(a).length(); let n = (turns * 22.0).to_u64(); let q: Vec<bloodshot.V3> = []
+    for i in 0..(n + 1) { let u = i.to_f32() / n.to_f32(); let w = u * turns * 2.0 * PI; q.push(f.point(v(cs(w) * big, u * l, sn(w) * big))) }
+    wire(q.view_of(), r)
+}
+pub fn pt(x: f32, y: f32) -> bloodshot.Point2 { bloodshot.Point2 { x, y } }
+/// A plate cut to an outline drawn in x,y; it lies flat in x,z with its top at y = +depth/2 (drawn y goes away from us).
+pub fn plate(q: [bloodshot.Point2], holes: [Vec<bloodshot.Point2>], depth: f32, bevel: f32) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}; 
+    let e = bloodshot.Mesh3D.extrude_polygon(q, holes, bloodshot.ExtrudeOptions { depth, bevel, bevel_segments: 2u32, centered: true })
+    m.push_mesh(e, turn(v(1.0, 0.0, 0.0), -90.0, v(0.0, 0.0, 0.0))); m
+}
+pub fn circle(cx: f32, cy: f32, r: f32, n: u64) -> Vec<bloodshot.Point2> { let q: Vec<bloodshot.Point2> = []; for i in 0..n { let a = i.to_f32() / n.to_f32() * 2.0 * PI; q.push(pt(cx + cs(a) * r, cy + sn(a) * r)) }; q }
+/// A clock wheel lying flat: teeth, spokes, a rim and a bore.
+pub fn gear(teeth: u64, r: f32, deep: f32, thick: f32, spokes: u64) -> bloodshot.Mesh3D {
+    let q: Vec<bloodshot.Point2> = []; for i in 0..teeth { for (f, k) in [(0.0f32, 0.0f32), (0.18f32, 1.0f32), (0.45f32, 1.0f32), (0.63f32, 0.0f32)] { let a = (i.to_f32() + f) / teeth.to_f32() * 2.0 * PI; let d = r - deep + deep * k; q.push(pt(cs(a) * d, sn(a) * d)) } }
+    let hs: Vec<Vec<bloodshot.Point2>> = []; let ro = r - deep - r * 0.13; let ri = r * 0.30
+    if spokes > 0 { for i in 0..spokes { let h: Vec<bloodshot.Point2> = []; let a0 = (i.to_f32() + 0.0) / spokes.to_f32() * 2.0 * PI; let a1 = (i.to_f32() + 1.0) / spokes.to_f32() * 2.0 * PI; let go = r * 0.045 / ro; let gi = r * 0.055 / ri
+        for k in 0..9 { let a = a0 + go + (a1 - a0 - 2.0 * go) * k.to_f32() / 8.0; h.push(pt(cs(a) * ro, sn(a) * ro)) }
+        for k in 0..5 { let a = a1 - gi - (a1 - a0 - 2.0 * gi) * k.to_f32() / 4.0; h.push(pt(cs(a) * ri, sn(a) * ri)) }
+        hs.push(move h) } }
+    let m = plate(q.view_of(), hs.view_of(), thick, mn(thick * 0.18, 0.018))
+    m.push_mesh(lathe([p(0.0, thick * 1.15), p(r * 0.11, thick * 1.15), p(r * 0.14, thick * 0.95), p(r * 0.17, thick * 0.4), p(r * 0.17, -thick * 0.5), p(0.0, -thick * 0.5)]), at(0.0, 0.0, 0.0)); m
+}
+/// A lump: a ball pushed about by slow waves, with flat broken faces where it is `rough`.
+pub fn lump(seed: u64, r: f32, rough: f32, facets: bool) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D.icosphere(r, if facets { 3u32 } else { 5u32 }); let planes: Vec<bloodshot.V3> = []; let dist: Vec<f32> = []
+    for k in 0..26 { let z = rnd(seed * 97 + k * 3) * 2.0 - 1.0; let a = rnd(seed * 97 + k * 3 + 1) * 2.0 * PI; let s = std.f32.sqrt(mx(0.0, 1.0 - z * z)); planes.push(v(cs(a) * s, z, sn(a) * s)); dist.push(r * (1.0 - rough * (0.25 + 0.75 * rnd(seed * 97 + k * 3 + 2)))) }
+    let fine = if facets { bloodshot.mesh_subdiv_loop(m, 2u32) } else { move m }
+    for i in 0..fine.positions.len() { let q = fine.positions[i].unit().mul(r * 1.0); let u = q.unit(); let l = r; for k in 0..planes.len() { let d = u.dot(planes[k]); if d > 0.05 { l = mn(l, dist[k] / d) } }; fine.positions[i] = u.mul(l) }
+    fine.creased_normals(if facets { 16.0 } else { 60.0 })
+}
+/// A brass cup for a comet, opening up, its foot at the origin.
+pub fn cup(r: f32) -> bloodshot.Mesh3D { lathe([p(0.0, 0.0), p(r * 0.34, 0.0), p(r * 0.36, r * 0.07), p(r * 0.16, r * 0.16), p(r * 0.17, r * 0.34), p(r * 0.52, r * 0.50), p(r * 0.86, r * 0.78), p(r * 1.0, r * 1.12), p(r * 1.06, r * 1.15), p(r * 1.05, r * 1.21), p(r * 0.97, r * 1.21), p(r * 0.90, r * 1.10), p(r * 0.74, r * 0.82), p(r * 0.42, r * 0.60), p(0.0, r * 0.55)]) }
+/// A turned round foot of radius r and height h.
+pub fn foot(r: f32, h: f32) -> bloodshot.Mesh3D { lathe([p(0.0, 0.0), p(r * 0.97, 0.0), p(r, h * 0.12), p(r, h * 0.34), p(r * 0.94, h * 0.42), p(r * 0.86, h * 0.46), p(r * 0.80, h * 0.62), p(r * 0.60, h * 0.78), p(r * 0.52, h * 0.92), p(r * 0.50, h), p(0.0, h)]) }
+/// A screw head on the origin, facing up.
+pub fn screw(r: f32) -> bloodshot.Mesh3D { let m = lathe([p(0.0, r * 0.30), p(r * 0.45, r * 0.42), p(r * 0.8, r * 0.34), p(r, r * 0.12), p(r, 0.0), p(0.0, 0.0)]); m }
+/// A bell, mouth down at y = 0, height h, mouth radius r.
+pub fn bell(r: f32, h: f32) -> bloodshot.Mesh3D { turned([p(r * 0.90, h * 0.02), p(r * 1.0, 0.0), p(r * 1.03, h * 0.03), p(r * 0.99, h * 0.10), p(r * 0.86, h * 0.24), p(r * 0.74, h * 0.44), p(r * 0.67, h * 0.64), p(r * 0.60, h * 0.80), p(r * 0.44, h * 0.93), p(r * 0.20, h * 0.99), p(0.0, h), p(0.0, h * 0.94), p(r * 0.36, h * 0.88), p(r * 0.54, h * 0.76), p(r * 0.62, h * 0.60), p(r * 0.69, h * 0.42), p(r * 0.80, h * 0.24), p(r * 0.90, h * 0.02)], 72u32, 50.0) }

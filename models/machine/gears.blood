@@ -4,7 +4,7 @@ namespace bloodshot.tlwr
 pub fn gear_a() -> Model { // the great wheel: 72 teeth, five tapered spokes, chapter ring
     let m = model("gear_a", 1024u32); let out = teeth(72, 0.95, 0.075, 0.5); let holes = crossings(5, 0.235, 0.660, 0.115, 0.080, 0.0, 0.045, 0.25)
     for i in 0..5 { let c = pol(TAU * (frac(i, 5) + 0.05), 0.155); holes.push(circle(c.x, c.y, 0.0335, 40)) }
-    m.fine("circ:0,0", "brass", "brass_polish", plate(out.view_of(), holes.view_of(), 0.0, 0.100, 0.013))
+    m.fine("circ:0,0", "brass", "brass_polish", plate(out.view_of(), holes.view_of(), 0.0, 0.100, 0.017))
     // the raised chapter ring, silver-white enamel in a brass channel
     m.fine("circ:0,0", "brass", "brass_polish", turned([p(0.835, 0.10), p(0.835, 0.112), p(0.825, 0.122), p(0.813, 0.122), p(0.806, 0.113), p(0.702, 0.113), p(0.695, 0.122), p(0.683, 0.122), p(0.673, 0.112), p(0.673, 0.10)], 240u32, 0.0, 0.0))
     m.add("", "enamel_cream", band(0.0, 0.0, 0.704, 0.804, 0.1145, 240))

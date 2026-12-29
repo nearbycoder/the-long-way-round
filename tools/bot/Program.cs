@@ -9,8 +9,8 @@ static class Program {
     ("trumpet", 3.2), ("echo", 4.5), ("lamp", 5.5), ("patience", 5), ("everyone", 4.8), ("oldice", 3.8) };
   static int Main(string[] a) {
     string m = a.Length > 0 ? a[0] : "test"; if (m == "bench") { Tests.Bench(); return 0; } if (m == "test") return Tests.Run() > 0 ? 1 : 0;
-    if (m == "tune") { var p = new Player("careful", 42) { Due = Rhythm.ToList(), PlanScale = a.Length > 1 ? double.Parse(a[1]) : 1 }; p.Play(4 * 3600); Print(p, Console.Out, true); Write(p); return 0; }
-    var seeds = new ulong[] { 1, 2, 3 }; var ps = new List<Player>(); foreach (var k in new[] { "careful", "sloppy", "idle" }) foreach (var sd in seeds) if (a.Length < 2 || a[1] == k) ps.Add(new Player(k, sd)); Parallel.ForEach(ps, p => p.Play(p.Kind == "idle" ? 1e9 : 12 * 3600)); return Report(ps, a.Contains("-v"));
+    if (m == "tune") { int rounds = a.Length > 1 ? int.Parse(a[1]) : 4; Player p = null; for (int i = 0; i < rounds; i++) { var b = Catalog.Parts.ToDictionary(q => q.id, q => q.cost); if (p != null) foreach (var c in p.Costs) b[c.Key] = Math.Sqrt(c.Value * b[c.Key]); p = new Player("careful", (ulong)(40 + i)) { Due = Rhythm.ToList(), Belief = b }; p.Play(5 * 3600); Console.WriteLine($"round {i + 1}: {(p.Done ? "ending" : p.Fail)} at {Player.Clock(p.T)}"); if (p.Done) Write(p); else return 1; } Print(p, Console.Out, true); return 0; }
+    var seeds = a.Length > 2 && ulong.TryParse(a[2], out var one) ? new[] { one } : new ulong[] { 1, 2, 3 }; var ps = new List<Player>(); foreach (var k in new[] { "careful", "sloppy", "idle" }) foreach (var sd in seeds) if (a.Length < 2 || a[1] == k) ps.Add(new Player(k, sd)); Parallel.ForEach(ps, p => p.Play(p.Kind == "idle" ? 1e9 : 7 * 3600)); return Report(ps, a.Contains("-v"));
   }
   static void Print(Player p, TextWriter o, bool all) { double last = 0; foreach (var (t, w) in p.Log) { if (w == "") continue; o.WriteLine($"  {Player.Clock(t),9}  +{(t - last) / 60:0.0} min  {w}"); last = t; } }
   static void Write(Player p) {

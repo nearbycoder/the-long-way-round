@@ -62,16 +62,17 @@ public sealed class Fx : MonoBehaviour {
       case EvKind.Found: Bloom(Of(e.world), w, col); break;
       case EvKind.Everyone: All(e); break;
       case EvKind.KeyReady: Ring(Home, 8, 1.4f, Bits.Gold.A(.8f), .02f); Glints(Home, 10, 3, Bits.Gold, .4f, 1.2f); break;
+      case EvKind.Act: for (int i = 0; i < 5; i++) Ring(Vector2.zero, (12 + i * 12), 2.2f + i * .5f, Color.Lerp(Bits.Gold, Bits.Ice, i / 5f).A(.8f - i * .12f), .012f, .12f, i * .2f); Shake(.3f); break;
       case EvKind.LastReady: for (int i = 0; i < 4; i++) Ring(Home, 5 + i * 5, 2 + i * .4f, Bits.Ice.A(.7f), .02f, .2f, i * .25f); Glints(Home, 24, 4, Bits.Ice, .5f, 2); break;
       case EvKind.LastThrow: LastGo(); break;
     }
   }
 
   // Someone comes home. One: the porch light and a quiet ring. Three on one tick: a chord. Eight: the table answers.
-  int chordTick; float chordAt = -9;
+  int chordTick; float chordAt = -9, clock;
   void Homecoming(Ev e, float few) {
     rate += .5f; Vector2 at = e.pos.Len2 > 1e-4 && (F(e.pos) - Home).magnitude > 3 ? F(e.pos) : Home; bool tune = e.m == 1; int c = Mathf.Max(1, e.n); Color col = tune ? Color.Lerp(Bits.Gold, Bits.Of(Wd(e.world)), e.world >= 0 ? .35f : 0) : Bits.Warm; float big = Mathf.Min(3, 1 + Mathf.Log(c, 2) * .45f);
-    bool lead = Time.time - chordAt > .06f || c > chordTick; if (lead) { chordAt = Time.time; chordTick = c; }                                  // a chord is one event for the eye: the first of it draws the rings
+    bool lead = clock - chordAt > .06f || c > chordTick; if (lead) { chordAt = clock; chordTick = c; }                                  // a chord is one event for the eye: the first of it draws the rings
     pops.Add(at == Home ? 1 : 2, at + new Vector2(0, 1.7f * Z), e.amount, tune ? Bits.Gold : new Color(1, .9f, .7f), (.85f + .12f * Mathf.Min(6, c - 1)) * (tune ? 1.12f : 1));
     if (!lead) { Glints(at, 1, 1.2f * big, col, .28f); return; }
     Glow(at, 1.7f * big * Mathf.Sqrt(Z), .42f, new Color(1, .74f, .4f, (.5f + .25f * big) * Mathf.Lerp(.45f, 1, few))); Pool(at, 3 * big * Mathf.Sqrt(Z), .55f, new Color(1, .7f, .34f, .32f * Mathf.Lerp(.4f, 1, few)));
@@ -105,10 +106,10 @@ public sealed class Fx : MonoBehaviour {
 
   bool guestOn; string guestId; float guestAge, trailAdd; float gemT;
   void LateUpdate() {
-    if (Game.I == null || Game.I.Sim == null) return; float dt = Mathf.Min(Time.deltaTime, .1f); Draw(dt);
+    if (Game.I == null || Game.I.Sim == null) return; float dt = Mathf.Min(Game.Dt, .1f); Draw(dt);
   }
   public void Draw(float dt) {
-    rate = Mathf.Max(0, rate - dt * (.6f + rate)); if (shudder > 0) { shudder -= dt; Shake(dt * 1.5f); }
+    clock += dt; rate = Mathf.Max(0, rate - dt * (.6f + rate)); if (shudder > 0) { shudder -= dt; Shake(dt * 1.5f); }
     quads.Begin(); for (int i = 0; i < n; i++) {
       ref var q = ref ps[i]; if (q.wait > 0) { q.wait -= dt; continue; } q.age += dt; float u = q.age / q.life; if (u >= 1) { ps[i] = ps[--n]; i--; continue; }
       if (q.drag > 0) q.v *= Mathf.Exp(-q.drag * dt); if (q.pull > 0) q.v.z += q.pull * dt; q.p += q.v * dt; if (q.p.z > 1.55f) { q.p.z = 1.55f; q.v.z *= -.45f; q.v.x *= .7f; q.v.y *= .7f; } q.rot += q.spin * dt;

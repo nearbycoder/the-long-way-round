@@ -61,7 +61,7 @@ public sealed class CometsView : MonoBehaviour {
   Vector2 At(Ev e) { if (e.pos.Len2 > .0001) return new Vector2((float)e.pos.x, (float)e.pos.y); return Where(e.id, out var p) ? p : new Vector2(0, -10); }
   World World(int i) => i >= 0 && i < Game.I.Sim.Worlds.Count ? Game.I.Sim.Worlds[i] : null;
 
-  void LateUpdate() { if (Game.I == null || Game.I.Sim == null) return; Draw(Game.I.Sim, Game.I.ViewTime, Mathf.Min(Time.deltaTime, .1f)); }
+  void LateUpdate() { if (Game.I == null || Game.I.Sim == null) return; Draw(Game.I.Sim, Game.I.ViewTime, Mathf.Min(Game.Dt, .1f)); }
 
   public void Draw(Sim s, double now, float dt) {
     if (s != sim) { if (sim != null) Clear(); sim = s; foreach (var c in s.S.comets) if (c.state == CometState.Wired) { int k = Take(c); if (k >= 0) { slots[k].draw = 1; slots[k].born = 60; } } }

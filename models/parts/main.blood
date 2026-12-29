@@ -1,0 +1,68 @@
+/// One film: four frames for each part. 0 beauty, 1 matte of everything, 2 matte of what is not glass, 3 the shade it throws on the felt.
+namespace bloodshot.tlwrparts
+
+pub const ALL: [str; 41] = ["sling1", "glass1", "porch1", "polish1", "detent", "pair", "tail", "bell", "tune", "gems", "skip", "glass2", "arm", "guest", "sling2", "felt", "steel", "rings", "trip", "heavy", "train", "porch2", "arm2", "polish2", "long", "short", "eight", "lens", "away", "split", "sling3", "glass3", "polish3", "chorus", "solo", "trumpet", "echo", "lamp", "patience", "everyone", "oldice"]
+
+pub struct Placed { pub ids: Vec<bloodshot.MeshId> = [], pub mats: Vec<u32> = [], pub eye: bloodshot.V3, pub aim: bloodshot.V3, pub right: bloodshot.V3, pub up: bloodshot.V3, pub back: bloodshot.V3, pub size: f32 }
+pub struct Bench { pub things: Vec<Placed> = [], pub card: bloodshot.MeshId, pub ground: bloodshot.MeshId, pub spp: u32 }
+priv const FOV: f32 = 19.0
+
+/// Looks at a thing from its own side and backs off until it fills the frame.
+priv fn place(t: Thing, mut g: bloodshot.Geometry3D) -> Placed {
+    let ya = t.yaw * PI / 180.0; let el = t.elev * PI / 180.0; let back = v(sn(ya) * cs(el), sn(el), cs(ya) * cs(el)); let right = v(cs(ya), 0.0, -sn(ya)); let up = back.cross(right)
+    let c = v(0.0, 0.0, 0.0); let far = 6.0f32; let tn = std.f32.tan(FOV * PI / 360.0)
+    for pass in 0..6 {
+        let x0 = 9.0f32; let x1 = -9.0f32; let y0 = 9.0f32; let y1 = -9.0f32
+        for m in t.meshes { for q in m.positions { let d = q.sub(c); let z = far - d.dot(back); let x = d.dot(right) / z; let y = d.dot(up) / z; x0 = mn(x0, x); x1 = mx(x1, x); y0 = mn(y0, y); y1 = mx(y1, y) } }
+        c = c.add(right.mul((x0 + x1) * 0.5 * far)).add(up.mul((y0 + y1) * 0.5 * far)); far = far * mx(x1 - x0, y1 - y0) / (2.0 * tn * t.fill)
+    }
+    let r = Placed { eye: c.add(back.mul(far)), aim: c, right, up, back, size: far * tn }
+    for i in 0..t.mats.len() { r.mats.push(t.mats[i]); let m = bloodshot.Mesh3D {}; m.push_mesh(t.meshes[i], at(0.0, 0.0, 0.0)); r.ids.push(g.add(move m)) }
+    r
+}
+
+impl bloodshot.Painter for Bench {
+    fn draw(r: Bench, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v2: ui.View<bloodshot.PreviewMsg>) {
+        v2.stack("part", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let f = (sample.t_ns * 60 + 500000000) / 1000000000; let which = mn((f / 4).to_f32(), (r.things.len() - 1).to_f32()).to_u64(); let pass = f % 4; let q = r.things[which]
+            let cam = bloodshot.Camera3D.photograph(q.eye, q.aim, q.eye.sub(q.aim).length(), 0.024, 0.012 / std.f32.tan(FOV * PI / 360.0), 0.0)
+            shoot(r, q, pass, cam, mut stage.scene3d)
+        }
+    }
+}
+priv fn shoot(r: Bench, q: Placed, pass: u64, cam: bloodshot.Camera3D, mut s: bloodshot.Scene3D) {
+    let k = q.size; let o = q.aim
+    if pass == 0 { s.begin(cam, bloodshot.Trace3D { spp: r.spp, bounces: 9u32, sample_key: .Some(77u64), environment: v(0.05, 0.055, 0.07), firefly_limit: 6.0, filter_glossy: 0.6 }) }
+    else if pass == 3 { s.begin(cam, bloodshot.Trace3D { spp: 48u32, bounces: 2u32, sample_key: .Some(78u64), environment: v(1.0, 1.0, 1.0) }) }
+    else { s.begin(cam, bloodshot.Trace3D { spp: 16u32, bounces: 1u32, sample_key: .Some(79u64) }) }
+    for i in 0..q.ids.len() {
+        let m = q.mats[i]; if pass == 2 && see_through(m) { continue }; if pass == 3 && see_through(m) { continue }
+        let mat = if pass == 0 { stuff(m) } else if pass == 3 { bloodshot.Material3D { albedo: v(0.12, 0.11, 0.09), roughness: 1.0, camera_visible: false } } else { bloodshot.Material3D { albedo: v(0.0, 0.0, 0.0), emission: v(1.0, 1.0, 1.0) } }
+        s.instance(q.ids[i], bloodshot.Transform3D {}, mat)
+    }
+    if pass == 1 || pass == 2 { return }
+    if pass == 3 { s.instance(r.ground, stretch(k * 40.0, 1.0, k * 40.0, v(o.x, 0.0, o.z)), bloodshot.Material3D { albedo: v(0.5, 0.5, 0.5), roughness: 1.0, base_ior: 1.0 }); return }
+    s.instance(r.ground, stretch(k * 40.0, 1.0, k * 40.0, v(o.x, -0.002, o.z)), bloodshot.Material3D { albedo: v(0.055, 0.085, 0.06), roughness: 1.0, base_ior: 1.1, camera_visible: false })
+    // the bench lamp: a warm window high on the left, a strip along the top edge, a cool one behind on the right, and a wide dim cloth behind the camera
+    light(mut s, r.card, spot(q, -3.4, 3.4, 2.4), o, 2.6 * k, 2.6 * k, v(9.6, 7.6, 5.2)); s.set_light_ignore(7u8)
+    sheet(mut s, r.card, spot(q, -0.8, 5.0, -0.3), o, 7.5 * k, 5.6 * k, v(5.0, 4.3, 3.4)); s.set_light_ignore(7u8)
+    light(mut s, r.card, spot(q, 4.0, 1.5, -2.6), o, 1.3 * k, 3.6 * k, v(3.6, 5.9, 10.0)); s.set_light_ignore(7u8)
+    sheet(mut s, r.card, spot(q, 0.9, 1.0, 8.0), o, 11.0 * k, 9.0 * k, v(2.3, 2.1, 1.9)); s.set_light_ignore(7u8)
+}
+priv fn spot(q: Placed, x: f32, y: f32, z: f32) -> bloodshot.V3 { q.aim.add(q.right.mul(x * q.size)).add(q.up.mul(y * q.size)).add(q.back.mul(z * q.size)) }
+priv fn sheet(mut s: bloodshot.Scene3D, card: bloodshot.MeshId, p: bloodshot.V3, aim: bloodshot.V3, w: f32, h: f32, rad: bloodshot.V3) { let b = p.sub(aim).unit(); let a = v(0.0, 1.0, 0.0).cross(b).unit(); let c = b.cross(a); s.silk(card, p, a.mul(w), c.mul(h), rad) }
+priv fn light(mut s: bloodshot.Scene3D, card: bloodshot.MeshId, p: bloodshot.V3, aim: bloodshot.V3, w: f32, h: f32, rad: bloodshot.V3) {
+    let b = p.sub(aim).unit(); let a = v(0.0, 1.0, 0.0).cross(b).unit(); let c = b.cross(a); s.studio_light(card, p, a.mul(w), c.mul(h), rad)
+}
+
+priv fn film(spp: u32) -> bloodshot.Scene<Bench> fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}; let card = g.add(bloodshot.Mesh3D.panel()); let ground = g.add(bloodshot.Mesh3D.disc(1.0, 48))
+    let b = Bench { card, ground, spp }; for n in ALL { b.things.push(place(make(n), mut g)) }
+    let seq = bloodshot.Seq.new(); let _ = seq.beat("Drawer"); seq.seek(bloodshot.ms(4000))
+    bloodshot.Scene<Bench> { title: "Parts", duration_ns: bloodshot.ms(4000), rig: move b, geometry: move g, spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: [] }
+}
+priv fn bind(mut q: bloodshot.FilmParams) -> Result<u32, bloodshot.Error> {
+    try { .Ok((q.float(bloodshot.FloatParam { name: "spp", domain: .Look, initial: 32.0, min: 1.0, max: 512.0, help: "Samples for the beauty frames" })?).to_u32()) } catch { e => .Err(e) }
+}
+priv fn build(spp: u32) -> Result<bloodshot.Scene<Bench>, bloodshot.Error> { try { .Ok(film(spp)?) } catch { e => .Err(e) } }
+pub fn main() -> u8 { provide { bloodshot.FilmHost } { bloodshot.run_parametric_cli(std.os.args(), bind, build) } }

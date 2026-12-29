@@ -10,7 +10,7 @@ public sealed class ThrowInput : MonoBehaviour {
   bool Can => Game.I.Phase == Phase.Play || Game.I.Phase == Phase.Title;
   public static float FullPull => Mathf.Min(Screen.width, Screen.height) * .28f;
   void Update() {
-    if (Game.I?.Sim == null) return; if (!Can || Game.I.Paused) { Stop(); return; } float dt = Time.unscaledDeltaTime;
+    if (Game.I?.Sim == null) return; if (!Can || Game.I.Paused) { Stop(); return; } float dt = Game.Dt;
     Zoom(); Pointer(dt); if (by != By.Pointer) { Keys(dt); Pad(dt); }
     var g = Game.I; g.Aiming = by != By.None && Power > .03;
     if (g.Aiming) { double p = g.Sim.Snap(Angle, Power); g.AimNow = g.Sim.Aim(Angle, p); bool click = g.AimNow.teeth != (int)clickAt; clickAt = g.AimNow.teeth; Audio((float)p, click); } else if (was) Audio(0, false); was = g.Aiming;

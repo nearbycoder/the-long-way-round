@@ -7,7 +7,7 @@ public static class Boot {
     foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include)) Object.Destroy(l.gameObject);
     var g = new GameObject("Game"); Object.DontDestroyOnLoad(g); g.AddComponent<Game>(); Web.Watch();
     var cam = new GameObject("Camera") { tag = "MainCamera" }; Object.DontDestroyOnLoad(cam); cam.AddComponent<Camera>(); cam.AddComponent<AudioListener>(); cam.AddComponent<CameraRig>();
-    foreach (var n in new[] { "ThrowInput", "Look", "TableView", "WorldsView", "CometsView", "AimView", "Fx", "Conductor", "Ui", "Tester" }) {
+    foreach (var n in new[] { "ThrowInput", "Look", "TableView", "WorldsView", "CometsView", "AimView", "Fx", "Conductor", "Ui", "Glue", "Tester" }) {
       var t = typeof(Boot).Assembly.GetType("LongWay." + n); if (t == null) { Debug.LogWarning("BOOT no " + n); continue; }
       if (Object.FindAnyObjectByType(t) != null) continue; var o = new GameObject(n); Object.DontDestroyOnLoad(o); try { o.AddComponent(t); } catch (System.Exception e) { Debug.LogException(e); }
     }

@@ -45,6 +45,7 @@ public sealed class Tester : MonoBehaviour {
           case "zoom": CameraRig.I.UserZoom = F(A(1)); break;
           case "cam": { var r = CameraRig.I; if (A(1) == "off") r.Manual = false; else { float x = F(A(1)), y = F(A(2)), h = F(A(3)), le = (w.Length > 4 ? F(A(4)) : r.Lean) * Mathf.Deg2Rad, d = h / Mathf.Tan(14 * Mathf.Deg2Rad); r.Manual = true; r.ManualFov = 28; r.ManualLook = new Vector3(x, y, 0); r.ManualPos = new Vector3(x, y - Mathf.Sin(le) * d, -Mathf.Cos(le) * d); } } break;
           case "phase": g.SetPhase((Phase)Enum.Parse(typeof(Phase), A(1), true)); break;
+          case "film": wait = Film(A(1), F(A(2)), w.Length > 3 ? int.Parse(A(3)) : 30); break;
           case "ui": OnUi?.Invoke(c.Substring(2).Trim()); break;
           case "state": Say("state " + State()); break;
           case "perf": wait = Perf(F(A(1))); break;
@@ -69,6 +70,13 @@ public sealed class Tester : MonoBehaviour {
   IEnumerator Shot(string name) {
     if (Application.platform == RuntimePlatform.WebGLPlayer) { yield return null; Say("shot " + name); yield return Wait(.8f); yield break; }
     yield return new WaitForEndOfFrame(); var t = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); t.Apply(); Directory.CreateDirectory(outDir); File.WriteAllBytes(Path.Combine(outDir, name + ".png"), t.EncodeToPNG()); Destroy(t); Say("shot " + name);
+  }
+  /// Even frames for video however slow the machine is, and a list of every note with its time, so the sound can be mixed afterwards from the same samples.
+  IEnumerator Film(string name, float sec, int fps) {
+    string d = Path.Combine(outDir, name); Directory.CreateDirectory(d); var log = new StringBuilder(); double start = Game.I.Sim.Now; int f = 0; Action<Ev, double> h = (e, t) => log.Append(N((e.t - start) / Game.I.Rate + Game.Lead)).Append(' ').Append(e.kind).Append(' ').Append(e.midi).Append(' ').Append(N(e.vel)).Append(' ').Append(N(e.pos.x)).Append(' ').Append(e.world).Append(' ').Append(e.n).Append('\n');
+    Game.OnScheduled += h; Game.Fixed = 1f / fps; Time.captureFramerate = fps; yield return null; start = Game.I.Sim.Now; var t2 = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+    for (; f < sec * fps; f++) { yield return new WaitForEndOfFrame(); if (t2.width != Screen.width || t2.height != Screen.height) t2 = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); t2.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); File.WriteAllBytes(Path.Combine(d, f.ToString("00000") + ".jpg"), t2.EncodeToJPG(94)); yield return null; }
+    Game.OnScheduled -= h; Game.Fixed = 0; Time.captureFramerate = 0; File.WriteAllText(Path.Combine(d, "notes.txt"), log.ToString()); Say("film " + name + " " + f + " frames");
   }
   IEnumerator Gfx(string prefix) { for (int i = 1; i <= 12; i++) { Tech(i, true); yield return Wait(.35f); yield return Shot(prefix + i.ToString("00") + "_on"); Tech(i, false); yield return Wait(.35f); yield return Shot(prefix + i.ToString("00") + "_off"); Tech(i, true); } }
   static void Tech(int i, bool on) { TechSet?.Invoke(i, on); } public static Action<int, bool> TechSet;

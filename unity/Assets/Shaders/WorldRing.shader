@@ -15,7 +15,7 @@ Shader "LongWay/WorldRing" {
       V2F vert(float4 v:POSITION) { V2F o; o.l = v.xy * 2 * _Rout * 1.02; o.w = TransformObjectToWorld(float3(o.l, 0)); o.c = TransformObjectToWorld(float3(0, 0, 0)); o.n = TransformObjectToWorldDir(float3(0, 0, -1)); o.pos = TransformWorldToHClip(o.w); return o; }
       half4 frag(V2F i) : SV_Target {
         float r = length(i.l), a = atan2(i.l.y, i.l.x), aa = fwidth(r); r += sin(a * 9 + _GameTime * 30) * .012 * _Strum; float x = (r - _Rin) / (_Rout - _Rin); half edge = smoothstep(0, aa * 1.5, r - _Rin) * smoothstep(0, aa * 1.5, _Rout - r); if (edge <= 0) discard;
-        half n = Noise4L(float2(x * .83 + .11, .37), 0).r, m = Noise4L(float2(x * 3.1, .71), 0).g, f = Noise4(float2(x * 6, a * .3)).a;
+        half n = Noise4L(float2(x * .83 + .11, .37), 0).r, m = Noise4L(float2(x * 3.1, .71), 0).g, f = Noise4L(float2(x * 6, a * .3), 0).a;
         half gap = 1 - smoothstep(.05, .02, abs(x - .62)) * .9; half d = saturate(.25 + (n - .35) * 1.6 + (m - .5) * 1.1) * gap; float fine = frac(x * 14), wire = smoothstep(.5 + aa * 9, .5, abs(fine - .5) * 6) ;
         d *= lerp(1, smoothstep(.2, 1.1, _Rad * .01 + x * 20) , .3); half al = saturate(d * .82 + wire * .25) * edge * _Fade;
         half3 V = normalize(_WorldSpaceCameraPos - i.w), L = normalize(_SunPos.xyz - i.w); float3 p = i.w - i.c; float t = dot(-p, L); float h = length(p + L * t); half sh = t > 0 ? 1 - DiscHide(h, _Rad, .10 * _Rad + t * .06) * _T05 : 1; // the giant's shadow

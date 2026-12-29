@@ -13,7 +13,7 @@ pub fn sun(d: bloodshot.V3) -> Tx {
 
 priv fn home_land(p: bloodshot.V3) -> f32 {
     let g = -0.20 + 0.52 * bump(p.sub(dir(3.0, 0.16)).length(), 0.62) + 0.44 * bump(p.sub(dir(3.55, -0.30)).length(), 0.46) + 0.46 * bump(p.sub(dir(0.4, 0.34)).length(), 0.60) + 0.38 * bump(p.sub(dir(-0.35, -0.42)).length(), 0.40) + 0.36 * bump(p.sub(dir(1.65, -0.10)).length(), 0.34) + 0.34 * bump(p.sub(dir(4.85, 0.46)).length(), 0.36) + 0.30 * bump(p.sub(dir(5.1, -0.55)).length(), 0.26)
-    g + 0.34 * fbm(21u32, p, 1.9, 4u32)
+    g + 0.33 * fbm(21u32, p, 1.8, 3u32)
 }
 priv fn road_lat(lon: f32) -> f32 { 0.06 + 0.17 * sn(lon + 0.7) + 0.07 * sn(lon * 3.0 + 1.1) + 0.03 * sn(lon * 5.0) }
 /// Home: a blue sea, cream and green land cut into fields, one road, and small gold windows.
@@ -24,9 +24,9 @@ pub fn home(d: bloodshot.V3) -> Tx {
     if s.f <= 0.0 {
         // the sea: three depths, and short curled waves that thin to nothing
         let deep = ramp(-0.05, -0.34, s.f); let c = if coast > -0.070 { hx(0x4FB9C4) } else if s.f > -0.20 { hx(0x1E77B8) } else { hx(0x123F92) }
-        let a = slope(d, |p| sn(p.y * 17.0 + 3.2 * fbm(25u32, p, 2.1, 2u32) + 1.3 * sn(7.0 * p.x) + 1.1 * sn(6.0 * p.z))); let here = ramp(0.02, 0.22, fbm(26u32, d, 4.2, 2u32)) * ramp(0.10, 0.16, -coast)
-        let ww = w.join(wire(coast + 0.070, 0.010)).join(wire(s.at(-0.20), 0.011)).join(wire(a.at(0.86), 0.010 * here))
-        let t = enamel(d, c.mul(1.0 - 0.25 * deep), ww, Make { cloud: 0.6, ..m }); let crest = ramp(0.62, 0.90, a.f) * here * (1.0 - t.metal); return Tx { c: blend(t.c, hx(0xCFEDEE), 0.55 * crest), ..t }
+        let a = slope(d, |p| sn(p.y * 24.0 + 2.6 * fbm(25u32, p, 1.6, 2u32) + 1.5 * sn(9.0 * p.x) + 1.5 * sn(9.0 * p.z))); let here = ramp(0.00, 0.16, fbm(26u32, d, 2.6, 2u32)) * ramp(0.09, 0.15, -coast)
+        let ww = w.join(wire(coast + 0.070, 0.010)).join(wire(s.at(-0.20), 0.011)).join(wire(a.at(0.80), 0.0085 * here))
+        let t = enamel(d, c.mul(1.0 - 0.25 * deep), ww, Make { cloud: 0.6, ..m }); let crest = ramp(0.80, 0.90, a.f) * here * (1.0 - t.metal); return Tx { c: blend(t.c, hx(0xCFEDEE), 0.55 * crest), ..t }
     }
     let k = pane(27u32, warp(28u32, d, 3.0, 0.07), 4.6); let hill = fbm(29u32, d, 2.4, 3u32)
     let c = if k.id + 0.5 * hill > 0.62 { pick([0xF1E3BC, 0xE6CF90, 0xF6EFD8], k.id2) } else { pick([0x4E8B3A, 0x7FAE4A, 0x2F6B3C, 0x9CBF63], k.id2) }
@@ -60,12 +60,12 @@ pub fn moon(d: bloodshot.V3) -> Tx {
         let a = fbm(37u32, warp(38u32, d, 4.0, 0.12), 3.2, 3u32) * 1.7 + in_a * 3.4 + hash(39u32, best); let lamp = 0.5 + 0.5 * sn(in_a * 95.0 + 9.0 * fbm(40u32, d, 4.0, 2u32))
         let c = v(0.70 + 0.30 * cs(TAU * a), 0.68 + 0.26 * cs(TAU * (a + 0.36)), 0.76 + 0.24 * cs(TAU * (a + 0.70))); let t = enamel(d, blend(c, hx(0xF6F1EC), 0.34).mul(0.80 + 0.12 * lamp), rim, Make { cloud: 0.12, craze: 0.0, bubble: 0.0, pool: 0.45, gloss: 0.09, ..m }); return Tx { h: t.h - 0.006 * (1.0 - t.metal) * ramp(0.0, 0.05, in_a), ..t }
     }
-    let k = pane(41u32, q, 2.7); let t = beaten(d, 0xC3C5CB, 0x565A66, rim.join(wire(k.edge, 0.010)), m); Tx { c: t.c.mul(0.80 + 0.35 * k.id2), rough: t.rough + 0.06, ..t }
+    let k = pane(41u32, q, 2.7); let t = beaten(d, 0xC3C5CB, 0x565A66, rim.join(wire(k.edge, 0.010)), m); Tx { c: t.c.mul(0.92 + 0.30 * k.id2), rough: t.rough + 0.06, ..t }
 }
 
 /// Cinder: black glass split wide open, glowing in the seams.
 pub fn cinder(d: bloodshot.V3) -> Tx {
-    let q = warp(51u32, warp(50u32, d, 1.8, 0.16), 6.0, 0.035); let k = pane(52u32, q, 3.0); let heat = ramp(-0.30, 0.42, fbm(53u32, d, 1.7, 2u32)); let wide = 0.013 + 0.032 * heat; let sm = pane(54u32, warp(55u32, d, 5.0, 0.05), 8.0)
+    let q = warp(51u32, warp(50u32, d, 1.8, 0.16), 6.0, 0.035); let k = pane(52u32, q, 2.35); let heat = ramp(-0.30, 0.42, fbm(53u32, d, 1.7, 2u32)); let wide = 0.009 + 0.036 * heat; let sm = pane(54u32, warp(55u32, d, 5.0, 0.05), 8.0)
     let w = wire(k.edge - wide - 0.016, 0.0125); let seam = 1.0 - ramp(wide * 0.75, wide * 1.15, k.edge); let crack = (1.0 - ramp(0.002, 0.012, sm.edge)) * ramp(0.10, 0.045, k.edge) * ramp(0.25, 0.7, heat)
     let near = fall(k.edge - wide, 0.050) * (0.35 + 0.65 * heat); let c = blend(blend(hx(0x17130F), hx(0x2D211B), k.id), hx(0x8E1F06), near * 0.9)
     let t = enamel(d, c, w, Make { seed: 56u32, cloud: 0.9, craze: 0.0, bubble: 0.9, pool: 0.3, gloss: 0.16, gilt: 0xE39A4A, dirt: 0x4A2210 })
@@ -88,30 +88,30 @@ pub fn verdigris(d: bloodshot.V3) -> Tx {
 }
 
 priv fn swirl(d: bloodshot.V3) -> bloodshot.V3 {
-    let p = d; for i in 0i32..7i32 { let y = 0.66 - 0.22 * i.to_f32(); let a = i.to_f32() * 2.39996 + 0.6; let r = sq(1.0 - y * y); let c = v(r * sn(a), y, r * cs(a)); let s = if i % 2i32 == 0i32 { 1.0f32 } else { -1.0f32 }; p = turn(p, c, s * 3.3 * bump(p.sub(c).length(), 0.40)) }; p
+    let p = d; for i in 0i32..7i32 { let y = 0.66 - 0.22 * i.to_f32(); let a = i.to_f32() * 2.39996 + 0.6; let r = sq(1.0 - y * y); let c = v(r * sn(a), y, r * cs(a)); let s = if i % 2i32 == 0i32 { 1.0f32 } else { -1.0f32 }; p = turn(p, c, s * 2.7 * bump(p.sub(c).length(), 0.42)) }; p
 }
 /// Marl: wet blue whirlpools edged in white foam.
 pub fn marl(d: bloodshot.V3) -> Tx {
-    let s = slope(d, |p| { let q = swirl(p); q.y * 1.25 + 0.55 * fbm(71u32, q, 1.6, 3u32) + 0.18 * sn(q.x * 4.0) }); let f = s.f * 5.2 + 0.5; let g = s.g * 5.2; let n = std.f32.floor(f); let t0 = fr(f); let near = mn(t0, 1.0 - t0) / g; let i = n.to_i32()
-    let thin = fr(n * 0.5) > 0.25; let hw = mn(0.019, 0.42 / g) * (if thin { 0.62 } else { 1.0 }); let c = pick([0x0B2A6E, 0x1450A8, 0x0E8A9E, 0x123A8C, 0x2F86CE, 0x0A1F55], hash(72u32, i))
+    let s = slope(d, |p| { let q = swirl(p); q.y * 1.25 + 0.50 * fbm(71u32, q, 1.4, 2u32) + 0.18 * sn(q.x * 4.0) }); let f = s.f * 4.3 + 0.5; let g = s.g * 4.3; let n = std.f32.floor(f); let t0 = fr(f); let near = mn(t0, 1.0 - t0) / g; let i = n.to_i32()
+    let thin = fr(n * 0.5) > 0.25; let hw = mn(0.019, 0.17 / g) * (if thin { 0.55 * ramp(26.0, 12.0, g) } else { 1.0 }); let c = pick([0x0B2A78, 0x1458B8, 0x0E98A8, 0x123E9A, 0x3A94DC, 0x0A2162], hash(72u32, i))
     // foam gathers on the upper edge of every band, in scallops
-    let up = (1.0 - t0) / g; let sc = pane(73u32, d, 13.0); let foam = 1.0 - ramp(0.020, 0.040, up + 0.030 * (sc.mid * 13.0) - 0.020 - 0.045 * ramp(-0.12, 0.3, fbm(74u32, d, 3.4, 2u32)))
+    let up = (1.0 - t0) / g; let sc = pane(73u32, d, 13.0); let foam = 1.0 - ramp(0.020, 0.040, up + 0.034 * (sc.mid * 13.0) - 0.026 - 0.055 * ramp(-0.12, 0.3, fbm(74u32, d, 3.4, 2u32)))
     let w = wire(near, hw); let t = enamel(d, blend(c, hx(0xF2F8F6), foam), w, Make { seed: 75u32, gloss: 0.05, craze: 0.15, cloud: 0.75, bubble: 0.8 }); Tx { h: t.h + 0.004 * foam * (1.0 - t.metal), rough: t.rough + 0.14 * foam * (1.0 - t.metal), ..t }
 }
 
-priv fn bands(p: bloodshot.V3) -> f32 { let o = spot(p, 3.35, -0.34); let e2 = len2(o.x / 0.52, o.y / 0.30); let b = if o.z > 0.0 { bump(e2, 1.5) } else { 0.0f32 }; let sg = if o.y > 0.0 { 1.0f32 } else { -1.0f32 }; p.y + 0.055 * sn(std.f32.atan2(p.x, p.z) * 5.0 + p.y * 9.0) * (1.0 - p.y * p.y) + 0.10 * fbm(81u32, v(p.x, p.y * 2.6, p.z), 2.4, 4u32) - 0.10 * b * sg * mn(1.0, ab(o.y) * 9.0) }
+priv fn bands(p: bloodshot.V3) -> f32 { let o = spot(p, 3.35, -0.34); let e2 = len2(o.x / 0.62, o.y / 0.37); let b = if o.z > 0.0 { bump(e2, 1.5) } else { 0.0f32 }; let sg = if o.y > 0.0 { 1.0f32 } else { -1.0f32 }; p.y + 0.055 * sn(std.f32.atan2(p.x, p.z) * 5.0 + p.y * 9.0) * (1.0 - p.y * p.y) + 0.10 * fbm(81u32, v(p.x, p.y * 2.6, p.z), 2.4, 4u32) - 0.13 * b * sg * mn(1.0, ab(o.y) * 9.0) }
 /// Old Bellows: cream, amber and ochre, sewn together with twisted wire around one great storm.
 pub fn bellows(d: bloodshot.V3) -> Tx {
-    let r = spot(d, 3.35, -0.34); let e = len2(r.x / 0.52, r.y / 0.30); let front = r.z > 0.0
+    let r = spot(d, 3.35, -0.34); let e = len2(r.x / 0.62, r.y / 0.37); let front = r.z > 0.0
     let s = slope(d, bands); let lev = [-0.86f32, -0.70, -0.56, -0.40, -0.24, -0.12, 0.02, 0.17, 0.27, 0.42, 0.55, 0.70, 0.86]; let cols = [0x8C5A2Eu32, 0xC98B3E, 0xF0DDB0, 0xB5652A, 0xE9B75C, 0xF6E9CB, 0xD48A35, 0xF3D592, 0x9A4B22, 0xEFD9A6, 0xC67A30, 0xF5E6C2, 0xA9713A, 0x7A4A28]
     let band = 0u64; let near = 9.0f32; let li = 0u64; for i in 0..13u64 { if s.f > lev[i] { band = i + 1 }; let x = ab(s.at(lev[i])); if x < near { near = x; li = i } }
     let lon = std.f32.atan2(d.x, d.z); let round = sq(1.0 - d.y * d.y); let bold = li % 3u64 != 1u64; let w = wire(near, if bold { 0.0175 } else { 0.0095 })
     let shear = fbm(82u32, v(d.x * 2.2 + 0.5 * s.f, s.f * 26.0, d.z * 2.2), 1.0, 4u32); let c = hx(cols[band]).mul(1.0 + 0.55 * shear); c = blend(c, hx(cols[(band + 1u64) % 14u64]), 0.5 * ramp(0.1, 0.4, shear)); let m = Make { seed: 83u32, craze: 0.35, bubble: 0.4, cloud: 0.35, flake: 0.6 }
-    let storm = 9.0f32; let ang = std.f32.atan2(r.y / 0.30, r.x / 0.52)
+    let storm = 9.0f32; let ang = std.f32.atan2(r.y / 0.37, r.x / 0.62)
     if front && e < 1.12 {
         // the storm turns inward on one long wire
-        let arm = fr(e * 3.4 - ang / TAU + 0.05 * fbm(84u32, d, 6.0, 2u32)); let wd = mn(arm, 1.0 - arm) / 3.4 * (0.30 + 0.22 * ab(cs(ang))); let turnc = std.f32.floor(e * 3.4 - ang / TAU); storm = (e - 1.0) * (0.30 + 0.22 * ab(cs(ang)))
-        if e < 1.0 { w = wire(wd, 0.011 * ramp(0.10, 0.25, e)).join(wire(storm, 0.022)); c = blend(hx(0xB23A1A), pick([0xE27A3A, 0xC24A20, 0xF2B67A, 0xD9602A], hash(85u32, turnc.to_i32() + 4i32)), ramp(0.12, 0.35, e)).mul(1.0 + 0.4 * shear); if e < 0.13 { c = hx(0xF6E3BC) } } else { w = wire(storm, 0.022).join(w) }
+        let arm = fr(e * 3.4 - ang / TAU + 0.05 * fbm(84u32, d, 6.0, 2u32)); let wd = mn(arm, 1.0 - arm) / 3.4 * (0.37 + 0.25 * ab(cs(ang))); storm = (e - 1.0) * (0.37 + 0.25 * ab(cs(ang)))
+        if e < 1.0 { w = wire(wd, 0.011 * ramp(0.10, 0.25, e)).join(wire(storm, 0.022)); c = blend(hx(0xB23A1A), blend(hx(0xE8874A), hx(0xBE4A20), 0.5 + 0.5 * sn(e * 11.0 - 0.6)), ramp(0.12, 0.35, e)).mul(1.0 + 0.4 * shear); if e < 0.13 { c = hx(0xF6E3BC) } } else { w = wire(storm, 0.022).join(w) }
     }
     let t = enamel(d, c, w, m)
     // twisted wire, and stitches across every third seam
@@ -123,10 +123,10 @@ pub fn bellows(d: bloodshot.V3) -> Tx {
 
 /// Hush: pale ice under silver, with rings of frost you have to look for.
 pub fn hush(d: bloodshot.V3) -> Tx {
-    let ax = v(0.28, 0.93, 0.24).unit(); let q = warp(91u32, d, 2.2, 0.05); let a = std.f32.acos(mx(-1.0, mn(1.0, q.dot(ax)))); let f = a * 6.2; let i = std.f32.floor(f); let t0 = fr(f); let near = mn(t0, 1.0 - t0) / 6.2; let even = fr(i * 0.5) < 0.25
-    let k = pane(92u32, warp(93u32, d, 2.0, 0.12), 2.6); let fern = bloodshot.Noise { seed: 94u32 }.fractal3(d.x * 5.0, d.y * 5.0, d.z * 5.0, bloodshot.NoiseFractal { kind: .Ridged, octaves: 5u32 }).value; let depth = fbm(95u32, d, 1.8, 3u32)
-    let w = wire(near, if even { 0.0135 } else { 0.0070 }).join(wire(k.edge, 0.0055 * ramp(0.0, 0.2, depth + 0.1))); let c = blend(blend(hx(0x8FC2E2), hx(0xDDF1F8), ramp(-0.35, 0.30, depth + 0.2 * hash(96u32, i.to_i32()) - 0.1)), hx(0x5E93C8), 0.55 * ramp(0.10, 0.45, -depth))
-    let frost = ramp(0.42, 0.85, fern) * fall(near - 0.01, 0.055) + 0.35 * ramp(0.55, 0.9, fern); let t = enamel(d, blend(c, hx(0xFBFEFF), cl(frost)), w, Make { seed: 97u32, gilt: 0xF2F5F7, dirt: 0x7E8FA2, pool: 0.45, cloud: 0.25, craze: 0.7, bubble: 0.8, gloss: 0.06, flake: 0.2 })
+    let ax = v(0.28, 0.93, 0.24).unit(); let q = warp(91u32, d, 2.2, 0.05); let a = std.f32.acos(mx(-1.0, mn(1.0, q.dot(ax)))); let f = a * 4.6; let i = std.f32.floor(f); let t0 = fr(f); let near = mn(t0, 1.0 - t0) / 4.6; let even = fr(i * 0.5) < 0.25
+    let k = pane(92u32, warp(93u32, d, 1.6, 0.16), 1.75); let fern = bloodshot.Noise { seed: 94u32 }.fractal3(d.x * 5.0, d.y * 5.0, d.z * 5.0, bloodshot.NoiseFractal { kind: .Ridged, octaves: 5u32 }).value; let depth = fbm(95u32, d, 1.1, 2u32)
+    let w = wire(near, if even { 0.0155 } else { 0.0080 }).join(wire(k.edge, 0.0060)); let c = blend(blend(hx(0x90C8EE), hx(0xE0F4FF), ramp(-0.30, 0.30, depth + 0.50 * (k.id - 0.5))), hx(0x5A9EE0), 0.65 * ramp(0.55, 0.95, k.id2))
+    let frost = 0.9 * ramp(0.40, 0.80, fern) * fall(near - 0.01, 0.040) + 0.16 * ramp(0.55, 0.9, fern); let t = enamel(d, blend(c, hx(0xFBFEFF), cl(frost)), w, Make { seed: 97u32, gilt: 0xFAFBFC, dirt: 0x9AAEC2, pool: 0.28, cloud: 0.25, craze: 0.7, bubble: 0.8, gloss: 0.06, flake: 0.2 })
     Tx { h: t.h + 0.004 * cl(frost) * (1.0 - t.metal), rough: cl(t.rough + 0.34 * cl(frost) * (1.0 - t.metal)), emit: 0.10 * (1.0 - t.metal) * ramp(-0.3, 0.3, depth), ..t }
 }
 
@@ -140,7 +140,7 @@ pub fn child_a(d: bloodshot.V3) -> Tx {
 /// The second: a teal and mustard harlequin.
 pub fn child_b(d: bloodshot.V3) -> Tx {
     let lon = std.f32.atan2(d.x, d.z); let lat = std.f32.asin(mx(-1.0, mn(1.0, d.y))); let r = mx(cs(lat), 0.05); let a = (lon / TAU + 1.0) * 9.0; let b = lat / PI * 7.0 + 10.0; let p = a + b * 0.5; let q = a - b * 0.5 + 20.0; let sx = TAU * r / 9.0; let sy = PI / 7.0 * 2.0; let k = sx * sy / sq(sx * sx + sy * sy)
-    let w = wire(mn(fr(p), 1.0 - fr(p)) * k, 0.019 * ramp(0.04, 0.3, r)).join(wire(mn(fr(q), 1.0 - fr(q)) * k, 0.019 * ramp(0.04, 0.3, r))); let i = std.f32.floor(p) + std.f32.floor(q) * 2.0; let n = std.f32.floor(p).to_i32() % 9i32 + std.f32.floor(q).to_i32() * 3i32; let c = if fr(i / 3.0) < 0.2 { hx(0xE8AE2E) } else if fr(i / 3.0) < 0.5 { hx(0x14767A) } else { hx(0xF3E6CB) }
+    let w = wire(mn(fr(p), 1.0 - fr(p)) * k, 0.019 * ramp(0.04, 0.3, r)).join(wire(mn(fr(q), 1.0 - fr(q)) * k, 0.019 * ramp(0.04, 0.3, r))); let i = std.f32.floor(p) + std.f32.floor(q) * 2.0; let n = (std.f32.floor(p).to_i32() + std.f32.floor(q).to_i32() * 5i32 + 540i32) % 54i32; let c = if fr(i / 3.0) < 0.2 { hx(0xE8AE2E) } else if fr(i / 3.0) < 0.5 { hx(0x14767A) } else { hx(0xF3E6CB) }
     let u = ab(fr(p) - 0.5); let z = ab(fr(q) - 0.5); let inner = (0.30 - mx(u, z)) * k; w = w.join(wire(inner, 0.0085 * ramp(0.2, 0.5, r))); enamel(d, if inner > 0.0 { blend(c, hx(0x0F3A4A), if hash(7u32, n) > 0.55 { 0.85 } else { 0.18 }) } else { c }, w, Make { seed: 104u32, cloud: 0.35 })
 }
 

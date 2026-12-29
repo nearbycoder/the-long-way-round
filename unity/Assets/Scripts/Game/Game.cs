@@ -13,6 +13,7 @@ public sealed class Game : MonoBehaviour {
   public static event Action<Ev> OnEvent; public static event Action<Ev, double> OnScheduled; public static event Action<Phase> OnPhase; public static event Action OnNewSim;
   public Sim Sim; public bool Paused; public float TimeScale = 1; public Phase Phase { get; private set; }
   public bool Aiming; public AimInfo AimNow; public Vector2 Hand; public AwayReport AwayPending; public bool FirstRun; public string Version => Application.version;
+  public static float Fixed; public static float Dt => Fixed > 0 ? Fixed : Mathf.Min(Time.unscaledDeltaTime, .25f);     // real seconds this frame. While filming every frame lasts the same
   public const double Lead = 0.075;                                   // events are seen and heard this long after the rules decide them, so sound can be scheduled exactly
   public double ViewTime => Sim.Now;                                  // draw comets and worlds at this time
   public double Rate = 1;                                             // sim seconds per real second right now
@@ -37,13 +38,13 @@ public sealed class Game : MonoBehaviour {
   public void SwapSim(Sim s) { Sim = s; queue.Clear(); Aiming = false; AwayPending = null; OnNewSim?.Invoke(); }
 
   void Update() {
-    float dt = Mathf.Min(Time.unscaledDeltaTime, 0.25f); if (!Paused && Phase != Phase.Winding) Advance(dt * TimeScale); else SyncClock(0);
-    Dispatch(); if ((saveIn -= Time.unscaledDeltaTime) <= 0) { saveIn = 12; Save(); }
+    float dt = Dt; if (!Paused && Phase != Phase.Winding) Advance(dt * TimeScale); else SyncClock(0);
+    Dispatch(); if ((saveIn -= Dt) <= 0) { saveIn = 12; Save(); }
   }
   double lastNow;
   void Advance(double dt) {
     double a = Sim.Now; int n = Math.Max(1, (int)Math.Ceiling(dt / 0.05)); for (int i = 0; i < n; i++) Sim.Step(dt / n);
-    double real = Math.Max(1e-5, Time.unscaledDeltaTime); Rate = (Sim.Now - a) / Math.Max(1e-6, Math.Min(real, .25)); SyncClock(Sim.Now); Drain();
+    double real = Math.Max(1e-5, Dt); Rate = (Sim.Now - a) / Math.Max(1e-6, Math.Min(real, .25)); SyncClock(Sim.Now); Drain();
   }
   // A smoothed line between the rules' clock and the audio clock: even steps, corrected slowly, jumped only after a real gap.
   void SyncClock(double now) { double want = AudioSettings.dspTime - now / Math.Max(.01, Rate); if (!dspSet || Math.Abs(want - dspBase) > .12) { dspBase = want; dspSet = true; } else dspBase += (want - dspBase) * .04; }

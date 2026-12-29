@@ -3,7 +3,7 @@ python mix.py trailer renders the 45 s trailer cue from the same samples (audio/
 from lib import *
 import sys
 SCALE = {'fair': [0, 2, 4, 7, 9], 'harbour': [0, 2, 3, 5, 7, 9, 10], 'winter': [0, 3, 5, 7, 10], 'lantern': [0, 2, 4, 6, 7, 9, 11], 'road': [0, 2, 3, 7, 8], 'morning': [0, 2, 4, 5, 7, 9, 11]}
-TRIM = {'celesta': .52, 'glass': .36, 'kalimba': .8, 'bell': .64, 'harp': .64, 'bowl': .36, 'choir': .44, 'musicbox': .70}      # the same numbers as in Conductor.cs
+TRIM = {'celesta': .95, 'glass': .66, 'kalimba': 1.0, 'bell': 1.0, 'harp': 1.0, 'bowl': .66, 'choir': .8, 'musicbox': 1.0}      # the same numbers as in Conductor.cs
 _c = {}
 def wav(n):
     if n not in _c: _c[n] = sf.read(f'{WAV}/{n}.wav', always_2d=True)[0].T
@@ -30,7 +30,7 @@ class Mix:
         x = wav(n); y = np.zeros_like(s.y); t = a - 0.0
         while t < b: i = int(t * SR); k = min(x.shape[1], y.shape[1] - i); y[:, i:i + k] += x[:, :k]; t += 32
         tt = np.arange(y.shape[1]) / SR; s.y += y * vol * np.clip((tt - a) / fi, 0, 1) ** 2 * np.clip((b - tt) / fo, 0, 1) ** 2 * .7071       # Unity's pan law puts a centred stereo clip straight through, a mono one at -3 dB
-    def sfx(s, n, at, vol=1, pan=0, pitch=1): s.put(wav('sfx_' + n), at, vol * .8, pan, pitch)
+    def sfx(s, n, at, vol=1, pan=0, pitch=1): s.put(wav('sfx_' + n), at, vol * .95, pan, pitch)
 def degree(d, sc, root=50):
     n = len(sc); m = root + sc[d % n] + 12 * (d // n)
     while m > 96: m -= 12
@@ -71,10 +71,10 @@ def rough(y):      # dissonance: Plomp-Levelt roughness of the strongest partial
 def picture(y, name):
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     f, t, S = signal.spectrogram(y.mean(0), SR, nperseg=4096, noverlap=3072); fig, ax = plt.subplots(2, 1, figsize=(16, 9), height_ratios=[1, 3]); ax[0].plot(np.arange(0, y.shape[1], 50) / SR, y[0, ::50], lw=.4, color='#8a6a2a'); ax[0].set_xlim(0, y.shape[1] / SR); ax[0].set_ylim(-1, 1)
-    ax[1].pcolormesh(t, f, 10 * np.log10(S + 1e-14), vmin=-125, vmax=-45, cmap='magma', shading='auto'); ax[1].set_yscale('log'); ax[1].set_ylim(40, 16000); plt.tight_layout(); plt.savefig(f'{ROOT}/build/audio/{name}.png', dpi=60); plt.close()
+    ax[1].pcolormesh(t, f, 10 * np.log10(S + 1e-14), vmin=-125, vmax=-45, cmap='magma', shading='auto'); ax[1].set_yscale('log'); ax[1].set_ylim(40, 16000); plt.tight_layout(); plt.savefig(f'{WORK}/{name}.png', dpi=60); plt.close()
 ACT = {1: ([8, 12, 14], 0, 0, 'fair'), 2: ([8, 12, 14, 16, 18, 24, 10, 32], 3, 1, 'fair'), 3: ([8, 12, 16, 16, 18, 24, 24, 32, 36, 10, 48, 54, 64, 20, 40], 5, 3, 'harbour'), 4: ([8, 12, 16, 18, 24, 24, 32, 36, 48, 64, 72, 96, 30, 40, 54, 60, 80, 10, 14, 20, 28] * 2, 6, 5, 'lantern'), 5: ([12, 24, 36, 48, 60, 72, 96, 32, 64, 18, 40, 54] * 3, 6, 6, 'road')}
 def act(a):
-    teeth, w, sh, mode = ACT[a]; m = Mix(60, a); r = np.random.default_rng(a); sc = SCALE[mode]; m.bed(f'bed_{a}', 0, 64, .62 * (1 - .25 * min(1, len(teeth) / 20)), .5); piece(m, teeth, sc, 1, 58, w, r, range(0, len(teeth), 3)); shelf(m, sc, 1, 58, sh, r)
+    teeth, w, sh, mode = ACT[a]; m = Mix(60, a); r = np.random.default_rng(a); sc = SCALE[mode]; m.bed(f'bed_{a}', 0, 64, .9 * (1 - .25 * min(1, len(teeth) / 20)), .5); piece(m, teeth, sc, 1, 58, w, r, range(0, len(teeth), 3)); shelf(m, sc, 1, 58, sh, r)
     if a <= 2:
         for i in range(12): m.sfx(f'ratchet_{i % 3 + 1}', 6 + i * .05, .5 + .02 * i, 0, .82 + .05 * i)
         m.sfx('click', 6.7, .8, 0, 1.1); m.sfx('throw', 7, .7); m.sfx('wirebend', 13, .62); m.sfx('lift', 20, .7); m.sfx('screw', 20.62, .85); m.sfx('doorbell', 28, .55); m.sfx('gem_1', 31, .4)
@@ -107,7 +107,7 @@ def trailer():
 if __name__ == '__main__':
     a = sys.argv[1] if len(sys.argv) > 1 else 'all'
     if a == 'trailer':
-        y = trailer(); report(y, 'trailer'); picture(y, 'trailer'); sf.write(ROOT + '/build/audio/trailer.wav', y.T, SR); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', ROOT + '/build/audio/trailer.wav', '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '5', ROOT + '/audio/trailer.ogg'], check=True)
+        y = trailer(); report(y, 'trailer'); picture(y, 'trailer'); sf.write(WORK + '/trailer.wav', y.T, SR); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', WORK + '/trailer.wav', '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '5', WORK + '/trailer.ogg'], check=True)
     else:
         for k in ([1, 2, 3, 4, 5] if a == 'all' else [int(a)]):
-            y = act(k); report(y, f'act {k} ({ACT[k][3]})'); print('   roughness mean %.2f max %.2f' % rough(y)); picture(y, f'mix{k}'); sf.write(f'{ROOT}/build/audio/mix{k if a == "all" else ""}.wav', y.T, SR)
+            y = act(k); report(y, f'act {k} ({ACT[k][3]})'); print('   roughness mean %.2f max %.2f' % rough(y)); picture(y, f'mix{k}'); sf.write(f'{WORK}/mix{k if a == "all" else ""}.wav', y.T, SR)

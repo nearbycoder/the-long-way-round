@@ -7,7 +7,7 @@ public sealed class Conductor : MonoBehaviour {
   // ---- instruments: one sample every four semitones. trim brings each voice to the same loudness
   sealed class Voice { public AudioClip[] clip; public int[] midi; public float trim; public int lo, hi; }
   readonly Dictionary<string, Voice> voices = new Dictionary<string, Voice>(); readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
-  static readonly (string name, float trim)[] Trims = { ("celesta", .52f), ("glass", .36f), ("kalimba", .8f), ("bell", .64f), ("harp", .64f), ("bowl", .36f), ("choir", .44f), ("musicbox", .70f) };
+  static readonly (string name, float trim)[] Trims = { ("celesta", .95f), ("glass", .66f), ("kalimba", 1.0f), ("bell", 1.0f), ("harp", 1.0f), ("bowl", .66f), ("choir", .8f), ("musicbox", 1.0f) };
   const int PoolN = 40, Notes = 0, Hands = 1, Shelf = 2;
   sealed class Slot { public AudioSource s; public double t0, t1; public float vol, prio, pan; public int kind, key; }
   readonly Slot[] pool = new Slot[PoolN]; readonly int[] recentKey = new int[64]; readonly double[] recentAt = new double[64]; readonly Slot[] recentSlot = new Slot[64]; int recentN;
@@ -79,7 +79,7 @@ public sealed class Conductor : MonoBehaviour {
   readonly Dictionary<string, double> lastSfx = new Dictionary<string, double>();
   void Sfx(string n, double at, float vol = 1, float pitch = 1, float pan = 0, float gap = .05f, float prio = .8f) {
     if (!open || !clips.TryGetValue("sfx_" + n, out var c)) return; if (lastSfx.TryGetValue(n, out var t) && Math.Abs(at - t) < gap) return; lastSfx[n] = at;
-    Play(c, at, vol * .8f, pitch * (Tuned.Contains(n) ? RootPitch : Rnd(.96f, 1.04f)), pan, Hands, prio);
+    Play(c, at, vol * .95f, pitch * (Tuned.Contains(n) ? RootPitch : Rnd(.96f, 1.04f)), pan, Hands, prio);
   }
 
   // ---- keys and roots
@@ -181,8 +181,8 @@ public sealed class Conductor : MonoBehaviour {
   void Beds(float dt) {
     var g = Game.I; if (g == null || g.Sim == null) return; int act = Mathf.Clamp(g.Sim.S.act, 1, 5); bool end = Ending(out float et); string want = end ? (et < 62 ? "bed_end" : "bed_1") : "bed_" + act; float dk = Mathf.Clamp01(Shader.GetGlobalFloat("_Dark"));
     if (bed == null || bed.name != want || bed.root != root) { if (bed != null) { bed.want = 0; leaving.Add(bed); } bed = new Deck(this, want); }
-    bool aimDark = act == 5 && Time.unscaledTime - humAt < .3f; bed.want = g.Phase == Phase.Winding ? .62f : g.Paused ? .6f : 1; if (aimDark) bed.want = .5f; dark.want = dk * (end ? 0 : 1);
-    float duck = 1 - .34f * Mathf.Clamp01((busy - 1) / 8) - .4f * Mathf.Clamp01(sting) * (end ? 0 : 1); bedLevel = Mathf.Lerp(bedLevel, .62f * duck * (end ? 1.15f : 1), 1 - Mathf.Exp(-dt * (duck < bedLevel ? 5 : 1.2f)));
+    bool aimDark = act == 5 && g.Aiming && Time.unscaledTime - humAt < .3f; bed.want = g.Phase == Phase.Winding ? .62f : g.Paused ? .6f : 1; if (aimDark) bed.want = .5f; dark.want = dk * (end ? 0 : 1);
+    float duck = 1 - .34f * Mathf.Clamp01((busy - 1) / 8) - .4f * Mathf.Clamp01(sting) * (end ? 0 : 1); bedLevel = Mathf.Lerp(bedLevel, .9f * duck * (end ? 1.1f : 1), 1 - Mathf.Exp(-dt * (duck < bedLevel ? 5 : 1.2f)));
     float sp = end ? .3f : aimDark ? 1.6f : .33f; bed.Tick(dt, bedLevel * music, sp); dark.root = root; dark.Tick(dt, .8f * music, .4f);
     for (int i = leaving.Count - 1; i >= 0; i--) { leaving[i].Tick(dt, bedLevel * music, .28f); if (leaving[i].vol <= 0) { leaving[i].Kill(); leaving.RemoveAt(i); } }
   }
@@ -232,7 +232,7 @@ public sealed class Conductor : MonoBehaviour {
     float real = Time.realtimeSinceStartup, gap = real - lastReal; lastReal = real; now = AudioSettings.dspTime; float dt = Mathf.Min(gap, .1f);
     if (!open) { if (Gesture()) Touch(); if (gestureAt >= 0 && real - gestureAt > .06f && now > lastDsp) { open = true; } }          // the clock must be running, too
     if (gap > 1.5f || Math.Abs(now - lastDsp) > 1.5) Resync(); lastDsp = now;                                                         // the tab slept, or the device changed
-    music = Mathf.Pow(Mathf.Clamp01(Game.Opt.music), 1.5f); sfx = Mathf.Pow(Mathf.Clamp01(Game.Opt.sfx), 1.5f); busy *= Mathf.Exp(-dt * 1.6f); sting = Mathf.Max(0, sting - dt * .45f); if (!open) return;
+    music = 1.4f * Mathf.Pow(Mathf.Clamp01(Game.Opt.music), 1.5f); sfx = 1.17f * Mathf.Pow(Mathf.Clamp01(Game.Opt.sfx), 1.5f); busy *= Mathf.Exp(-dt * 1.6f); sting = Mathf.Max(0, sting - dt * .45f); if (!open) return;
     FindMode(); Beds(dt); Sustained(dt); ShelfTick(); while (queueAt < queue.Count && queue[queueAt].at < now + .25) { var q = queue[queueAt++]; if (q.at > now - .1) Note(q.voice, q.midi, q.at, q.vol, q.pan, Notes, .8f); } if (queueAt > 0 && queueAt >= queue.Count) { queue.Clear(); queueAt = 0; }
   }
   void Resync() { foreach (var p in pool) if (p.t0 > now - .05) { p.s.Stop(); p.t1 = 0; } for (int i = 0; i < 64; i++) recentSlot[i] = null; shelfTo = -99; busy = 0; if (bed != null) bed.Resync(); dark.Resync(); foreach (var d in leaving) d.want = 0; stretchNext = 0; for (int i = 0; i < HumN; i++) humNext[i] = 0; queue.Clear(); queueAt = 0; }

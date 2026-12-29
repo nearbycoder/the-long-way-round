@@ -46,7 +46,7 @@ public sealed class Look : MonoBehaviour {
   void Awake() => Init();
   public void Init() {
     if (ready) return; ready = true; I = this; for (int i = 1; i < 13; i++) iT[i] = S("_T" + i.ToString("00"));
-    noise = MakeNoise(); caus = MakeCaustics(); Shader.SetGlobalTexture("_NoiseTex", noise); Shader.SetGlobalTexture("_CausTex", caus); BuildEnv(cur); Shader.SetGlobalTexture("_ReflTex", Texture2D.blackTexture);
+    noise = MakeNoise(); caus = MakeCaustics(); Shader.SetGlobalTexture("_NoiseTex", noise); Shader.SetGlobalTexture("_CausTex", caus); BuildEnv(cur); Shader.SetGlobalTexture("_ReflTex", Texture2D.blackTexture); var room = Art.Tex("env"); Shader.SetGlobalTexture("_RoomTex", room ? room : Texture2D.blackTexture);
     var g = new GameObject("lens"); g.transform.SetParent(transform, false); vol = g.AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 10; var p = ScriptableObject.CreateInstance<VolumeProfile>(); vol.sharedProfile = p;
     bloom = p.Add<Bloom>(true); bloom.threshold.value = 1.05f; bloom.scatter.value = .68f; bloom.clamp.value = 40; bloom.highQualityFiltering.value = true; tone = p.Add<Tonemapping>(true); tone.mode.value = TonemappingMode.ACES;
     vig = p.Add<Vignette>(true); vig.intensity.value = .27f; vig.smoothness.value = .55f; vig.color.value = new Color(0, .003f, .012f); grain = p.Add<FilmGrain>(true); grain.type.value = FilmGrainLookup.Thin1; grain.intensity.value = .16f; grain.response.value = .75f; ca = p.Add<ChromaticAberration>(true); ca.intensity.value = .05f; adj = p.Add<ColorAdjustments>(true);
@@ -68,7 +68,7 @@ public sealed class Look : MonoBehaviour {
   static void Kill(UnityEngine.Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
   // ---------- every frame
-  void LateUpdate() => Tick(Time.unscaledDeltaTime);
+  void LateUpdate() => Tick(Game.Dt);
   public void Tick(float dt) {
     if (!ready) Init(); var s = Game.I ? Game.I.Sim : null; T += Mathf.Min(dt, .1f); int act = s != null ? Mathf.Clamp(s.S.act, 1, 5) : 1; bool end = Game.I && (Game.I.Phase == Phase.Ending || Game.I.Phase == Phase.Credits), lit = s != null && s.S.finished;
     var want = Acts[lit && act == 5 ? 3 : act]; dawn = Mathf.MoveTowards(dawn, end ? 1 : 0, dt / (end ? 40 : 4)); if (dawn > 0) want = Mix(want, Acts[6], Mathf.SmoothStep(0, 1, dawn) * .8f);

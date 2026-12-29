@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the props film in a Bloodshot checkout and exports the game's art.
 #   BLOODSHOT=<checkout> models/props/build.sh [keys|guests|ui|maps|posters ...]      SPP=96 for final quality
-R="$(cd "$(dirname "$0")/../.." && pwd)"; B="${BLOODSHOT:-$R/build/bloodshot}"; A="$R/unity/Assets/Resources/art"; T="$R/build/props"; H="$R/models/props"; mkdir -p "$A" "$T"
+R="$(cd "$(dirname "$0")/../.." && pwd)"; B="${BLOODSHOT:-$R/build/bloodshot}"; A="${ART:-$R/unity/Assets/Resources/art}"; T="${WORK:-$R/build/props}"; H="$R/models/props"; mkdir -p "$A" "$T"
 D="$B/src/examples/studies/props"; mkdir -p "$D"; rsync -a --delete --include '*.blood' --exclude '*' "$H/" "$D/"; cd "$B" || exit 1
 [ -n "$NOBUILD" ] || ./scripts/bloodshot build props || exit 1
 P="${PROPS:-$B/target/props}"; export BLOODSHOT_SPP="${SPP:-64}"

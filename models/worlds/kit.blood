@@ -92,7 +92,7 @@ pub fn enamel(d: bloodshot.V3, col: bloodshot.V3, w: Wire, m: Make) -> Tx {
     let cloud = fbm(s + 7u32, d, 6.0, 4u32); let fine = noise(s + 9u32, d, 47.0); let pool = fall(ex, 0.017) * m.pool
     let c = col.mul(mx(0.15, 1.0 + cloud * m.cloud * 1.6 + fine * 0.07))
     c = blend(c, tint(c, c).mul(0.55), pool); c = c.mul(1.0 - 0.45 * pool)
-    c = blend(c, blend(c, v(0.80, 0.80, 0.76), 0.35), 0.45 * ramp(0.02, 0.11, ex) * ramp(-0.1, 0.5, cloud))
+    c = blend(c, c.mul(1.45).add(v(0.012, 0.012, 0.014)), 0.55 * ramp(0.015, 0.09, ex) * ramp(-0.2, 0.4, cloud + 0.15))
     let h = m.hh * (0.34 * fall(ex, 0.016) + 0.05 * noise(s + 11u32, d, 15.0) + 0.02 * noise(s + 12u32, d, 60.0)); let rough = m.gloss + 0.16 * cl(grime + 0.1) + 0.10 * pool; let ao = 1.0 - 0.50 * fall(ex, 0.013) * (1.0 - on)
     // bubbles that rose and burst, each a tiny crater with a bright lip
     let b = pane(s + 13u32, d, 21.0); let size = (0.006 + 0.012 * b.id2 * b.id2) * ramp(1.0 - m.bubble * 0.5, 1.0 - m.bubble * 0.5 + 0.05, b.id)

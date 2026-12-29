@@ -6,7 +6,7 @@ from scipy.fft import rfft, irfft, next_fast_len
 import soundfile as sf
 SR = 44100
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WAV = os.path.join(ROOT, 'build/audio/wav'); OUT = os.path.join(ROOT, 'unity/Assets/Resources/audio')
+WORK = os.environ.get('TLWR_WORK', os.path.join(ROOT, 'build/audio')); WAV = os.path.join(WORK, 'wav'); OUT = os.environ.get('TLWR_OUT', os.path.join(ROOT, 'unity/Assets/Resources/audio'))
 os.makedirs(WAV, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 def rng(name): return np.random.default_rng(zlib.crc32(name.encode()))
 def hz(m): return 440.0 * 2 ** ((m - 69) / 12)

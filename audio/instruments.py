@@ -13,10 +13,10 @@ def sympathetic(x, m, sec, r, g=.02):
 def celesta(m):
     """a felt hammer on a steel bar over a tuned wooden box: nearly a pure tone, a short bright bar partial, wood behind it"""
     r = rng(f'celesta{m}'); f = hz(m); d = 3.4 * (261 / f) ** .42; tau = .0021
-    bar = modal([(f, 1, d), (2.0 * f, .055, d * .5), (2.756 * f, .24, d * .16), (4.02 * f, .035, d * .2), (5.404 * f, .12, d * .07), (8.933 * f, .06, d * .035), (13.3 * f, .03, d * .02)], 3.4, r)
+    bar = modal([(f, 1, d), (2.0 * f, .17, d * .55), (3.0 * f, .075, d * .36), (2.756 * f, .22, d * .15), (4.02 * f, .085, d * .24), (5.404 * f, .12, d * .07), (8.933 * f, .06, d * .035), (13.3 * f, .03, d * .02)], 3.4, r)
     y = fft_conv(bar, contact(tau, r, .25, f=f))[:int(3.4 * SR)]
     y = add(y, knock([(142, .5, .07), (236, .8, .06), (418, .6, .05), (690, .4, .035), (1180, .22, .02), (2300, .1, .012)], .3, r, .0016), 0, .10)
-    y = add(y, noise_hit(.06, 900, 5200, .02, r), 0, .035); y += np.pad(sympathetic(y, m, 3.4, r, .014), (0, 0))
+    y = add(y, noise_hit(.06, 900, 6500, .022, r), 0, .05); y += np.pad(sympathetic(y, m, 3.4, r, .014), (0, 0))
     return finish(place(y, 3.4, .13, .07, .10))
 
 def glass(m):
@@ -25,7 +25,7 @@ def glass(m):
     ping = fft_conv(modal([(f, .8, d), (2.32 * f, .11, d * .22), (4.25 * f, .06, d * .11), (6.63 * f, .025, d * .06)], sec, r, .0018), contact(.0032, r, .1, f=f))[:len(t)]
     turn = 4.3 + .5 * r.random(); trem = 1 - (.16 * (.5 - .5 * np.cos(2 * np.pi * turn * t))) * np.clip(t / .5, 0, 1); vib = .0011 * np.sin(2 * np.pi * turn * t + 1)
     ph = 2 * np.pi * f * (t + np.cumsum(vib) / SR); env = (1 - np.exp(-t / .055)) * np.exp(-6.908 * t / (d * .92))
-    rub = sum(a * np.sin(k * ph + r.random() * .4) * env ** p for k, a, p in ((1, 1, 1), (2, .13, 1.2), (3, .07, 1.5), (4, .022, 1.8), (5, .012, 2)))
+    rub = sum(a * np.sin(k * ph + r.random() * .4) * env ** p for k, a, p in ((1, 1, 1), (2, .21, 1.2), (3, .12, 1.5), (4, .05, 1.8), (6, .02, 2)))
     fric = bp(r.standard_normal(len(t)), f * .97, f * 1.04, 1) * .03 + bp(r.standard_normal(len(t)), 2200, 7000) * .006
     y = ping * .62 + rub * trem * .6 + fric * env; y = add(y, noise_hit(.05, 1500, 7000, .02, r), 0, .02)
     return finish(place(y, sec, .10, .15), .45)
@@ -99,4 +99,4 @@ if __name__ == '__main__':
         top = max(np.abs(y).max() * k for (_, y), k in zip(S, g)); k0 = db(-3) / top                                    # ... and the tallest peak at -3 dB
         for (m, y), k in zip(S, g): save(f'ins_{v}_{m}', y * k * k0, 5)
         table[v] = round(20 * np.log10(k0), 2); print(v, len(S), 'notes', 'LUFS(400ms)', table[v])
-    p = ROOT + '/build/audio/voices.json'; old = json.load(open(p)) if os.path.exists(p) else {}; old.update(table); json.dump(old, open(p, 'w'))
+    p = WORK + '/voices.json'; old = json.load(open(p)) if os.path.exists(p) else {}; old.update(table); json.dump(old, open(p, 'w'))

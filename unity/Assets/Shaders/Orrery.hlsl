@@ -20,7 +20,7 @@ half4 _TintKey, _TintFill, _TintRim, _TintFogA, _TintFogB, _TintCloudA, _TintClo
 float4 _FogR;                        // x: radius where the table begins to fade, y: how fast, z: haze amount, w: table radius
 float _T01, _T02, _T03, _T04, _T05, _T06, _T07, _T08, _T09, _T10, _T11, _T12;
 float _Dark, _Aim, _GameTime, _Tier, _EnvGain, _MipBias;
-TEXTURE2D(_NoiseTex); TEXTURE2D(_CausTex); TEXTURE2D(_EnvTex); TEXTURE2D(_ReflTex);
+TEXTURE2D(_NoiseTex); TEXTURE2D(_CausTex); TEXTURE2D(_EnvTex); TEXTURE2D(_ReflTex); TEXTURE2D(_RoomTex);
 SAMPLER(sampler_trilinear_repeat); SAMPLER(sampler_trilinear_clamp); SAMPLER(sampler_linear_clamp);
 
 // ---------- noise (01)
@@ -38,6 +38,9 @@ half3 Env(half3 d, half rough) {
   float2 uv = float2(atan2(d.y, d.x) * 0.15915494 + .5, asin(clamp(-d.z, -.999, .999)) * 0.31830988 + .5);
   return SAMPLE_TEXTURE2D_LOD(_EnvTex, sampler_trilinear_repeat, uv, saturate(rough) * 6.0).rgb * _EnvGain;
 }
+
+// The workshop itself, sharp, for hard clear glaze: two windows and a lamp
+half3 Room(half3 d, half lod) { float2 uv = float2(atan2(d.y, d.x) * 0.15915494 + .5, asin(clamp(-d.z, -.999, .999)) * 0.31830988 + .5); half3 c = SAMPLE_TEXTURE2D_LOD(_RoomTex, sampler_trilinear_repeat, uv, lod).rgb; return c * (c * 1.7 + .08) * _EnvGain; }
 
 // ---------- soft shadows (05): how much of a ball of light is hidden behind balls
 half DiscHide(float h, float r, float w) { float k = saturate((r + w - h) / (2 * min(r, w) + 1e-4)); return k * k * (3 - 2 * k) * min(1, r * r / (w * w + 1e-5)); }
@@ -73,7 +76,7 @@ float3 MachineShade(float3 p) {
 }
 
 // ---------- caustics (08): light gathered by ice, water and the big lens, thrown outward over the glass
-half CausTex(float2 p) { float t = _GameTime * .035; half a = SAMPLE_TEXTURE2D(_CausTex, sampler_trilinear_repeat, p + float2(t, t * .6)).r, b = SAMPLE_TEXTURE2D(_CausTex, sampler_trilinear_repeat, -p * 1.17 + float2(t * .7, -t)).r; return min(a, b); }
+half CausTex(float2 p) { float t = _GameTime * .035; half a = SAMPLE_TEXTURE2D_LOD(_CausTex, sampler_trilinear_repeat, p + float2(t, t * .6), .5).r, b = SAMPLE_TEXTURE2D_LOD(_CausTex, sampler_trilinear_repeat, -p * 1.17 + float2(t * .7, -t), .5).r; return min(a, b); }
 half3 CausOne(float3 p, float3 l, half3 lc) {
   half3 c = 0;
   for (int i = 0; i < GLASS_MAX; i++) {

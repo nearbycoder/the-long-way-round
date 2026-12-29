@@ -4,7 +4,7 @@ namespace bloodshot.tlwr
 /// The outline of a bar that swells into round bosses: half its height at x.
 priv fn swell(x: f32, a: f32, ra: f32, b: f32, rb: f32, ha: f32, hb: f32) -> f32 {
     let t = mx(0.0, mn(1.0, (x - a) / (b - a))); let bar = if x > a && x < b { ha + (hb - ha) * t } else { 0.0 }; let ca = root(ra * ra - (x - a) * (x - a)); let cb = root(rb * rb - (x - b) * (x - b)); let k = 0.022f32
-    let s = |p: f32, q: f32| p; let c = mx(ca, cb); let h = mx(k - std.f32.abs(c - bar), 0.0) / k; if bar <= 0.0 || c <= 0.0 { mx(c, bar) } else { mx(c, bar) + h * h * k * 0.25 }
+    let c = mx(ca, cb); let h = mx(k - std.f32.abs(c - bar), 0.0) / k; if bar <= 0.0 || c <= 0.0 { mx(c, bar) } else { mx(c, bar) + h * h * k * 0.25 }
 }
 priv fn bar_outline(a: f32, ra: f32, b: f32, rb: f32, ha: f32, hb: f32) -> Vec<bloodshot.Point2> {
     let xs: Vec<f32> = []; for i in 0..25 { let t = frac(i, 24) * 1.5707963; xs.push(a - ra * cs(t)) }; for i in 1..60 { xs.push(a + (b - a) * frac(i, 60)) }; for i in 0..25 { let t = frac(i, 24) * 1.5707963; xs.push(b + rb * sn(t)) }
@@ -14,14 +14,14 @@ priv fn bar_outline(a: f32, ra: f32, b: f32, rb: f32, ha: f32, hb: f32) -> Vec<b
 priv fn slot(x0: f32, x1: f32, h0: f32, h1: f32) -> Vec<bloodshot.Point2> { let o: Vec<bloodshot.Point2> = []; for i in 0..13 { let a = 1.5707963 + frac(i, 12) * 3.1415927; o.push(pt(x0 + cs(a) * h0, sn(a) * h0)) }; for i in 0..13 { let a = -1.5707963 + frac(i, 12) * 3.1415927; o.push(pt(x1 + cs(a) * h1, sn(a) * h1)) }; o }
 
 pub fn arm_long() -> Model {
-    let m = model("arm_long", 1024u32); let out = bar_outline(-0.83, 0.120, 0.88, 0.072, 0.062, 0.030); let holes = [slot(-0.60, -0.26, 0.032, 0.0275), slot(-0.13, 0.20, 0.0255, 0.0215), slot(0.33, 0.63, 0.0195, 0.0155), circle(-0.83, 0.0, 0.046, 48), circle(0.88, 0.0, 0.026, 40)]
+    let m = model("arm_long", 1024u32); let out = bar_outline(-0.83, 0.120, 0.88, 0.072, 0.062, 0.030); let holes: Vec<Vec<bloodshot.Point2>> = [slot(-0.60, -0.26, 0.032, 0.0275), slot(-0.13, 0.20, 0.0255, 0.0215), slot(0.33, 0.63, 0.0195, 0.0155), circle(-0.83, 0.0, 0.046, 48), circle(0.88, 0.0, 0.026, 40)]
     m.fine("lin:0", "brass_line", "brass_polish", plate(out.view_of(), holes.view_of(), 0.0, 0.050, 0.0095))
     m.add("flat", "brass_polish", bead(-0.83, 0.0, 0.092, 0.007, 0.050, 96u32)); m.add("", "enamel_blue", band(-0.83, 0.0, 0.058, 0.086, 0.0525, 96)); m.add("flat", "brass_polish", bead(-0.83, 0.0, 0.053, 0.006, 0.050, 96u32)); m.screw(-0.83, 0.0, 0.037, 0.052, 0.6)
     m.add("flat", "gold", bead(0.88, 0.0, 0.050, 0.006, 0.050, 72u32)); m.screw(0.88, 0.0, 0.0215, 0.050, 2.1); m.screw(-0.195, 0.0, 0.0135, 0.050, 0.2); m.screw(0.265, 0.0, 0.0115, 0.050, 1.4)
     let e = blank(); for s in [-1.0f32, 1.0f32] { line(mut e, pt(-0.66, s * 0.0475), pt(0.76, s * 0.0235), 0.0028, 0.0020, 0.051) }; m.add("", "engrave", move e); m
 }
 pub fn arm_short() -> Model {
-    let m = model("arm_short", 512u32); let out = bar_outline(-0.78, 0.165, 0.84, 0.110, 0.088, 0.052); let holes = [slot(-0.44, 0.02, 0.044, 0.037), slot(0.22, 0.55, 0.033, 0.026), circle(-0.78, 0.0, 0.071, 48), circle(0.84, 0.0, 0.046, 40)]
+    let m = model("arm_short", 512u32); let out = bar_outline(-0.78, 0.165, 0.84, 0.110, 0.088, 0.052); let holes: Vec<Vec<bloodshot.Point2>> = [slot(-0.44, 0.02, 0.044, 0.037), slot(0.22, 0.55, 0.033, 0.026), circle(-0.78, 0.0, 0.071, 48), circle(0.84, 0.0, 0.046, 40)]
     m.fine("lin:0", "brass_line", "brass_polish", plate(out.view_of(), holes.view_of(), 0.0, 0.080, 0.016)); m.add("flat", "brass_polish", bead(-0.78, 0.0, 0.125, 0.010, 0.080, 96u32)); m.screw(-0.78, 0.0, 0.057, 0.080, 2.5); m.add("flat", "gold", bead(0.84, 0.0, 0.078, 0.009, 0.080, 72u32)); m.screw(0.84, 0.0, 0.037, 0.080, 0.9); m.screw(0.12, 0.0, 0.022, 0.080, 2.6)
     let e = blank(); for s in [-1.0f32, 1.0f32] { line(mut e, pt(-0.55, s * 0.066), pt(0.68, s * 0.040), 0.0050, 0.0040, 0.081) }; m.add("", "engrave", move e); m
 }
@@ -37,7 +37,7 @@ pub fn bez(a: bloodshot.Point2, b: bloodshot.Point2, c: bloodshot.Point2, d: blo
 pub fn sling_fork() -> Model { // a lyre of brass. It turns on (0, -0.62); the cord runs between the two eyes at (±0.60, 0.74)
     let m = model("sling_fork", 512u32)
     for s in [-1.0f32, 1.0f32] {
-        let c = bez(pt(0.0, -0.40), pt(s * 0.62, -0.36), pt(s * 0.34, 0.30), pt(s * 0.60, 0.74), 36); let r = ribbon(c.view_of(), 0.200, 0.112); m.fine("lin:62", "brass_line", "brass_polish", plate(r.view_of(), [], 0.0, 0.100, 0.024)); let last = m.parts.len() - 2; m.parts[last].how = if s > 0.0 { "lin:66" } else { "lin:114" }
+        let c = bez(pt(0.0, -0.40), pt(s * 0.62, -0.36), pt(s * 0.34, 0.30), pt(s * 0.60, 0.74), 36); let r = ribbon(c.view_of(), 0.235, 0.128); m.fine("lin:62", "brass_line", "brass_polish", plate(r.view_of(), [], 0.0, 0.100, 0.024)); let last = m.parts.len() - 2; m.parts[last].how = if s > 0.0 { "lin:66" } else { "lin:114" }
         let q = bez(pt(s * 0.10, -0.385), pt(s * 0.58, -0.32), pt(s * 0.35, 0.28), pt(s * 0.565, 0.62), 40); let e = blank(); pathline(mut e, q.view_of(), 0.018, 0.010, 0.102); m.add("", "engrave_blue", move e)
         m.fine("circ:${s * 0.60},0.74", "brass", "brass_polish", turned([p(0.118, 0.0), p(0.118, 0.118), p(0.100, 0.136), p(0.080, 0.136), p(0.062, 0.110), p(0.062, 0.02)], 72u32, s * 0.60, 0.74)); m.add("", "ruby", turned([p(0.066, 0.0), p(0.066, 0.115), p(0.050, 0.128), p(0.030, 0.118), p(0.0, 0.100)], 48u32, s * 0.60, 0.74))
     }
@@ -46,7 +46,7 @@ pub fn sling_fork() -> Model { // a lyre of brass. It turns on (0, -0.62); the c
 }
 pub fn sling_cup() -> Model { // the leather cup, with a brass lip and an eye on each side for the cord
     let m = model("sling_cup", 512u32)
-    for s in [-1.0f32, 1.0f32] { m.fine("circ:${s * 0.80},0", "brass", "brass_polish", turned([p(0.155, 0.0), p(0.155, 0.13), p(0.132, 0.155), p(0.098, 0.155), p(0.072, 0.13), p(0.072, 0.0)], 72u32, s * 0.80, 0.0)); m.fine("lin:0", "brass_line", "brass_polish", plate(ribbon([pt(s * 0.45, 0.0), pt(s * 0.56, 0.0), pt(s * 0.68, 0.0)], 0.24, 0.17).view_of(), [], 0.0, 0.11, 0.022)) }
+    for s in [-1.0f32, 1.0f32] { m.fine("circ:${s * 0.80},0", "brass", "brass_polish", turned([p(0.155, 0.0), p(0.155, 0.13), p(0.132, 0.155), p(0.098, 0.155), p(0.072, 0.13), p(0.072, 0.0)], 72u32, s * 0.80, 0.0)); m.fine("lin:0", "brass_line", "brass_polish", plate(ribbon([pt(s * 0.60, 0.0), pt(s * 0.64, 0.0), pt(s * 0.70, 0.0)], 0.10, 0.15).view_of(), [], 0.0, 0.11, 0.022)) }
     m.add("", "leather", turned([p(0.560, 0.16), p(0.545, 0.19), p(0.500, 0.17), p(0.40, 0.04), p(0.24, -0.06), p(0.0, -0.09)], 160u32, 0.0, 0.0)); m.fine("circ:0,0", "brass", "brass_polish", turned([p(0.660, 0.0), p(0.660, 0.17), p(0.638, 0.205), p(0.610, 0.218), p(0.582, 0.214), p(0.556, 0.180)], 180u32, 0.0, 0.0))
     let st = blank(); for i in 0..36 { let a = frac(i, 36) * TAU; line(mut st, pol(a, 0.485), pol(a + 0.055, 0.525), 0.014, 0.014, 0.192) }; m.add("flat", "enamel_cream", move st)
     let e = blank(); for i in 0..5 { let r = 0.30f32; let a = TAU * (frac(i, 5) + 0.25); let b = TAU * (frac(i + 2, 5) + 0.25); line(mut e, pol(a, r), pol(b, r), 0.012, 0.012, 0.02) }; m.add("", "engrave_gold", move e); m

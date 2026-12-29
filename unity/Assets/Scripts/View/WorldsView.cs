@@ -34,7 +34,7 @@ public sealed class WorldsView : MonoBehaviour {
   public float DrawnRadius(int world) => sim != null && world >= 0 && world < sim.Worlds.Count ? VisR(sim.Worlds[world]) : 1;
   public Vector3 CupPos => cupPos;
 
-  void Awake() => Init(); void LateUpdate() => Tick(Time.unscaledDeltaTime);
+  void Awake() => Init(); void LateUpdate() => Tick(Game.Dt);
   void OnEnable() { Game.OnEvent += On; Game.OnNewSim += Clear; } void OnDisable() { Game.OnEvent -= On; Game.OnNewSim -= Clear; } void OnDestroy() { if (I == this) I = null; }
   void Clear() { foreach (var w in ws) Drop(w); ws.Clear(); by.Clear(); first = true; if (lens) Geo.Kill(lens.gameObject); if (away) Geo.Kill(away.gameObject); lens = away = null; }
   static void Drop(W w) { foreach (var o in new Object[] { w.ball ? w.ball.gameObject : null, w.ring ? w.ring.gameObject : null, w.armT ? w.armT.gameObject : null, w.gearT ? w.gearT.gameObject : null, w.layT ? w.layT.gameObject : null }) Geo.Kill(o); }
@@ -48,6 +48,7 @@ public sealed class WorldsView : MonoBehaviour {
     g.Lathe(new[] { P(5.05f, GlassH), P(5.05f, GlassH + .05f), P(4.98f, GlassH + .09f), P(4.72f, GlassH + .09f), P(4.66f, GlassH + .05f), P(4.66f, GlassH) }, 160); for (int k = 0; k < 5; k++) { float a = k * Mathf.PI * 2 / 5 + .3f; var e = new Vector3(Mathf.Cos(a), Mathf.Sin(a)); g.Bar(e * .5f, e * 4.7f, .16f, .10f, GlassH, GlassH + .075f, .02f); }
     g.Post(LayAt, .17f, GlassH, -.58f, 20); g.Lathe(new[] { P(.62f, -.74f), P(.62f, -.66f), P(.5f, -.6f), P(.2f, -.58f) }, 40); Geo.Put("base", hub, g.Make("base"), new Material(mDark));
     g = new Geo(); g.Gear(40, Mod, .17f, Lv(6), Lv(6) + .095f, 5); g.Gear(30, Mod, .17f, Lv(4), Lv(4) + .095f, 0); lay = Geo.Put("lay", hub, g.Make("lay"), new Material(mGold)).transform; lay.localPosition = LayAt; g = new Geo(); g.Gear(30, Mod, .3f, Lv(4), Lv(4) + .095f, 6); driveCo = Geo.Put("drive", hub, g.Make("drive"), new Material(mGold)).transform;
+    var hp = Geo.Piece("hub", hub, 4.72f / .965f, GlassH + .085f, 2985); if (hp) { hp.sharedMaterial.SetVector("_Under", new Vector4(0, 0, 3.0f, .62f)); hp.sharedMaterial.SetVector("_Under2", new Vector4(LayAt.x, LayAt.y, 2.3f, .5f)); }
     // the escapement: a quick little wheel and a balance that swings on every beat
     float ea = 230 * Mathf.Deg2Rad; var E = LayAt + new Vector3(Mathf.Cos(ea), Mathf.Sin(ea)) * (55 * Mod * .5f); g = new Geo(); g.Gear(15, Mod, .1f, Lv(6), Lv(6) + .095f, 4); escape = Geo.Put("escape", hub, g.Make("escape"), new Material(mSteel)).transform; escape.localPosition = E; escE = ea;
     var B = new Vector3(3.55f, -2.25f, 0); g = new Geo(); g.Ring(1.05f, .085f, -1.12f, -.98f, .03f, 96); for (int k = 0; k < 3; k++) { float a = k * Mathf.PI * 2 / 3; var e = new Vector3(Mathf.Cos(a), Mathf.Sin(a)); g.Bar(e * .1f, e * 1.0f, .05f, .035f, -1.10f, -1.02f, .015f); } g.Paint = new Color(1, 0, 0, .3f); for (int k = 0; k < 12; k++) { float a = (k + .5f) * Mathf.PI / 6; g.Ball(new Vector3(Mathf.Cos(a) * 1.16f, Mathf.Sin(a) * 1.16f, -1.05f), .055f, 10); } g.Lathe(new[] { P(.16f, -1.14f), P(.16f, -.96f), P(.1f, -.9f), P(0, -.89f) }, 24); balance = Geo.Put("balance", hub, g.Make("balance"), new Material(mGold)).transform; balance.localPosition = B;
@@ -64,6 +65,7 @@ public sealed class WorldsView : MonoBehaviour {
   void BuildHome() {
     home = new GameObject("home").transform; home.SetParent(transform, false); home.localPosition = new Vector3(0, -10, 0);
     var g = new Geo { Paint = new Color(1, 0, 0, .9f) }; g.Lathe(new[] { P(1.12f, GlassH), P(1.12f, GlassH + .1f), P(1.02f, GlassH + .16f), P(.74f, GlassH + .2f), P(.6f, GlassH + .34f), P(.32f, -.9f), P(.42f, -.72f), P(.56f, -.6f), P(.3f, -.5f) }, 64); for (int k = 0; k < 6; k++) { float a = k * Mathf.PI / 3; g.Screw(new Vector3(Mathf.Cos(a) * .9f, Mathf.Sin(a) * .9f, GlassH + .16f), .07f, .05f); } Geo.Put("stand", home, g.Make("stand"), new Material(mGold));
+    Geo.Piece("home_base", home, 1.62f, GlassH + .02f, 2984);
     // the house, a little too big for its world, with the lamp left on
     g = new Geo { M = Matrix4x4.TRS(new Vector3(-.40f, .60f, .16f), Quaternion.LookRotation(new Vector3(.05f, -.52f, .80f), new Vector3(-.55f, .80f, .42f)), Vector3.one * .92f) };   // local y up the walls, z towards the eye
     Color wall = new Color(1, 0, 1, 0), roof = new Color(1, 0, 0, .6f), lamp = new Color(1, 1, 0, 0); float X = .30f, Zd = .22f, Hh = .34f, Rf = .27f; g.Paint = wall; Vector3 q(float x, float y, float z) => new Vector3(x, y, z);
@@ -85,7 +87,7 @@ public sealed class WorldsView : MonoBehaviour {
   }
   void Paint(Material m, Def d, string art) {
     m.SetFloat("_Kind", d.kind); m.SetColor("_ColA", Look.Hex(d.a)); m.SetColor("_ColB", Look.Hex(d.b)); m.SetColor("_ColC", Look.Hex(d.c)); m.SetColor("_Air", Look.Hex(d.air)); m.SetFloat("_AirK", d.airK); var s = Look.Hex(d.sssCol); s.a = d.sss; m.SetColor("_Sss", s); var gl = Look.Hex(d.glow); gl.a = Mathf.Max(d.glowK, .01f); m.SetColor("_GlowCol", gl); m.SetFloat("_Coat", d.coat); m.SetVector("_Pole", d.pole);
-    var a = Art.Tex(art + "_a"); if (a) { m.SetTexture("_MapA", a); var n = Art.Tex(art + "_n"); var mm = Art.Tex(art + "_m"); if (n && mm) { m.SetTexture("_MapN", n); m.SetTexture("_MapM", mm); m.SetFloat("_HasMaps", 1); } }
+    var a = Art.Tex(art + "_a"); if (a) { a.wrapMode = TextureWrapMode.Repeat; m.SetTexture("_MapA", a); var n = Art.Tex(art + "_n"); var mm = Art.Tex(art + "_m"); if (n && mm) { m.SetTexture("_MapN", n); m.SetTexture("_MapM", mm); m.SetFloat("_HasMaps", 1); } }
   }
   W Add(World w, bool now) {
     int nth = 0; foreach (var q in ws) if (q.kind == w.kind) nth++; if (w.kind == WorldKind.Lost) { int k = 0; foreach (var c in Catalog.Worlds) { if (c.kind != WorldKind.Lost) continue; if (c.id == w.id) nth = k; k++; } }
