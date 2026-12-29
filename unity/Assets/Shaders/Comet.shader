@@ -7,7 +7,7 @@ Shader "LongWay/Comet" {
       #pragma fragment frag
       #pragma target 3.5
       #include "Pieces.hlsl"
-      TEXTURE2D_FLOAT(_Comets); float _Scale, _Lamp, _Crowd;
+      TEXTURE2D_FLOAT(_Comets); float _Scale, _Lamp, _Crowd, _Press;
       struct A { float3 p : POSITION; float2 uv : TEXCOORD0; };
       struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 w : TEXCOORD1; nointerpolation float4 a : TEXCOORD2; nointerpolation float4 tint : TEXCOORD3; nointerpolation float2 dir : TEXCOORD4; float px : TEXCOORD5; };
       #define EXT 5.5
@@ -50,7 +50,7 @@ Shader "LongWay/Comet" {
         half n1 = .75 + .5 * SAMPLE_TEXTURE2D_LOD(_NoiseTex, sampler_trilinear_repeat, q * .07 + float2(seed, -_GameTime * .06), 0).r; half co = (exp(-cr * 1.25) * 1.5 + .2 / (1 + cr * cr * 1.4)) * ed * ed * n1;
         half3 cc = lerp(half3(.14, .46, 1), half3(.6, .86, 1.1), exp(-cr * 1.1)) * (.62 + .8 * min(fall, 2.4) * sh) * max(hue, .2); cc = lerp(cc, cc * .5 + i.tint.rgb * .8, i.tint.a * .7); cc *= 1 + lit * 2.4;
         cc += half3(1, .74, .4) * (_Lamp * .5); half heart = exp(-r * r * 2.4) * (.35 + .65 * saturate(1.4 - i.px * .035)); // far away it is a star, close by it is a stone
-        col.rgb += (cc * co * (1 - col.a * .5) + half3(.62, .86, 1.15) * heart * (.55 + .5 * min(fall, 2.4) * sh) * max(hue, .35)) * i.a.z * (.25 + .75 * _Crowd + lit);
+        col.rgb += (cc * co * (1 - col.a * .5) + half3(.62, .86, 1.15) * heart * (.55 + .5 * min(fall, 2.4) * sh) * max(hue, .35)) * i.a.z * (.25 + .75 * _Crowd + lit) * lerp(.25 + .75 * _Press, 1, smoothstep(9, 23, sd));
         return col;
       }
       ENDHLSL

@@ -39,7 +39,7 @@ public sealed partial class Sim {
   }
   /// Fills buf with a point every 1/30 s. Starts at p,v at sim time t0; pre: points already flown (for a split comet).
   void Fly(V2 p, V2 v, double t0, double tmax, bool wasLeft, int pre) {
-    int n = Worlds.Count; double px = p.x, py = p.y, vx = v.x, vy = v.y, t = 0; bool left = wasLeft, skipped = false; bufN = pre; buf[bufN++] = p; flyWorld = -1; flyFate = "late"; splitT = 0; double nearSun = 1e9; double hd = 1e9;
+    int n = Worlds.Count; double px = p.x, py = p.y, vx = v.x, vy = v.y, t = 0; bool left = wasLeft, gone = false, skipped = false; bufN = pre; buf[bufN++] = p; flyWorld = -1; flyFate = "late"; splitT = 0; double nearSun = 1e9; double hd = 1e9;
     for (int k = 0; k < 7; k++) { humD[k] = 1e9; }
     for (int i = 2; i < n; i++) { var w = Worlds[i]; double a = w.phase + 2 * Math.PI * (t0 / (w.teeth * K.Tooth) % 1); rx[i] = Math.Cos(a) * w.orbit; ry[i] = Math.Sin(a) * w.orbit; w1[i] = w.parent > 1 ? new V2(rx[i] + w1[w.parent].x, ry[i] + w1[w.parent].y) : w.parent == 1 ? new V2(rx[i], ry[i] - K.HomeR) : new V2(rx[i], ry[i]); }
     while (t < tmax && bufN < MaxPts - 2) {
@@ -48,15 +48,15 @@ public sealed partial class Sim {
         w0[i] = w1[i]; double x = rx[i] * cx[i] - ry[i] * sx[i]; ry[i] = rx[i] * sx[i] + ry[i] * cx[i]; rx[i] = x; int pa = Worlds[i].parent; w1[i] = pa > 1 ? new V2(x + w1[pa].x, ry[i] + w1[pa].y) : pa == 1 ? new V2(x, ry[i] - K.HomeR) : new V2(x, ry[i]);
         double dx = w0[i].x - px, dy = w0[i].y - py, d2 = dx * dx + dy * dy; if (sub < 4 && d2 < zone2[i] + 4) sub = 4; int l = lostIx[i]; if (l >= 0 && d2 < humD[l] && left) { humD[l] = d2; humP[l] = w0[i]; }
       }
-      double h = M / sub; Accel(px, py, 0, n, r2, left, out var ax, out var ay);
+      double h = M / sub; Accel(px, py, 0, n, r2, gone, out var ax, out var ay);
       for (int s = 1; s <= sub; s++) {
         double f = (double)s / sub; vx += ax * h * .5; vy += ay * h * .5; px += vx * h; py += vy * h; r2 = px * px + py * py;
         if (r2 < K.SunR * K.SunR * .85) {
           r = Math.Sqrt(r2); if (pSkip && !skipped) { skipped = true; double nx = px / r, ny = py / r, vn = vx * nx + vy * ny; if (vn < 0) { vx -= 2 * vn * nx; vy -= 2 * vn * ny; } px = nx * K.SunR; py = ny * K.SunR; r2 = K.SunR * K.SunR; skipAt = t + h * s; }
           else { flyFate = "sun"; Finish(t + h * s, px, py); return; }
         }
-        Accel(px, py, f, n, r2, left, out ax, out ay); vx += ax * h * .5; vy += ay * h * .5;
-        double hx = px, hy = py + K.HomeR, d2 = hx * hx + hy * hy; if (!left) { double lim = porch * 1.2 + .5; if (d2 > lim * lim) left = true; } else if (d2 < porch * porch) { if (d2 >= hd || d2 < .09) { flyFate = "home"; Finish(t + h * s, px, py); return; } hd = d2; } else hd = 1e9;
+        Accel(px, py, f, n, r2, gone, out ax, out ay); vx += ax * h * .5; vy += ay * h * .5;
+        double hx = px, hy = py + K.HomeR, d2 = hx * hx + hy * hy; if (d2 > 100) gone = true; if (!left) { double lim = porch * 1.2 + .5; if (d2 > lim * lim) left = true; } else if (d2 < porch * porch) { if (d2 >= hd || d2 < .09) { flyFate = "home"; Finish(t + h * s, px, py); return; } hd = d2; } else hd = 1e9;
         if (pSplit && splitT == 0) { if (r2 < 20) { if (r2 > nearSun) { splitT = t + h * s; splitP = new V2(px, py); splitV = new V2(vx, vy); } nearSun = r2; } }
         for (int i = 2; i < n; i++) if (solid[i]) { double dx = w0[i].x + (w1[i].x - w0[i].x) * f - px, dy = w0[i].y + (w1[i].y - w0[i].y) * f - py; if (dx * dx + dy * dy < hitR[i] * hitR[i]) { flyFate = "world"; flyWorld = i; Finish(t + h * s, px, py); return; } }
       }

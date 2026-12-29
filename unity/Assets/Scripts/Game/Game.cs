@@ -3,7 +3,7 @@ namespace LongWay {
 public enum Phase { Title, Play, Winding, Ending, Credits }
 
 [Serializable] public class Options {
-  public float music = .8f, sfx = .9f, shake = 1f, flashes = 1f, textSize = 1f; public int quality = -1; public bool reducedMotion, colourSafe, notation, hideUi;
+  public float music = .8f, sfx = .9f, shake = 1f, flashes = 1f, textSize = 1f; public int quality = -1; public bool reducedMotion, colourSafe, notation; [NonSerialized] public bool hideUi;
 }
 
 /// Owns the rules, steps them, keeps time with the audio clock, saves, and tells everyone what happened exactly when it should be seen and heard.

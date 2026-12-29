@@ -5,7 +5,7 @@ namespace LongWay {
 [DefaultExecutionOrder(-60)]
 public sealed class ThrowInput : MonoBehaviour {
   public static ThrowInput I; public double Angle = Mathf.PI * .5, Power; public bool KeysUsed, PadUsed; public int Throws; public System.Action<int> OnWireTap; public float LastInput;
-  enum By { None, Pointer, Keys, Pad } By by; Vector2 from, last; float still, again, kAng = 90, kPow = .55f, kShow, pinch; bool repeated, two; int finger = -1; double clickAt;
+  enum By { None, Pointer, Keys, Pad } By by; public bool ByPointer => by == By.Pointer; Vector2 from, last; float still, again, kAng = 90, kPow = .55f, kShow, pinch; bool repeated, two; int finger = -1; double clickAt;
   void Awake() { I = this; } void OnEnable() { if (!EnhancedTouchSupport.enabled) EnhancedTouchSupport.Enable(); }
   bool Can => Game.I.Phase == Phase.Play || Game.I.Phase == Phase.Title;
   public static float FullPull => Mathf.Min(Screen.width, Screen.height) * .28f;

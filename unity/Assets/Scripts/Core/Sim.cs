@@ -325,9 +325,9 @@ public sealed partial class Sim {
   public AwayReport Away(double seconds) {
     var r = new AwayReport { choices = new[] { "Everything in the jar", "Half the jar, and ten minutes of double homecomings", "Half the jar, and a visitor who waited" } }; if (double.IsNaN(seconds) || seconds < 0) seconds = 0; if (seconds > 1e9) seconds = 1e9;
     r.seconds = seconds; r.credited = Math.Min(seconds, (HasKey("night") ? 48 : 12) * 3600.0); foreach (var c in S.comets) if (c.state == CometState.Wired) { long n = (long)(r.credited / (c.teeth * K.Tooth)); r.homes += n; }
-    r.glint = Fin(PerSecond * r.credited); r.line = r.homes == 0 ? "Nothing was going round. It was very quiet." : r.homes == 1 ? "One comet came home. It did not mind." : Fmt.Num(r.homes) + " homecomings. Nobody saw them, but they counted."; away = r;
+    r.glint = Fin(PerSecond * r.credited); r.line = r.homes == 0 ? "Nothing was going round. It was very quiet." : r.homes == 1 ? "One comet came home. It did not mind." : Fmt.Num(r.homes) + " homecomings. Nobody saw them, but they counted.";
     if (r.credited > 3600 && S.act >= 5 && foundN < 7) { int k = (int)(r.credited / 7200) + 1; for (int i = 2; i < Worlds.Count && k > 0; i++) if (Sings(i)) { S.pings[Worlds[i].id] = Math.Min(LostNeed(Worlds[i].id) - 1, LostPings(Worlds[i].id) + 2); k--; } }
-    if (seconds < 90) { Pay(r.glint); away = null; } else S.stats["awaydue"] = r.glint; // a glance at another tab: no ceremony. Otherwise it is kept until somebody chooses, even if the window is closed first
+    if (seconds < 90) Pay(r.glint); else { if (away != null) { r.glint += away.glint; r.homes += away.homes; r.seconds += away.seconds; r.credited += away.credited; } away = r; S.stats["awaydue"] = r.glint; } // a glance at another tab: no ceremony. Otherwise it is kept until somebody chooses, even if the window is closed first
     return r;
   }
   public void TakeAwayGift(int choice) { if (away == null) return; double g = away.glint; away = null; S.stats.Remove("awaydue"); if (choice == 1) { g *= .5; blessUntil = S.time + 600; } else if (choice == 2) { g *= .5; if (pGuest) guestNext = S.time + 2; } Pay(g); Stat("away"); }

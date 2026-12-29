@@ -10,12 +10,12 @@ public sealed class CometsView : MonoBehaviour {
   readonly Slot[] slots = new Slot[Cap]; readonly Dictionary<int, int> of = new Dictionary<int, int>(Cap); readonly Stack<int> free = new Stack<int>(Cap); int top;
   readonly Color[] data = new Color[Cap * Rows]; Texture2D table; Material mComet, mTail; Transform root; Mesh wireMesh; MeshRenderer rComet, rTail;
   sealed class Pg { public Texture2D tex; public Color[] px; public Material wire, halo; public MeshRenderer rw, rh; public bool dirty; } readonly List<Pg> pages = new List<Pg>();
-  readonly int[] seenAt = new int[Cap]; int frame; float crowd = 1; Sim sim; int hover = -1; float everyone;
+  readonly int[] seenAt = new int[Cap]; int frame; float crowd = 1, press = 1; Sim sim; int hover = -1; float everyone;
   public RibbonBatch Flown; public Vector2 LastPos, LastVel; public bool LastFlying; float lastT; int lastId = -1; readonly Vector2[] lastTrail = new Vector2[400]; int lastN; float lastAdd;
   Vector2 loadAt; float loadR; const int LoadSlot = Cap - 1;
   /// The ice waiting in the sling's cup: a place and a size (0 for none)
   public void Load(Vector2 at, float size) { loadAt = at; loadR = size; }
-  static readonly int iPage = Shader.PropertyToID("_Page"), iScale = Shader.PropertyToID("_Scale"), iCrowd = Shader.PropertyToID("_Crowd"), iSafe = Shader.PropertyToID("_Safe"), iLamp = Shader.PropertyToID("_Lamp");
+  static readonly int iPage = Shader.PropertyToID("_Page"), iScale = Shader.PropertyToID("_Scale"), iCrowd = Shader.PropertyToID("_Crowd"), iPress = Shader.PropertyToID("_Press"), iSafe = Shader.PropertyToID("_Safe"), iLamp = Shader.PropertyToID("_Lamp");
 
   void Awake() {
     I = this; root = new GameObject("comets").transform; root.SetParent(transform, false); for (int i = Cap - 1; i >= 0; i--) { slots[i] = new Slot(); if (i != LoadSlot) free.Push(i); }
@@ -65,7 +65,7 @@ public sealed class CometsView : MonoBehaviour {
 
   public void Draw(Sim s, double now, float dt) {
     if (s != sim) { if (sim != null) Clear(); sim = s; foreach (var c in s.S.comets) if (c.state == CometState.Wired) { int k = Take(c); if (k >= 0) { slots[k].draw = 1; slots[k].born = 60; } } }
-    frame++; float zoom = Bits.Zoom, half = Bits.Half; bool calm = Game.Opt.reducedMotion; everyone = Mathf.Max(0, everyone - dt * .8f); bool tails = s.Has("tail"); int wires = 0; float rt = Time.time;
+    frame++; float zoom = Bits.Zoom, half = Bits.Half; bool calm = Game.Opt.reducedMotion; everyone = Mathf.Max(0, everyone - dt * .8f); bool tails = s.Has("tail"); int wires = 0; float near = 0; float rt = Time.time;
     Flown.Begin(); var list = s.S.comets;
     for (int n = 0; n < list.Count; n++) {
       var c = list[n]; if (c.state == CometState.Gone) continue; int i; if (!of.TryGetValue(c.id, out i)) { i = Take(c); if (i < 0) continue; } var q = slots[i]; seenAt[i] = frame; if (q.dying) { q.dying = false; }
@@ -73,7 +73,7 @@ public sealed class CometsView : MonoBehaviour {
       if (q.wired && c.state != CometState.Wired && !q.dying) { q.wired = c.path != null; }
       // hit-stop: the comet hangs for a moment, then runs to where it should be
       if (q.hold > 0) { q.hold -= dt; q.off = Math.Min(q.off + dt, .09); } else if (q.off > 0) q.off = Math.Max(0, q.off - dt * 1.4);
-      double t = now - q.off; V2 p = s.CometPos(c, t), ve = s.CometVel(c, t); q.pos = new Vector2((float)p.x, (float)p.y); q.vel = new Vector2((float)ve.x, (float)ve.y);
+      double t = now - q.off; V2 p = s.CometPos(c, t), ve = s.CometVel(c, t); q.pos = new Vector2((float)p.x, (float)p.y); q.vel = new Vector2((float)ve.x, (float)ve.y); near += 1 - Mathf.SmoothStep(0, 1, (q.pos.magnitude - 9) / 14);
       q.born += dt; if (q.wired) { wires++; if (q.draw < 1) { float a = q.draw; q.draw = Mathf.Min(1, q.draw + dt / .8f); BendSparks(q, a, dt); if (q.draw >= 1) q.lit = Mathf.Max(q.lit, .8f); } else q.spring = Mathf.Max(0, q.spring - dt * 1.7f); }
       q.lit = Mathf.Max(0, q.lit - dt * (1.1f + q.lit)); q.hum = Mathf.Max(0, q.hum - dt * .75f); q.pluck = Mathf.Max(0, q.pluck - dt * 1.15f); q.gift = Mathf.Max(0, q.gift - dt * .02f);
       double per = Math.Max(1, c.teeth) * K.Tooth; float ph = q.wired && c.state == CometState.Wired ? Bits.Frac(s.Phase(c, t)) : 0; bool tune = c.tuneWorld >= 0; var tw = tune ? World(c.tuneWorld) : null; Color tint = tw != null && q.gift < .02f ? Bits.Of(tw) : q.tint; float ta = tw != null ? Mathf.Max(.35f, q.gift) : q.gift;
@@ -90,6 +90,7 @@ public sealed class CometsView : MonoBehaviour {
     if (LastFlying) Last(dt, zoom);
     Flown.End(); table.SetPixelData(Raw(), 0); table.Apply(false);
     crowd = Mathf.Lerp(crowd, wires < 12 ? 1 : Mathf.Lerp(1, .4f, Mathf.InverseLerp(12, 170, wires)), .05f); float lamp = s.Has("lamp") ? 1 : 0;
+    press = Mathf.Lerp(press, 1 / (1 + .24f * Mathf.Max(0, near - 2.5f)), 1 - Mathf.Exp(-dt * 3)); mComet.SetFloat(iPress, press); mTail.SetFloat(iPress, press);      // many comets close to the sun share its light, or they melt into one white patch
     mComet.SetFloat(iScale, zoom); mTail.SetFloat(iScale, zoom); mComet.SetFloat(iLamp, lamp); mComet.SetFloat(iCrowd, crowd); mTail.SetFloat(iCrowd, crowd); rComet.enabled = rTail.enabled = of.Count > 0 || loadR > 0;
     for (int k = 0; k < pages.Count; k++) { var pg = pages[k]; if (pg.dirty) { pg.tex.SetPixels(pg.px); pg.tex.Apply(false); pg.dirty = false; } bool on = k * Page < top; pg.rw.enabled = on; pg.rh.enabled = on && tails; pg.wire.SetFloat(iScale, zoom); pg.halo.SetFloat(iScale, zoom); pg.wire.SetFloat(iCrowd, crowd); pg.halo.SetFloat(iCrowd, crowd); pg.wire.SetFloat(iSafe, Game.Opt.colourSafe ? 1 : 0); }
   }

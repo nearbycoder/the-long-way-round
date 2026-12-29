@@ -165,7 +165,8 @@ public sealed class Popups {
   public void Free() => q.Free(); public void Clear() { for (int i = 0; i < Max; i++) p[i].on = false; }
   int Slot() { int b = 0; float o = -1; for (int i = 0; i < Max; i++) { if (!p[i].on) return i; if (p[i].age > o) { o = p[i].age; b = i; } } return b; }
   public void Add(int place, Vector2 at, double amount, Color c, float size) {
-    if (!(amount > 0)) return; for (int i = 0; i < Max; i++) if (p[i].on && p[i].place == place && p[i].since < .35f && p[i].full < .9f) { ref var o = ref p[i]; o.sum += amount; o.since = 0; o.age = Mathf.Min(o.age, .12f); o.kick = 1; o.size = Mathf.Max(o.size, size); o.c = Color.Lerp(o.c, c, .5f); return; }
+    if (!(amount > 0)) return; for (int i = 0; i < Max; i++) if (p[i].on && p[i].place == place && p[i].since < .5f && p[i].full < 1.4f) { ref var o = ref p[i]; o.sum += amount; o.since = 0; o.age = Mathf.Min(o.age, .12f); o.kick = 1; o.size = Mathf.Max(o.size, size); o.c = Color.Lerp(o.c, c, .5f); return; }
+    int live = 0; double top = 0; for (int i = 0; i < Max; i++) if (p[i].on && p[i].place >= 0) { live++; top = Math.Max(top, p[i].sum); } if (live >= 5 && amount < top * (live >= 8 ? 1 : .25)) return;      // never a heap of numbers: the big ones speak
     int k = Slot(); ref var n = ref p[k]; n.on = true; n.place = place; n.at = at; n.sum = amount; n.show = 0; n.age = n.since = n.full = 0; n.size = size; n.kick = 1; n.c = c; n.icon = 1; n.life = 1.15f; n.len = 0;
     for (int i = 0; i < Max; i++) if (i != k && p[i].on && p[i].place == place) p[i].at += Vector2.up * 1.1f * Bits.Zoom * size;                // the older one makes room
   }

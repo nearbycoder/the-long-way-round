@@ -1,1 +1,1 @@
-{"gfx":[],"acts":[],"parts":["arm","bell","detent","felt","gems","porch2","rings","sling1","steel","tail","trumpet"],"ins":{"celesta":[50,54,58,62,66,70,74,78,82,86,90,94],"musicbox":[54,58,62,66,70,74,78,82,86,90,94]}}
+{"hero":"media/hero.mp4","heroPoster":"img/hero.webp","gfx":[1,2,3,4,5,6,7,8,9,10,11,12],"acts":[1,2,3,4,5],"parts":["arm","bell","detent","felt","gems","lens","moon","porch2","rings","sling1","steel","tail","trumpet"],"ins":{"celesta":[50,54,58,62,66,70,74,78,82,86,90,94],"musicbox":[54,58,62,66,70,74,78,82,86,90,94]}}

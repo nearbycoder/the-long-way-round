@@ -7,7 +7,7 @@ Shader "LongWay/CometTail" {
       #pragma fragment frag
       #pragma target 3.5
       #include "Pieces.hlsl"
-      TEXTURE2D_FLOAT(_Comets); float _Scale, _Crowd;
+      TEXTURE2D_FLOAT(_Comets); float _Scale, _Crowd, _Press;
       struct A { float3 p : POSITION; float3 uv : TEXCOORD0; };   // p.x slot; uv: side, along, which tail
       struct V { float4 pos : SV_POSITION; float4 uv : TEXCOORD0; half4 c : TEXCOORD1; float3 w : TEXCOORD2; float k : TEXCOORD3; };
       float3 At(float4 r0, float R, float u, float which) {
@@ -20,8 +20,8 @@ Shader "LongWay/CometTail" {
         V o = (V)0; int s = (int)i.p.x; float4 r0 = LOAD_TEXTURE2D_LOD(_Comets, int2(s, 0), 0), r1 = LOAD_TEXTURE2D_LOD(_Comets, int2(s, 1), 0); if (r1.x <= 0) { o.pos = float4(0, 0, -2, 1); return o; }
         float R = max(r1.x * _Scale, UnitsPerPx(TransformWorldToHClip(float3(r0.xy, 0)).w) * 2.6); float u = i.uv.y; float3 p = At(r0, R, u, i.uv.z), q = At(r0, R, u + .04, i.uv.z); float3 t = normalize(q - p + 1e-5), e = normalize(_WorldSpaceCameraPos - p), sd = normalize(cross(t, e));
         float w = R * (i.uv.z < .5 ? .55 + u * 1.5 : .85 + u * 3.4); p += sd * i.uv.x * w; o.pos = TransformWorldToHClip(p); o.w = p; o.uv = float4(i.uv, r1.y);
-        float nr = saturate(1.35 - length(r0.xy - _SunPos.xy) / 26); half4 tint = LOAD_TEXTURE2D_LOD(_Comets, int2(s, 4), 0); half3 c = i.uv.z < .5 ? half3(.1, .4, 1.25) : half3(.8, .66, .5) * .62; c = lerp(c, tint.rgb, tint.a * (i.uv.z < .5 ? .35 : .6));
-        o.c = half4(c * (.12 + nr * nr * 1.15) * (i.uv.z < .5 ? max(SunPale(), .12) : max(SunHue() * .5 + SunPale() * .5, .08)) * _Crowd * (.35 + .65 * _Crowd) * (1 + r1.w * 1.6) * r1.z, 1); o.k = length(r0.zw); return o;
+        float ds = length(r0.xy - _SunPos.xy), nr = saturate(1.35 - ds / 26), press = lerp(_Press, 1, smoothstep(9, 23, ds)); half4 tint = LOAD_TEXTURE2D_LOD(_Comets, int2(s, 4), 0); half3 c = i.uv.z < .5 ? half3(.1, .4, 1.25) : half3(.8, .66, .5) * .62; c = lerp(c, tint.rgb, tint.a * (i.uv.z < .5 ? .35 : .6));
+        o.c = half4(c * (.12 + nr * nr * 1.15) * press * (i.uv.z < .5 ? max(SunPale(), .12) : max(SunHue() * .5 + SunPale() * .5, .08)) * _Crowd * (.35 + .65 * _Crowd) * (1 + r1.w * 1.6) * r1.z, 1); o.k = length(r0.zw); return o;
       }
       half4 frag(V i) : SV_Target {
         float x = i.uv.x, u = i.uv.y, sh = saturate(1 - x * x); half a = sh * sh * (1 - u) * (1 - u) * saturate(u * 14 + .25);
