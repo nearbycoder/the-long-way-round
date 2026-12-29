@@ -2,17 +2,18 @@
 import { TOOTH, midi, at } from './orbit.js';
 import * as snd from './sound.js';
 const TAU = Math.PI * 2, LOOP = 64, ROWS = 15;
+const HERS = [1, 1, 4, 4, 2, 2, 3, 0].flatMap((r, b) => [[0, 0], [2, 2], [4, 4], [6, 2], ...(b % 2 ? [[7, 3]] : [])].map(([t, d]) => ({ t: b * 8 + t, r: r + d, v: t ? .26 : .4 })));      // Winifred's left hand, already on the brass
 export class Cylinder {
   constructor(c) { this.c = c; this.g = c.getContext('2d'); this.mode = 'fair'; this.pins = []; this.rot = 0; this.on = false; this.tines = new Float32Array(ROWS + 1);
     new ResizeObserver(() => this.size()).observe(c); this.size(); new IntersectionObserver(e => { this.seen = e[0].isIntersecting; if (this.seen) { this.draw(); this.run(); } }).observe(c); }
-  size() { const b = this.c.getBoundingClientRect(); if (!b.width) return; const d = Math.min(2, devicePixelRatio || 1); this.d = d; this.W = b.width; this.H = b.height; this.c.width = b.width * d; this.c.height = b.height * d; this.tex = null; this.draw(); }
+  size() { const b = this.c.getBoundingClientRect(); if (b.width < 80 || b.height < 60) return; const d = Math.min(2, devicePixelRatio || 1); this.d = d; this.W = b.width; this.H = b.height; this.c.width = b.width * d; this.c.height = b.height * d; this.tex = null; this.draw(); }
   /** The last sixty-four teeth of whatever is going round at the top of the page. */
   record(o) {
     const own = this.pins.filter(p => p.own), out = []; const end = o.t / TOOTH, from = end - LOOP;
     for (const w of o.wires) for (let k = Math.ceil((from - w.t0 / TOOTH) / w.o.teeth); ; k++) { const t = w.t0 / TOOTH + k * w.o.teeth; if (t >= end) break; out.push({ t: (Math.round((((t % LOOP) + LOOP) % LOOP) * 4) / 4) % LOOP, r: Math.max(0, Math.min(ROWS, w.deg + 1)), v: .55 }); }
     // and every world a comet brushed past on the way
     const p = {}; for (const w of o.wires) o.worlds.forEach((q, i) => { let a = 9, b = 9; const r = 10 * (q.teeth / 12) ** (2 / 3); for (let t = 0; t <= LOOP; t += .125) { const s = (from + t) * TOOTH; at(w.o, s - w.t0, p); const u = q.ph + TAU * s / (q.teeth * TOOTH), d = Math.hypot(p.x - Math.cos(u) * r, p.y - Math.sin(u) * r); if (a < 1.6 && b > a && d > a) out.push({ t: Math.round((((from + t) % LOOP) + LOOP) % LOOP * 4) / 4 % LOOP, r: q.deg + 3 + i, v: .3 }); b = a; a = d; } });
-    this.pins = out.concat(own); this.draw();
+    this.pins = out.concat(HERS, own); this.draw();
   }
   toggle(t, r, only) { t = Math.round(((t % LOOP) + LOOP) % LOOP * 2) / 2 % LOOP; const i = this.pins.findIndex(p => p.r === r && Math.abs(p.t - t) < 1); if (i >= 0 && !only) this.pins.splice(i, 1); else if (i < 0) { this.pins.push({ t, r, v: .6, own: true }); snd.note(midi(this.mode, r - 1), 0, .5, 'musicbox', this.pan(r)); this.tines[r] = 1; } this.draw(); this.run(); }
   pan(r) { return (r / ROWS - .5) * 1.1; }

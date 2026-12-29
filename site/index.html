@@ -36,7 +36,7 @@
 <header class="hero" id="top">
   <div class="hero-pic" id="heroPic" aria-hidden="true"><canvas id="heroToy"></canvas></div>
   <nav aria-label="Page">
-    <a href="#music">Music</a><a href="#drawer">The drawer</a><a href="#acts">Five acts</a><a href="#download">Download</a><a href="https://github.com/nearbycoder/the-long-way-round">Source</a>
+    <a href="#music">Music</a><a href="#drawer">The drawer</a><a href="#acts">Five acts</a><a href="#download">Download</a><a class="src" href="https://github.com/nearbycoder/the-long-way-round">Source</a>
   </nav>
   <div class="hero-words">
     <h1>The Long <br>Way Round</h1>
@@ -50,7 +50,7 @@
 <main id="main">
 <section class="toy" id="try" aria-labelledby="tryH">
   <canvas id="toy" tabindex="0" role="application" aria-label="A small orrery. Left and right arrows turn the throw, up and down set how hard, Space lets go."></canvas>
-  <div class="toy-words"><h2 id="tryH">Pull back. Let&nbsp;go.</h2><p>Start at the little house. The gravity is honest: with one sun, every loop comes back to exactly where it was thrown from.</p></div>
+  <div class="toy-words"><h2 id="tryH">Pull back. <br>Let&nbsp;go.</h2><p>Start at the little house. The gravity is honest: with one sun, every loop comes back to exactly where it was thrown from.</p></div>
   <div class="toy-plate">
     <p id="toyLine" aria-live="polite">Three comets going round. Yours next.</p>
     <div><button type="button" id="toyThrow">Throw one for me</button><button type="button" id="toyClear">Let them all go</button><button type="button" id="toyMute" aria-pressed="false">Sound off</button></div>
@@ -75,7 +75,7 @@
   </div>
   <figure class="cyl">
     <canvas id="cylinder" role="img" aria-label="A brass music-box cylinder with pins on it, turning under a steel comb."></canvas>
-    <figcaption id="cylLine">These pins came from the comets at the top of the page. Throw more and it changes. Tap the brass to add a pin.</figcaption>
+    <figcaption id="cylLine">The low pins are Winifred’s. The high ones came from the comets at the top of the page, so throw a few more and it changes. Tap the brass to add your own.</figcaption>
     <div class="cyl-row"><button type="button" class="key" id="cylPlay" aria-pressed="false">Turn the key</button><button type="button" id="cylPin">Add a pin</button><button type="button" id="cylPull">Pull the pins</button></div>
     <fieldset id="modes"><legend>Tuned to</legend></fieldset>
   </figure>
@@ -94,7 +94,7 @@
 <section class="drawer" id="drawer" aria-labelledby="drawerH">
   <div class="drawer-words"><h2 id="drawerH">The upgrades are in the drawer</h2><p>No web of nodes. Five trays lined with green felt, and a label on everything in Winifred’s hand. Buy a part and it flies up to the machine and stays there. Pick something up.</p></div>
   <div class="tray" id="tray"><div class="felt" id="felt"></div>
-    <div class="slip" id="slip" aria-live="polite"><h3 id="slipName">The Doorbell</h3><p id="slipLine">Every eighth homecoming rings it and pays eight times.</p></div>
+    <div class="slip" id="slip" aria-live="polite"><h3 id="slipName">The Doorbell</h3><p id="slipLine">Every eighth homecoming rings it and pays eight times.</p><p class="hand" id="slipNote">Eight times out of eight it is the post.</p></div>
     <div class="front" aria-hidden="true"><i></i><b></b><i></i></div>
   </div>
 </section>

@@ -27,9 +27,9 @@ export function points(o, n = 160) {
 }
 // Modes, as they are in the game: semitones above the root.
 export const MODES = {
-  fair: { name: 'Fair Weather', root: 60, scale: [0, 2, 4, 7, 9] }, harbour: { name: 'Harbour', root: 62, scale: [0, 2, 3, 5, 7, 9, 10] },
-  winter: { name: 'Winter', root: 57, scale: [0, 3, 5, 7, 10] }, lantern: { name: 'Lantern', root: 60, scale: [0, 2, 4, 6, 7, 9, 11] },
-  road: { name: 'Old Road', root: 57, scale: [0, 2, 3, 7, 8] }, morning: { name: 'Clear Morning', root: 58, scale: [0, 2, 4, 5, 7, 9, 11] },
+  fair: { name: 'Fair Weather', root: 62, scale: [0, 2, 4, 7, 9] }, harbour: { name: 'Harbour', root: 62, scale: [0, 2, 3, 5, 7, 9, 10] },
+  winter: { name: 'Winter', root: 62, scale: [0, 3, 5, 7, 10] }, lantern: { name: 'Lantern', root: 62, scale: [0, 2, 4, 6, 7, 9, 11] },
+  road: { name: 'Old Road', root: 62, scale: [0, 2, 3, 7, 8] }, morning: { name: 'Clear Morning', root: 62, scale: [0, 2, 4, 5, 7, 9, 11] },
 };
 export const degree = teeth => Math.round(12 * (1 - Math.log(teeth / MIN) / Math.log(MAX / MIN)));      // farther out, lower note
 export const midi = (mode, deg) => { const m = MODES[mode], n = m.scale.length; return m.root + m.scale[((deg % n) + n) % n] + 12 * Math.floor(deg / n); };
