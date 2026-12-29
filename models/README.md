@@ -39,3 +39,5 @@ Every brass part of the game is modelled in [Bloodshot](https://github.com/anoma
 | winding_key | 512 | bow at the top, collar at (0, 0), square end at the bottom |
 | lens_frame | 1024 | glass goes inside r 0.79; trunnions left and right |
 | cylinder | 1024 | drum x -0.80 to 0.80, radius 0.50 in y; note rings every 0.045 from x -0.72 to 0.72 |
+| comet_ice | 512 | a lump about r 0.7. From `tools/maps/ice.c`, not from a mesh: a solid cut by planes, and a second ray that walks through the ice and meets milk, bubbles, cracks and dirt. In `_m`, A is how much light comes through |
+| shard_a, shard_b, shard_c | 128 | splinters, long, middling and stout; same tool, same meaning of A. They turn on the middle of the picture |
