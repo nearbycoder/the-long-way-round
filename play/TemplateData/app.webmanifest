@@ -1,0 +1,11 @@
+{
+  "name": "The Long Way Round",
+  "short_name": "The Long Way Round",
+  "start_url": "../index.html",
+  "scope": "../",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#05070c",
+  "theme_color": "#05070c",
+  "icons": [{ "src": "app-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

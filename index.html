@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Long Way Round: throw a comet, it comes home</title>
+<meta name="description" content="A brass orrery that is also an instrument. Every comet you throw keeps going round for ever, and plays a note every time it comes home. Free, in your browser and for Windows, Mac, Linux and Android.">
+<meta name="theme-color" content="#05070b">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://nearbycoder.github.io/the-long-way-round/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="img/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Long Way Round">
+<meta property="og:title" content="The Long Way Round">
+<meta property="og:description" content="Every comet you throw keeps going round for ever, and pays you every time it comes home. It is also an instrument.">
+<meta property="og:url" content="https://nearbycoder.github.io/the-long-way-round/">
+<meta property="og:image" content="https://nearbycoder.github.io/the-long-way-round/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A brass orrery on black glass, with comets going round a small sun on brass wires.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nearbycoder.github.io/the-long-way-round/img/share.jpg">
+<link rel="preload" href="fonts/fell.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"The Long Way Round","url":"https://nearbycoder.github.io/the-long-way-round/","image":"https://nearbycoder.github.io/the-long-way-round/img/share.jpg","description":"Pull back and throw a comet round a brass sun. It goes round for ever, plays a note and pays you every time it comes home.","genre":["Incremental game","Music game"],"gamePlatform":["Web browser","Windows","macOS","Linux","Android"],"operatingSystem":"Windows, macOS, Linux, Android","applicationCategory":"Game","playMode":"SinglePlayer","inLanguage":"en","license":"https://opensource.org/licenses/MIT","author":{"@type":"Person","name":"nearbycoder","url":"https://github.com/nearbycoder"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"}}
+</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<canvas id="flower" aria-hidden="true"></canvas>
+
+<header class="hero" id="top">
+  <div class="hero-pic" id="heroPic" aria-hidden="true"><canvas id="heroToy"></canvas></div>
+  <nav aria-label="Page">
+    <a href="#music">Music</a><a href="#drawer">The drawer</a><a href="#acts">Five acts</a><a href="#download">Download</a><a class="src" href="https://github.com/nearbycoder/the-long-way-round">Source</a>
+  </nav>
+  <div class="hero-words">
+    <h1>The Long <br>Way Round</h1>
+    <p>Every comet you throw keeps going round for ever, and pays you every time it comes home.</p>
+    <a class="play" href="play/"><span>Play</span></a>
+    <p class="fine">Free, in this browser. Or <a href="#download" id="heroDl">take it home</a>.</p>
+  </div>
+  <noscript><p class="fine">This page is mostly machinery and needs JavaScript. So does the game.</p></noscript>
+  <button class="vid" id="heroPause" hidden type="button">Pause the picture</button>
+</header>
+
+<main id="main">
+<section class="toy" id="try" aria-labelledby="tryH">
+  <canvas id="toy" tabindex="0" role="application" aria-label="A small orrery. Left and right arrows turn the throw, up and down set how hard, Space lets go."></canvas>
+  <div class="toy-words"><h2 id="tryH">Pull back. <br>Let&nbsp;go.</h2><p>Start at the little house. The gravity is honest: with one sun, every loop comes back to exactly where it was thrown from.</p></div>
+  <div class="toy-plate">
+    <p id="toyLine" aria-live="polite">Three comets going round. Yours next.</p>
+    <div><button type="button" id="toyThrow">Throw one for me</button><button type="button" id="toyClear">Let them all go</button><button type="button" id="toyMute" aria-pressed="false">Sound off</button></div>
+  </div>
+</section>
+
+<section class="plates" aria-labelledby="platesH">
+  <h2 id="platesH">One throw, start&nbsp;to&nbsp;finish</h2>
+  <ol>
+    <li><svg id="fig1" viewBox="-150 -150 300 300" role="img" aria-label="A hand pulls a comet back from the house. A dotted line shows where it will go."></svg><h3>Pull</h3><p>The dotted line is your aim. Farther back is farther out, and farther out takes longer.</p></li>
+    <li><svg id="fig2" viewBox="-150 -150 300 300" role="img" aria-label="The comet swings round the sun by itself."></svg><h3>Let go</h3><p>The sun does the steering. There is nothing to press while it is out there.</p></li>
+    <li><svg id="fig3" viewBox="-150 -150 300 300" role="img" aria-label="The comet arrives home, and its path has turned into a brass wire."></svg><h3>It comes home</h3><p>The machine bends a brass wire to its path. It goes round from now on, and pays at the door every time.</p></li>
+    <li><svg id="fig4" viewBox="-150 -150 300 300" role="img" aria-label="A comet and a small world keep step, two rounds to three."></svg><h3>In step</h3><p>Two rounds to a world’s three and the wire begins to glow. That pays double. It also sounds better.</p></li>
+  </ol>
+</section>
+
+<section class="music" id="music" aria-labelledby="musicH">
+  <div class="music-words">
+    <h2 id="musicH">It is also an instrument</h2>
+    <p>Every homecoming is a note. So is every world a comet brushes past. They land on the beat and in key, so what you build is a piece of music, and nobody else has that one.</p>
+    <p>When the key is full you wind the orrery. The last sixty-four teeth you played are pinned onto a brass cylinder. It goes on the shelf and plays under everything you do after.</p>
+  </div>
+  <figure class="cyl">
+    <canvas id="cylinder" role="img" aria-label="A brass music-box cylinder with pins on it, turning under a steel comb."></canvas>
+    <figcaption id="cylLine">The low pins are Winifred’s. The high ones came from the comets at the top of the page, so throw a few more and it changes. Tap the brass to add your own.</figcaption>
+    <div class="cyl-row"><button type="button" class="key" id="cylPlay" aria-pressed="false">Turn the key</button><button type="button" id="cylPin">Add a pin</button><button type="button" id="cylPull">Pull the pins</button></div>
+    <fieldset id="modes"><legend>Tuned to</legend></fieldset>
+  </figure>
+  <div class="listen" id="listen" hidden><p>From the game itself:</p><audio id="listenA" controls preload="none"></audio></div>
+</section>
+
+<section class="letter" aria-labelledby="letterH">
+  <div class="paper">
+    <h2 id="letterH">Winifred Pell, clockmaker</h2>
+    <p>When she was nine she missed a comet that comes once in eleven thousand years. She was in the bath.</p>
+    <p>She spent the rest of her life building a machine to throw one back, so that somebody, some day, would have one to look at.</p>
+    <p>She never threw it. It is yours now. There are seven worlds missing from the parts list.</p>
+  </div>
+</section>
+
+<section class="drawer" id="drawer" aria-labelledby="drawerH">
+  <div class="drawer-words"><h2 id="drawerH">The upgrades are in the drawer</h2><p>No web of nodes. Five trays lined with green felt, and a label on everything in Winifred’s hand. Buy a part and it flies up to the machine and stays there. Pick something up.</p></div>
+  <div class="tray" id="tray"><div class="felt" id="felt"></div>
+    <div class="slip" id="slip" aria-live="polite"><h3 id="slipName">The Doorbell</h3><p id="slipLine">Every eighth homecoming rings it and pays eight times.</p><p class="hand" id="slipNote">Eight times out of eight it is the post.</p></div>
+    <div class="front" aria-hidden="true"><i></i><b></b><i></i></div>
+  </div>
+</section>
+
+<section class="acts" id="acts" aria-labelledby="actsH">
+  <h2 id="actsH">It turns out to be bigger than the table</h2>
+  <ol id="actList">
+    <li data-act="1"><div><h3>One Planet</h3><p>A sun, a house, and a moon you will buy sooner than you meant to.</p></div></li>
+    <li data-act="2"><div><h3>The Inner Worlds</h3><p>Cinder, Verdigris and Marl. Things start to line up.</p></div></li>
+    <li data-act="3"><div><h3>The Giants</h3><p>Old Bellows bends everything. You will want a longer arm.</p></div></li>
+    <li data-act="4"><div><h3>Two Suns</h3><p>Everything has two shadows. Go round both.</p></div></li>
+    <li data-act="5"><div><h3>The Dark</h3><p>Her note says: turn the lamp down, you will hear better.</p></div></li>
+  </ol>
+  <p class="after">Three to four hours to a proper ending. After that the machine is yours to keep running.</p>
+</section>
+
+<section class="gfx" id="gfx" aria-labelledby="gfxH" hidden>
+  <div class="gfx-words"><h2 id="gfxH">Take one thing away</h2><p>The picture is made of twelve things. Slide across to see the same moment without one of them. The game has a page of switches that does this live.</p></div>
+  <div class="slider" id="slider"><img id="gfxOn" alt=""><img id="gfxOff" alt=""><span class="tag on">With</span><span class="tag off">Without</span><i aria-hidden="true"></i><input type="range" id="gfxRange" min="0" max="100" value="50" aria-label="How much of the picture has it switched off"></div>
+  <p id="gfxLine" aria-live="polite"></p>
+  <div class="picks" id="picks" role="group" aria-label="Which one to take away"></div>
+</section>
+
+<section class="trailer" id="trailer" aria-labelledby="trH" hidden>
+  <h2 id="trH">Watch it go round</h2>
+  <video id="trVideo" controls preload="none" playsinline></video>
+</section>
+
+<section class="download" id="download" aria-labelledby="dlH">
+  <div class="dl-words"><h2 id="dlH">Take it home</h2><p id="dlYou">The browser version is the whole game. These are the same thing in a box, for when the internet is out.</p></div>
+  <div class="ticket">
+    <ul id="dlList">
+      <li data-os="windows"><a href="https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/the-long-way-round-1.0.1-windows.zip">Windows</a><span>Windows 10 or 11, 64-bit</span><em></em></li>
+      <li data-os="mac"><a href="https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/the-long-way-round-1.0.1-mac.zip">Mac</a><span>Apple silicon, M1 or newer</span><em></em></li>
+      <li data-os="linux"><a href="https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/the-long-way-round-1.0.1-linux.zip">Linux</a><span>64-bit x86, Vulkan or OpenGL</span><em></em></li>
+      <li data-os="android"><a href="https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/the-long-way-round-1.0.1-android.apk">Android</a><span>64-bit phone or tablet, APK</span><em></em></li>
+    </ul>
+    <p class="fine"><span id="dlVer">All files are on GitHub.</span> <a id="dlSums" href="https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.1/SHA256SUMS.txt">Checksums</a></p>
+  </div>
+  <div class="honest">
+    <h3>Your computer will be suspicious</h3>
+    <p>A certificate costs money every year and this game is free, so it has none. You will have to say yes once.</p>
+    <details data-os="windows"><summary>Windows: “Windows protected your PC”</summary><ol><li>Unpack the whole zip first: right-click it, Extract All.</li><li>Start the game in the new folder. If a blue box appears, click <b>More info</b>.</li><li>Click <b>Run anyway</b>.</li></ol></details>
+    <details data-os="mac"><summary>Mac: “Apple could not verify…”</summary><ol><li>Drag the app into Applications and open it once. Click <b>Done</b>.</li><li>Open System Settings, <b>Privacy &amp; Security</b>, and scroll down to Security.</li><li>Next to the line about The Long Way Round, click <b>Open Anyway</b> and confirm.</li></ol><p>On macOS 14 or older: hold Control, click the app, choose Open, then Open again.</p></details>
+    <details data-os="linux"><summary>Linux: nothing happens when you click it</summary><ol><li>Your unpacker dropped the permission to run it.</li><li>In that folder: <code>chmod +x *.x86_64</code>, then start it.</li></ol></details>
+    <details data-os="android"><summary>Android: “unknown apps”</summary><ol><li>Open the APK. Android asks whether your browser may install apps.</li><li>Tap <b>Settings</b>, allow it, go back, tap <b>Install</b>.</li><li>If Play Protect asks, choose <b>Install anyway</b>. You can take the permission away again afterwards.</li></ol></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <svg class="seal" viewBox="0 0 220 220" role="img" aria-label="Round clockmaker’s label: Winifred Pell, clocks and planets, repairs."><defs><path id="arcT" d="M110 110m-82 0a82 82 0 1 1 164 0"/><path id="arcB" d="M110 110m-95 0a95 95 0 0 0 190 0"/></defs><circle cx="110" cy="110" r="107" fill="#e6d7b4"/><circle cx="110" cy="110" r="101" fill="none" stroke="#3b2a16" stroke-width="1.4"/><circle cx="110" cy="110" r="70" fill="none" stroke="#3b2a16" stroke-width=".8"/><g id="sealFlower" fill="none" stroke="#3b2a16" stroke-width=".7"></g><circle cx="110" cy="104" r="6" fill="#b5432c"/><g fill="#3b2a16" font-family="Fell, serif" font-size="17" letter-spacing="1.5"><text><textPath href="#arcT" startOffset="50%" text-anchor="middle">Winifred Pell, Clockmaker</textPath></text><text font-size="13"><textPath href="#arcB" startOffset="50%" text-anchor="middle">Repairs. Planets to order.</textPath></text></g></svg>
+  <div>
+    <p>Code, models and sound were made with Claude and <a href="https://github.com/anomalyco/bloodshot">bloodshot</a>, in Unity 7. Lettering: IM Fell by Igino Marini, Old Standard by Alexey Kryukov, La Belle Aurore by Kimberly Geswein. The full list is in the <a href="https://github.com/nearbycoder/the-long-way-round/blob/main/CREDITS.md">credits</a>.</p>
+    <p>One of eight games made the same morning. <a href="https://nearbycoder.github.io/numbers-go-up/">See the other seven</a>.</p>
+    <p><a href="https://github.com/nearbycoder/the-long-way-round">Source on GitHub</a>, MIT licence. No accounts, no ads, nothing to buy.</p>
+  </div>
+  <a class="play small" href="play/"><span>Play</span></a>
+</footer>
+</body>
+</html>
