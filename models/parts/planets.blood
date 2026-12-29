@@ -68,8 +68,8 @@ pub fn bellows_() -> Thing {
 }
 /// Hush lies in a nest of ice.
 pub fn hush_() -> Thing {
-    let t = thing(20.0, 26.0); let c = v(0.0, 1.06, 0.0); world(mut t, 5, c, 0.74, 20.0); t.add(STEEL, foot(0.58, 0.30)); t.put(TEAL, torus(0.50, 0.035), at(0.0, 0.125, 0.0)); t.add(STEEL, lathe([p(0.0, 0.28), p(0.30, 0.28), p(0.46, 0.38), p(0.60, 0.52), p(0.56, 0.54), p(0.40, 0.42), p(0.0, 0.38)]))
-    for i in 0..11 { let a = 360.0 * i.to_f32() / 11.0; let h = 0.34 + 0.22 * rnd(i * 7 + 2); let s = turned([p(0.0, 0.0), p(0.10, 0.03), p(0.115, h * 0.62), p(0.0, h)], 6u32, 1.0); t.put(if i % 3 == 1 { DEEPICE } else { ICE }, s, turn(Y, a, v(0.0, 0.0, 0.0)).compose(turn(Z, -38.0 - 10.0 * rnd(i + 40), v(0.54, 0.44, 0.0)))) }; t
+    let t = thing(21.0, 25.0); let c = v(0.0, 1.06, 0.0); world(mut t, 5, c, 0.74, 20.0); t.add(STEEL, foot(0.58, 0.30)); t.put(TEAL, torus(0.50, 0.035), at(0.0, 0.125, 0.0)); t.add(STEEL, lathe([p(0.0, 0.28), p(0.30, 0.28), p(0.46, 0.38), p(0.60, 0.52), p(0.56, 0.54), p(0.40, 0.42), p(0.0, 0.38)]))
+    for i in 0..11 { let a = 360.0 * i.to_f32() / 11.0; let h = 0.34 + 0.22 * rnd(i * 7 + 2); let s = turned([p(0.0, 0.0), p(0.10, 0.03), p(0.115, h * 0.62), p(0.012, h), p(0.0, h + 0.004)], 7u32, 1.0); t.put(if i % 3 == 1 { TEAL } else { FROST }, s, turn(Y, a, v(0.0, 0.0, 0.0)).compose(turn(Z, -38.0 - 10.0 * rnd(i + 40), v(0.54, 0.44, 0.0)))) }; t
 }
 /// Ember, the second sun, wears its rays like a clock on a mantelpiece.
 pub fn ember_() -> Thing {

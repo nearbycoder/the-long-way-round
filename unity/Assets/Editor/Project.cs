@@ -10,6 +10,13 @@ public static class Project {
       var a = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>($"Assets/Settings/Kit/{n}.asset"); if (a) { var o = new SerializedObject(a); Setup.Set(o, "m_RequireDepthTexture", false); Setup.Set(o, "m_RequireOpaqueTexture", false); Setup.Set(o, "m_MainLightShadowsSupported", false); Setup.Set(o, "m_AdditionalLightShadowsSupported", false); o.ApplyModifiedPropertiesWithoutUndo(); }
     }
   }
+  // On the very first import of a fresh copy some URP shaders are read before URP itself is known. Unity then keeps them without a single SubShader, and the player shows black. Once per Library they are read again.
+  [SetupStep(30)] static void Shaders() {
+    const string mark = "Library/tlwr-shaders-read-again"; if (File.Exists(mark)) return; int n = 0; AssetDatabase.StartAssetEditing();
+    try { foreach (var g in AssetDatabase.FindAssets("t:Shader", new[] { "Assets", "Packages/com.unity.render-pipelines.universal", "Packages/com.unity.render-pipelines.core" })) { var p = AssetDatabase.GUIDToAssetPath(g); if (!p.EndsWith(".shader")) continue; AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate); n++; } }
+    finally { AssetDatabase.StopAssetEditing(); }
+    File.WriteAllText(mark, n + ""); Debug.Log("SETUP " + n + " shaders read again");
+  }
 }
 /// How each picture is imported is decided by its name, so nobody has to click.
 sealed class ArtImport : AssetPostprocessor {
