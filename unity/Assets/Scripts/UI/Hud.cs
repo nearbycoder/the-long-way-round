@@ -86,7 +86,7 @@ public sealed class Drums {
   }
   public void Set(double v) {
     if (v == last && !Snap) return; last = v; Array.Copy(ch, was, N); int wl = len; Write(v); bool shape = wl != len; for (int i = 0; i < len && !shape; i++) shape |= char.IsDigit(ch[i]) != char.IsDigit(was[i]);
-    for (int i = 0; i < N; i++) { bool on = i < len; if (shape || Snap) { cell[i].Show(on); if (on) { cell[i].EnableInClassList("thin", ch[i] == ',' || ch[i] == '.'); cell[i].EnableInClassList("letter", char.IsLetter(ch[i])); } } if (!on) continue;
+    for (int i = 0; i < N; i++) { bool on = i < len; if (shape || Snap) { cell[i].Show(on); if (on) { cell[i].EnableInClassList("thin", ch[i] == ',' || ch[i] == '.'); cell[i].EnableInClassList("unit", char.IsLetter(ch[i])); } } if (!on) continue;
       if (char.IsDigit(ch[i])) { int d = ch[i] - '0'; if (shape || Snap || !char.IsDigit(was[i])) { pos[i] = want[i] = d; drawn[i] = -1; } else { float cur = Mathf.Repeat(want[i], 10); want[i] += Mathf.Repeat(d - cur, 10); } } else if (ch[i] != was[i] || shape || Snap) { a[i].text = Str(ch[i]); b[i].text = ""; a[i].style.translate = new Translate(0, 0); drawn[i] = -2; } }
     Snap = false;
   }

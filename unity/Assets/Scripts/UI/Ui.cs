@@ -77,12 +77,12 @@ public sealed partial class Ui : MonoBehaviour {
     if (ok) { KeysLast = true; if (cursor == null || cursor.panel == null) { if (AnyScene && Top.OnTap != null) Top.OnTap(); else Move(Vector2.zero); } else if (cursor is Btn b) { if (b.HoldFor > 0) { b.Press(); padHold = true; } else b.Fire(); } else if (cursor is TextField t) t.Focus(); }
     if (padHold && !okHeld) { padHold = false; (cursor as Btn)?.Release(true); } if (AnyScene) Top.Held = okHeld || pointerHeld;
   }
-  bool pointerHeld;
+  bool pointerHeld, over;
   public void Back() { Sound("page"); if (AnyScene) { if (Top.OnBack != null) Top.OnBack(); else Pop(Top); } else if (Drawer.Open) Drawer.Toggle(false); else { Hud.WireTap(-1); Cursor(null); } }
 
   // --- every frame
   void Update() {
-    if (Game.I == null || Game.I.Sim == null) return; float dt = Mathf.Min(Game.Dt, .1f); Size(); if (AnyScene || Drawer.Open || Hud.CardKeys) scoped = Time.frameCount; pointerHeld = Pointer.current != null && Pointer.current.press.isPressed;
+    if (Game.I == null || Game.I.Sim == null) return; float dt = Mathf.Min(Game.Dt, .1f); Size(); if (over != AnyScene) ToastLayer.EnableInClassList("over", over = AnyScene); if (AnyScene || Drawer.Open || Hud.CardKeys) scoped = Time.frameCount; pointerHeld = Pointer.current != null && Pointer.current.press.isPressed;
     bool off = Game.Opt.hideUi && !AnyScene; if (off != handsOff) { handsOff = off; HudLayer.style.visibility = PaperLayer.style.visibility = DrawerLayer.style.visibility = ToastLayer.style.visibility = off ? Visibility.Hidden : Visibility.Visible; }
     if (off) { bool any = Pointer.current != null && Pointer.current.press.wasPressedThisFrame || Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame || Gamepad.current != null && (Gamepad.current.buttonSouth.wasPressedThisFrame || Gamepad.current.buttonEast.wasPressedThisFrame); if (any && !Tester.On) { Game.Opt.hideUi = false; } return; }
     Nav(dt); Hud.Tick(dt); Drawer.Tick(dt); Letters.Tick(dt); Menus.Tick(dt); Chime.Tick(); for (int i = 0; i < scenes.Count; i++) scenes[i].OnTick?.Invoke(dt);
