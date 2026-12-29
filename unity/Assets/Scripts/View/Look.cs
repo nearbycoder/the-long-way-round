@@ -88,7 +88,7 @@ public sealed class Look : MonoBehaviour {
   // ---------- 07: the same machine once more, seen from under the glass
   public Camera MainCam; const float Z = 1.6f;
   void Mirror() {
-    var c = MainCam ? MainCam : Camera.main; if (!c) return; var d = c.GetUniversalAdditionalCameraData(); d.renderPostProcessing = true; d.renderShadows = false; c.allowHDR = true;
+    var c = MainCam ? MainCam : Camera.main; if (!c) return; var d = c.GetUniversalAdditionalCameraData(); d.renderPostProcessing = true; d.renderShadows = false; c.allowHDR = true; d.stopNaN = Tier > 0;   // one bad pixel at an antialiased edge must never bloom
     if (Tech[7] < .5f) { if (mirror) mirror.enabled = false; return; }
     if (!mirror) { var g = new GameObject("mirror"); g.transform.SetParent(transform, false); mirror = g.AddComponent<Camera>(); mirror.depth = -10; mirror.clearFlags = CameraClearFlags.SolidColor; mirror.backgroundColor = Color.clear; var m = mirror.GetUniversalAdditionalCameraData(); m.renderPostProcessing = false; m.renderShadows = false; m.requiresColorOption = CameraOverrideOption.Off; m.requiresDepthOption = CameraOverrideOption.Off; mirror.allowMSAA = false; }
     mirror.enabled = true; mirror.cullingMask = c.cullingMask & ~((1 << NoMirror) | (1 << 5)); int h = new[] { 288, 400, 640, 900 }[Tier], w = Mathf.Max(64, Mathf.RoundToInt(h * c.aspect));
