@@ -25,7 +25,7 @@ sealed class ArtImport : AssetPostprocessor {
     bool data = nor || mask || n == "noise" || n == "caustic" || n.StartsWith("glass_smudge"); i.sRGBTexture = !data; i.textureType = TextureImporterType.Default; i.mipmapEnabled = true; i.alphaIsTransparency = !data && !icon ? n.EndsWith("_a") : icon; i.wrapMode = icon || n.StartsWith("gear") || n.StartsWith("arm") || n.StartsWith("home_") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
     i.anisoLevel = 4; i.maxTextureSize = 2048; i.textureCompression = nor ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed; i.npotScale = TextureImporterNPOTScale.None; i.streamingMipmaps = false;
     // The browser downloads everything first: relief and masks at half size there, pictures at 1024 at most.
-    i.GetSourceTextureWidthAndHeight(out int w, out int h); int big = Mathf.Max(w, h), web = Mathf.Clamp(Mathf.NextPowerOfTwo(nor || mask ? big / 2 : big), 32, 1024); var o = i.GetPlatformTextureSettings("WebGL"); o.overridden = true; o.maxTextureSize = web; o.format = TextureImporterFormat.Automatic; o.textureCompression = i.textureCompression; i.SetPlatformTextureSettings(o);
+    i.GetSourceTextureWidthAndHeight(out int w, out int h); int big = Mathf.Max(w, h), web = Mathf.Clamp(Mathf.NextPowerOfTwo(nor || mask ? big / 2 : big), 32, 1024); var o = i.GetPlatformTextureSettings("WebGL"); o.overridden = true; o.maxTextureSize = web; if (!o.format.ToString().StartsWith("ASTC")) o.format = TextureImporterFormat.Automatic; o.textureCompression = i.textureCompression; i.SetPlatformTextureSettings(o);
   }
 }
 }

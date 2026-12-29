@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -65,16 +66,22 @@ namespace Kit.EditorTools
             var t = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEditor.WebGL.UserBuildSettings")).FirstOrDefault(x => x != null); var p = t?.GetProperty("codeOptimization"); if (p == null) { Debug.LogWarning("BUILD no codeOptimization setting"); return; }
             p.SetValue(null, Enum.Parse(p.PropertyType, v));
         }
-        /// <summary>Textures left on Automatic follow the build subtarget. Those with their own WebGL format are switched here, DXT and BC7 to ASTC and back.</summary>
+        static readonly Dictionary<string, TextureImporterPlatformSettings> before = new();
+        /// <summary>BuildPlayer goes back to its own subtarget, whatever webGLBuildSubtarget says: textures left on Automatic stayed DXT, and phones unpacked them to four bytes a pixel. So every compressed texture gets its ASTC format by name for the phone half, and its own setting back for the other.</summary>
         static void Textures(bool phone)
         {
-            EditorUserBuildSettings.webGLBuildSubtarget = phone ? WebGLTextureSubtarget.ASTC : WebGLTextureSubtarget.DXT; int n = 0;
-            foreach (var g in AssetDatabase.FindAssets("t:Texture", new[] { "Assets" }))
+            EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.DXT; var list = phone ? AssetDatabase.FindAssets("t:Texture", new[] { "Assets" }).Select(AssetDatabase.GUIDToAssetPath).Distinct().ToArray() : before.Keys.ToArray(); if (phone) before.Clear(); var change = new List<string>();
+            foreach (var path in list)
             {
-                if (!(AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(g)) is TextureImporter i)) continue; var s = i.GetPlatformTextureSettings("WebGL"); if (!s.overridden) continue; string f = s.format.ToString(); bool astc = f.StartsWith("ASTC"), bc = f.StartsWith("DXT") || f.StartsWith("BC"); if (phone ? !bc : !astc) continue;
-                s.format = phone ? (f == "DXT1" ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6) : (f == "ASTC_8x8" && !i.DoesSourceTextureHaveAlpha() ? TextureImporterFormat.DXT1 : f == "ASTC_4x4" ? TextureImporterFormat.BC7 : TextureImporterFormat.DXT5); i.SetPlatformTextureSettings(s); i.SaveAndReimport(); n++;
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter i)) continue;
+                if (!phone) { i.SetPlatformTextureSettings(before[path]); AssetDatabase.WriteImportSettingsIfDirty(path); change.Add(path); continue; }
+                var s = i.GetPlatformTextureSettings("WebGL"); before[path] = i.GetPlatformTextureSettings("WebGL"); if (!s.overridden) { s.overridden = true; s.maxTextureSize = i.maxTextureSize; s.textureCompression = i.textureCompression; s.format = TextureImporterFormat.Automatic; }
+                string f = s.format.ToString(); if ((int)s.format == -1 ? s.textureCompression == TextureImporterCompression.Uncompressed : !(f.StartsWith("DXT") || f.StartsWith("BC"))) { before.Remove(path); continue; }
+                s.format = s.textureCompression == TextureImporterCompression.CompressedHQ ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6; i.SetPlatformTextureSettings(s); AssetDatabase.WriteImportSettingsIfDirty(path); change.Add(path);
             }
-            if (n > 0) Debug.Log($"BUILD web textures: {n} with their own format switched to {(phone ? "ASTC" : "DXT")}");
+            AssetDatabase.StartAssetEditing(); try { foreach (var p in change) AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate); } finally { AssetDatabase.StopAssetEditing(); }
+            if (!phone) before.Clear(); int astc = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets" }).Select(g => AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(g))).Count(t => t && t.format.ToString().StartsWith("ASTC"));
+            Debug.Log($"BUILD web textures for {(phone ? "phones" : "computers")}: {change.Count} read again, {astc} are ASTC now"); if (phone && change.Count > 0 && astc == 0) { Debug.LogError("BUILD no texture is ASTC"); EditorApplication.Exit(5); }
         }
     }
 }
