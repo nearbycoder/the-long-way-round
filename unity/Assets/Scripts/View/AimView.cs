@@ -8,7 +8,13 @@ public sealed class AimView : MonoBehaviour {
   void Awake() { I = this; root = new GameObject("aim").transform; root.SetParent(transform, false); marks = new QuadBatch("engraving", root, "Spark", 2400, 3070); thread = new RibbonBatch("thread", root, "Tail", 1600, 3068); bands = new RibbonBatch("bands", root, "Tail", 200, 3080); text = new QuadBatch("aim text", root, "Popup", 40, 3205); text.M.SetTexture("_MainTex", Need()); text.R.gameObject.layer = 8; for (int i = 0; i < 7; i++) lost[i] = Bits.Of(new World { id = "lost_" + (i + 1), kind = WorldKind.Lost }); }
   static Texture Need() { Glyphs.Need(); return Glyphs.Tex; }
   void OnDestroy() { marks.Free(); text.Free(); bands.Free(); thread.Free(); if (I == this) I = null; }
-  void LateUpdate() { if (Game.I == null || Game.I.Sim == null) return; Draw(Game.I.Sim, Game.I.Aiming, Game.I.AimNow, Mathf.Min(Game.Dt, .1f)); }
+  void LateUpdate() {
+    var g = Game.I; if (g == null || g.Sim == null) return; float dt = Mathf.Min(Game.Dt, .1f); bool fresh = !g.Aiming && g.Sim.S.nextId <= 1 && (g.Phase == Phase.Title || g.Phase == Phase.Play) && !g.Paused;
+    // Nobody has thrown yet: after a moment the sling shows by itself how it goes, again and again, until the first touch
+    ghost = 0; if (!fresh) showT = -1.6f; else { showT += dt; if (showT > 4.6f) showT = 0; if (showT > 0 && showT < 3.1f) ghost = 1; }
+    if (ghost > 0) { float u = Ez(Mathf.Clamp01(showT / 1.7f)); var a = g.Sim.Aim(Mathf.Lerp(74, 57, u) * Mathf.Deg2Rad, .06 + .52 * u); Draw(g.Sim, true, a, dt); } else Draw(g.Sim, g.Aiming, g.AimNow, dt);
+  }
+  float ghost, showT = -1.6f;
 
   static Vector3 G(Vector2 p, float h = .03f) => new Vector3(p.x, p.y, -h);
   static float Ez(float x) => x * x * (3 - 2 * x);
@@ -19,7 +25,7 @@ public sealed class AimView : MonoBehaviour {
     marks.Begin(); text.Begin(); bands.Begin(); thread.Begin(); bool dark = s.S.act >= 5 && !s.S.finished && a.shown < 20;
     tuneK = Mathf.Lerp(tuneK, on && a.inTune ? 1 : 0, k); homeK = Mathf.Lerp(homeK, on && a.comesHome ? 1 : 0, k); burnK = Mathf.Lerp(burnK, on && a.fate == "sun" ? 1 : 0, k); clickK = Mathf.Max(0, clickK - dt * 6); if (on && a.teeth != lastTeeth) { lastTeeth = a.teeth; if (a.teeth > 0) clickK = 1; }
     World tw = on && a.inTune && a.tuneWorld >= 0 && a.tuneWorld < s.Worlds.Count ? s.Worlds[a.tuneWorld] : null; Color want = !on ? col : a.fate == "sun" ? Bits.Hot : a.inTune ? new Color(1.25f, .84f, .34f) : a.comesHome ? new Color(1f, .9f, .7f) : a.fate == "away" ? Bits.Cold.Glow(1.4f) : new Color(.72f, .8f, .92f); col = Color.Lerp(col, want, k);
-    if (on || show > .02f) { if (a.path != null) Way(s, a, Z, q, t, calm, home); if (!dark) Counter(s, a, tw, q, t, home); else Ear(a, q, t, home, dt); }
+    if (on || show > .02f) { if (a.path != null) Way(s, a, Z, q, t, calm, home); if (!dark) { if (s.S.nextId > 3) Counter(s, a, tw, q, t, home); } else Ear(a, q, t, home, dt); }
     Sling(home, q, calm, on); marks.End(); text.End(); bands.End(); thread.End();
   }
 
@@ -31,6 +37,7 @@ public sealed class AimView : MonoBehaviour {
     for (int e = -1; e <= 1; e += 2) { var p0 = home + dir * .5f * q + side * e * .82f * q; var p1 = cup + side * e * .24f * q; bands.Start(); float buzz = on ? 0 : Mathf.Sin(loose * 90) * .16f * Mathf.Exp(-loose * 6); for (int i = 0; i <= 12; i++) { float u = i / 12f; var p = Vector2.Lerp(p0, p1, u) + side * e * (Mathf.Sin(u * 3.14f) * (.05f * (1 - Mathf.Abs(pull)) + buzz)) * q; bands.Point(new Vector3(p.x, p.y, -.55f), th * (1 - .35f * Mathf.Sin(u * 3.14f) * Mathf.Abs(pull)), u * (.4f + Mathf.Abs(reach) * .3f), 1, hide.A(a)); } bands.Finish(); }
     bands.Start(); for (int i = 0; i <= 8; i++) { float u = i / 8f - .5f; var p = cup + side * u * .62f * q - dir * (.2f - u * u * .8f) * q; bands.Point(new Vector3(p.x, p.y, -.5f), .17f * q * (1 - Mathf.Abs(u) * .9f), u, 1, new Color(.3f, .11f, .05f, a)); } bands.Finish();
     if (CometsView.I) { float r = Game.I != null && Game.I.Sim.ThrowReady < 1 ? .4f + .6f * (float)Game.I.Sim.ThrowReady : 1; CometsView.I.Load(on ? cup + dir * .12f * q : default, on ? (Game.I != null && Game.I.Sim.S.lastReady ? .62f : Game.I != null && Game.I.Sim.Has("heavy") ? .46f : .34f) * show * r : 0); }
+    if (ghost > 0) { float b = 1 + .12f * Mathf.Sin(Time.unscaledTime * 5); marks.Add(G(cup, .15f), 1.15f * q * b, 1.15f * q * b, 0, 10, 0, 0, .07f, default, new Color(1.2f, 1.05f, .8f, .9f * show)); marks.Add(G(cup, .15f), .8f * q, .8f * q, 0, 11, 0, 0, 0, default, new Color(1, .9f, .7f, .25f * show)); }
     if (on && power > .02f) { marks.Add(G(cup, .1f), 1.3f * q, 1.3f * q, 0, 0, 0, 0, 0, default, new Color(.22f, .55f, 1.1f, .5f * power * show)); if (power > .985f) marks.Add(G(cup, .1f), 1.1f * q, 1.1f * q, 0, 10, 0, 0, .06f, default, col.A(.5f + .3f * Mathf.Sin(Time.unscaledTime * 18))); }
   }
 

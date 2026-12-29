@@ -5,7 +5,7 @@ namespace LongWay {
 [DefaultExecutionOrder(-60)]
 public sealed class ThrowInput : MonoBehaviour {
   public static ThrowInput I; public double Angle = Mathf.PI * .5, Power; public bool KeysUsed, PadUsed; public int Throws; public System.Action<int> OnWireTap; public float LastInput;
-  enum By { None, Pointer, Keys, Pad } By by; public bool ByPointer => by == By.Pointer; Vector2 from, last; float still, again, kAng = 90, kPow = .55f, kShow, pinch; bool repeated, two; int finger = -1; double clickAt;
+  enum By { None, Pointer, Keys, Pad } By by; public bool ByPointer => by == By.Pointer; Vector2 from, last; float still, again, kAng = 60, kPow = .55f, kShow, pinch; bool repeated, two; int finger = -1; double clickAt;
   void Awake() { I = this; } void OnEnable() { if (!EnhancedTouchSupport.enabled) EnhancedTouchSupport.Enable(); }
   bool Can => Game.I.Phase == Phase.Play || Game.I.Phase == Phase.Title;
   public static float FullPull => Mathf.Min(Screen.width, Screen.height) * .28f;
@@ -49,7 +49,7 @@ public sealed class ThrowInput : MonoBehaviour {
     float x = (k.rightArrowKey.isPressed || k.dKey.isPressed ? 1 : 0) - (k.leftArrowKey.isPressed || k.aKey.isPressed ? 1 : 0), y = (k.upArrowKey.isPressed || k.wKey.isPressed ? 1 : 0) - (k.downArrowKey.isPressed || k.sKey.isPressed ? 1 : 0);
     float slow = k.leftShiftKey.isPressed ? .25f : 1; if (x != 0 || y != 0 || k.spaceKey.wasPressedThisFrame) { by = By.Keys; KeysUsed = true; kShow = 6; LastInput = Time.unscaledTime; kHold += dt; } else kHold = 0;
     if (by != By.Keys) return; float acc = Mathf.Lerp(.35f, 1, Mathf.Clamp01(kHold * 2)); kAng -= x * dt * 95 * slow * acc; kPow = Mathf.Clamp(kPow + y * dt * .55f * slow * acc, .08f, 1); Angle = kAng * Mathf.Deg2Rad; Power = kPow;
-    if ((kShow -= dt) < 0) { Stop(); return; } if (k.spaceKey.wasPressedThisFrame) Go(true); else if (k.spaceKey.isPressed && Game.I.Sim.S.keys.Contains("hands")) { if ((again -= dt) <= 0) { again = 1.1f; Go(true); } } else again = 1.1f;
+    if ((kShow -= dt) < 0) { Stop(); return; } if (k.spaceKey.wasPressedThisFrame) { Go(true); kShow = Mathf.Min(kShow, 1.6f); } else if (k.spaceKey.isPressed && Game.I.Sim.S.keys.Contains("hands")) { if ((again -= dt) <= 0) { again = 1.1f; Go(true); } } else again = 1.1f;
   }
   float kHold;
   void Pad(float dt) {
