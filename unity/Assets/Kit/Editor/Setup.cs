@@ -104,6 +104,8 @@ namespace Kit.EditorTools
             // Desktop is CoreCLR (the only desktop runtime of Unity 7 that builds across systems), Web and Android are IL2CPP.
             Try("CoreCLR", () => PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.CoreCLR));
             Try("Android IL2CPP", () => { PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP); PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Medium); PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.Android, Il2CppCodeGeneration.OptimizeSpeed); });
+            // One graphics interface per desktop system: every extra one compiles all shaders again. Vulkan runs on anything Linux drives today, D3D11 on every Windows 10 PC. Android keeps OpenGL ES for phones with poor Vulkan drivers.
+            Api(BuildTarget.StandaloneLinux64, GraphicsDeviceType.Vulkan); Api(BuildTarget.StandaloneWindows64, GraphicsDeviceType.Direct3D11); Api(BuildTarget.StandaloneOSX, GraphicsDeviceType.Metal); Api(BuildTarget.Android, GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLES3); Api(BuildTarget.WebGL, GraphicsDeviceType.OpenGLES3);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; PlayerSettings.Android.bundleVersionCode = c.Code; PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto; PlayerSettings.Android.renderOutsideSafeArea = true; PlayerSettings.Android.useCustomKeystore = false;
 
             PlayerSettings.WebGL.template = "PROJECT:Kit"; PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled; PlayerSettings.WebGL.decompressionFallback = false; PlayerSettings.WebGL.dataCaching = false; PlayerSettings.WebGL.nameFilesAsHashes = false;
@@ -111,6 +113,7 @@ namespace Kit.EditorTools
             PlayerSettings.WebGL.showDiagnostics = false; PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Off; PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Medium);
             var ps = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]); Set(ps, "activeInputHandler", 1); ps.ApplyModifiedPropertiesWithoutUndo(); EditorSettings.serializationMode = SerializationMode.ForceText;
         }
+        static void Api(BuildTarget t, params GraphicsDeviceType[] l) => Try("graphics API " + t, () => { if (PlayerSettings.GetUseDefaultGraphicsAPIs(t)) PlayerSettings.SetUseDefaultGraphicsAPIs(t, false); if (!PlayerSettings.GetGraphicsAPIs(t).SequenceEqual(l)) PlayerSettings.SetGraphicsAPIs(t, l); });
         static void Try(string what, Action a) { try { a(); } catch (Exception e) { Debug.LogWarning("SETUP " + what + " skipped: " + e.Message); } }
 
         // ---------------------------------------------------------------- icons: Assets/Icon/icon.png, plus icon-adaptive.png and icon-mono.png for Android. tools/icons.sh makes all of them from one picture.

@@ -15,6 +15,7 @@ namespace Kit.EditorTools
         public string orientation = "any";          // any, landscape or portrait
         public string[] scenes = new string[0];     // empty: every scene in Assets/Scenes, or the kit's own when there is none
         public string[] alwaysInclude = new string[0]; // extra folders whose shaders must be in the build although only code uses them
+        public string[] keepKeywords = new string[0];  // shader keywords that StripShaders.cs would drop but this game uses
         public Web web = new Web();
         [Serializable] public class Web { public string accent = "#ffd27a", background = "#0b0d12", text = "#f6f1e7", tagline = ""; public string[] lines = new string[0]; public int memory = 256; }
 

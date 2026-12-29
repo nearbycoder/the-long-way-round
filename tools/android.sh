@@ -4,7 +4,7 @@
 #   tools/android.sh check <file.apk>  signature, 16 KB alignment, ABI, version, permissions, private folder names
 # KEEP ~/idle8/keys: a phone takes an update only when it is signed with the same key.
 set -euo pipefail
-R="$(cd "$(dirname "$0")/.." && pwd)"; VER=$(cat "$R"/unity/ProjectSettings/ProjectVersion.txt "$R"/game/ProjectSettings/ProjectVersion.txt "$R"/ProjectSettings/ProjectVersion.txt 2>/dev/null | awk '/m_EditorVersion:/{print $2; exit}')
+R="$(cd "$(dirname "$0")/.." && pwd)"; VER=$(cat "$R"/unity/ProjectSettings/ProjectVersion.txt "$R"/game/ProjectSettings/ProjectVersion.txt "$R"/ProjectSettings/ProjectVersion.txt 2>/dev/null | awk '/m_EditorVersion:/{print $2; exit}' || true)
 D="${ANDROID_PLAYER:-$HOME/Unity/Hub/Editor/$VER/Editor/Data/PlaybackEngines/AndroidPlayer}"; export JAVA_HOME="$D/OpenJDK"; B=$(ls -d "$D"/SDK/build-tools/* | sort -V | tail -1)
 case "${1:-}" in
   key)

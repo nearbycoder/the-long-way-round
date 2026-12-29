@@ -16,7 +16,7 @@ readme() {
 }
 stage() {       # platform, title, how to start: the game, README, licence. Debug symbols are for us, not for players
   S="$D/stage/$1/$SAFE"; rm -rf "$D/stage/$1"; mkdir -p "$S"; rsync -a --exclude '*DoNotShip*' --exclude '*DontShipIt*' --exclude '*.pdb' --exclude '*.debug' "$B/$1/" "$S/"; readme "$2" "$3" > "$S/README.txt"; for f in LICENSE CREDITS.md; do [ -f "$ROOT/$f" ] && cp "$ROOT/$f" "$S/$f.txt"; done
-  local bad; bad=$(grep -rlF "$HOME/" "$S" || true); if [ -n "$bad" ]; then scrub $bad; fi; [ "$1" != windows ] || sed -i 's/$/\r/' "$S"/*.txt
+  local bad; mapfile -t bad < <(grep -rlF "$HOME/" "$S" || true); [ ${#bad[@]} = 0 ] || scrub "${bad[@]}"; [ "$1" != windows ] || sed -i 's/$/\r/' "$S"/*.txt
 }
 scrub() { python3 - "$HOME" "$@" <<'P'
 import sys                                   # same length, so nothing in a binary file moves

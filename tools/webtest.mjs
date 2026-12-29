@@ -11,7 +11,8 @@
 // Page     --test "<autopilot script>"   --query "a=1&b=2"   --free (no frame cap)   --hush (sound waits for a touch)   --mask s3tc,bptc   --nogl
 //          --hide 10:3 (tab hidden for 3 s)   --lose 12 (WebGL context lost and given back)
 // Saves    --reload (visit again, same storage; must keep what was stored)   --then "<script for the second visit>"   --saved (list the storage)
-// Limits   --timeout 180   --warm 2 (seconds ignored before frame times count)   --allow "text,text" (console errors that are fine)   --ready "<js that is true once the game runs>"
+// Limits   --timeout 180   --warm 2 (seconds ignored before frame times count)   --allow "text,text" (console errors that are fine)   --ready "<js that is true once the game runs>" (the kit's games tell it themselves)
+//          --after   all the times above count from the moment the game runs, not from opening the page: use it on a busy machine or a slow line
 // Writes <prefix>.json (everything) and <prefix>.log (console). Exit 0 if there were no errors, 1 if there were, 2 if a script never finished, 3 if the GPU was not real.
 import fs from 'fs'; import path from 'path'; import { execSync } from 'child_process'; import { chrome, serve, sleep, PHONE_UA, GPU, isSoft, TEXTURES, mask } from './chrome.mjs';
 const argv = process.argv.slice(2), opt = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : (argv[i + 1] ?? ''); }, has = n => argv.includes('--' + n);
@@ -63,15 +64,16 @@ const STORE = `(async()=>{const o={};for(const d of await indexedDB.databases())
 async function go(script, at) {
   done = null; got = 0; const q = [opt('query'), script && 'test=' + encodeURIComponent(script)].filter(Boolean).join('&'), url = base + (q ? (base.includes('?') ? '&' : '?') + q : '');
   t0 = Date.now(); await send('Page.navigate', { url }); const P = plan(); for (const s of at) P.push([s, () => snap(s)]); P.sort((a, b) => a[0] - b[0]); const end = (P.at(-1)?.[0] ?? 0) + (P.length ? 1.5 : 0), running = [];
-  let ready = null, i = 0, timedOut = false;
+  let ready = null, i = 0, timedOut = false; const late = has('after');
   for (; ;) {
-    const t = now(); while (i < P.length && P[i][0] <= t) running.push(Promise.resolve(P[i++][1]()).catch(e => log('tool', '' + e)));
+    const t = now(), u = late ? (ready === null ? -1 : t - ready) : t; while (i < P.length && P[i][0] <= u) running.push(Promise.resolve(P[i++][1]()).catch(e => log('tool', '' + e)));
     if (ready === null && await js(`!!(window.__kitTest&&__kitTest.ready||(${opt('ready') || 'false'}))`) === true) { ready = +t.toFixed(2); console.log(`${ready} s ready`); }
-    if (script ? done !== null && i >= P.length : t > end) break; if (t > LIMIT) { timedOut = !!script; console.log(`stopped after ${LIMIT} s`); break; } await sleep(40);
+    if (script ? done !== null && i >= P.length : u > end) break; if (t > LIMIT) { timedOut = !!script || late; console.log(`stopped after ${LIMIT} s`); break; } await sleep(40);
   }
   await Promise.race([Promise.all(running), sleep(5000)]); await Promise.race([Promise.all([...pending]), sleep(10000)]);
   const m = Object.fromEntries((await send('Performance.enable'), await send('Performance.getMetrics')).metrics.map(x => [x.name, x.value]));
   const rss = {}; for (const l of execSync('ps -eo rss=,args=', { maxBuffer: 1 << 26 }).toString().split('\n')) if (l.includes(C.prof)) { const k = /--type=(\S+)/.exec(l)?.[1] ?? 'browser'; if (/renderer|gpu/.test(k)) rss[k] = (rss[k] ?? 0) + (parseInt(l) / 1024 | 0); }
+  if (ready === null && (late || has('ready'))) errors.push(`the game never got going in ${now().toFixed(0)} s`);
   const r = { visit, url, ready, seconds: +now().toFixed(1), downloadedMB: +(got / 1048576).toFixed(1), gpu: await js(GPU), frames: await js(STAT), canvas: await js(`(()=>{const c=document.querySelector('canvas');return c?c.width+'x'+c.height:null})()`), wasmHeapMB: await js('window.__kitTest?.heap?.()??null'), jsHeapMB: +(m.JSHeapUsedSize / 1048576).toFixed(1), texturesMB: await js(`Object.fromEntries(Object.entries(window.__tex??{}).map(([k,v])=>[k,+(v/1048576).toFixed(1)]).filter(x=>x[1]>.5).sort((a,b)=>b[1]-a[1]))`), processMB: rss, result: done, timedOut, stored: await js(STORE) };
   r.graphicsMB = +Object.values(r.texturesMB ?? {}).reduce((a, b) => a + b, 0).toFixed(1); return r;
 }

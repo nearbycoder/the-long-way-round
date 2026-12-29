@@ -3,7 +3,7 @@
 # Pushes the folder as the only commit of the branch gh-pages, turns Pages on through the API if it is off, and waits until the live files are the ones in the folder.
 #   default folder: dist/pages (made by tools/release.sh), default repo: the origin of this repository.   WAIT=600 seconds before it gives up.   DRY=1 only checks and commits, does not push.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"; F="$(cd "${1:-$ROOT/dist/pages}" && pwd)"; REPO="${2:-$(git -C "$ROOT" remote get-url origin 2>/dev/null | sed -E 's#^(https://[^/]*github.com/|git@github.com:)##; s#\.git$##')}"; [ -n "$REPO" ] || { echo "which repository? tools/pages.sh <folder> owner/repo"; exit 1; }
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; F="$(cd "${1:-$ROOT/dist/pages}" && pwd)"; REPO="${2:-$(git -C "$ROOT" remote get-url origin 2>/dev/null | sed -E 's#^(https://[^/]*github.com/|git@github.com:)##; s#\.git$##' || true)}"; [ -n "$REPO" ] || { echo "which repository? tools/pages.sh <folder> owner/repo"; exit 1; }
 [ -f "$F/index.html" ] || { echo "no index.html in $F"; exit 1; }
 BIG=$(find "$F" -type f -size +99M); [ -z "$BIG" ] || { echo "GitHub refuses files over 100 MB:"; echo "$BIG"; exit 1; }
 if grep -rIlF "$HOME/" "$F" | head -3 | grep .; then echo "folder names of this computer are in these files"; exit 1; fi

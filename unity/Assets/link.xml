@@ -1,0 +1,5 @@
+<linker>
+  <!-- Boot.cs makes the game's own components by name, which the linker cannot see. -->
+  <assembly fullname="Assembly-CSharp" preserve="all"/>
+  <assembly fullname="LongWay.Core" preserve="all"/>
+</linker>
