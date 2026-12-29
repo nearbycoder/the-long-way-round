@@ -47,6 +47,7 @@ Label { padding: 0; margin: 0; white-space: normal; }
 .portrait .pull { bottom: -2px; left: 50%; margin-left: -59px; width: 118px; height: 62px; } .landscape .pull { right: -4px; top: 50%; margin-top: -59px; width: 62px; height: 118px; } .landscape .pull .grip { rotate: 90deg; margin-left: -1px; }
 .hint { position: absolute; left: 20px; right: 20px; bottom: 27%; align-items: center; opacity: 0; transition: opacity 0.7s; } .hint.on { opacity: 1; } .hint Label { font-size: var(--f5); color: #fff4d4; text-shadow: 0 1px 7px rgba(0,0,0,1); -unity-text-align: middle-center; }
 .wirecard { position: absolute; left: 10px; bottom: 124px; width: 250px; } 
+.t130 .wirecard, .t150 .wirecard { width: 310px; }
 /* the drawer */
 .drawer { position: absolute; transition: translate 0.42s ease-out-cubic; } .landscape .drawer { right: 0; top: 0; bottom: 0; translate: 104% 0; } .portrait .drawer { left: 0; right: 0; bottom: 0; translate: 0 104%; } .drawer.open, .landscape .drawer.open, .portrait .drawer.open { translate: 0 0; } .calm .drawer { transition-duration: 0s; }
 .landscape .drawer .frame { padding-left: 12px; } .portrait .drawer .frame { padding-top: 10px; }
@@ -69,6 +70,7 @@ Label { padding: 0; margin: 0; white-space: normal; }
 /* paper that slides in */
 .letters { position: absolute; left: 10px; top: 128px; width: 320px; max-width: 80%; } .letter { translate: -115% 0; rotate: -7deg; transition: translate 0.6s ease-out-back, rotate 0.6s, opacity 0.4s; } .letter.in { translate: 0 0; rotate: -1.4deg; } .letter.out { opacity: 0; translate: 0 -30px; } .letter .hand { font-size: 22px; } .t115 .letter .hand { font-size: 25px; } .t130 .letter .hand { font-size: 28px; } .t150 .letter .hand { font-size: 31px; } .letter .sheet { padding: 20px 22px 18px 22px; }
 .toasts { position: absolute; left: 0; right: 0; top: 12px; align-items: center; } .portrait .toasts { top: 126px; } .portrait .toasts.over, .toasts.over { top: 6px; } .toast { opacity: 0; translate: 0 -14px; transition: opacity 0.25s, translate 0.25s; margin-bottom: 4px; max-width: 460px; } .toast.on { opacity: 1; translate: 0 0; }
+.t130.portrait .toasts, .t150.portrait .toasts { top: 144px; } .t130.portrait .toasts.over, .t150.portrait .toasts.over { top: 6px; }
 /* title */
 .title { position: absolute; left: 16px; right: 16px; top: 9%; align-items: center; transition: opacity 0.8s, translate 0.8s; } .title.gone { opacity: 0; translate: 0 -30px; } .title .name { font-size: 76px; color: #ffe9b0; -unity-text-align: middle-center; text-shadow: 0 3px 14px rgba(0,0,0,0.95); letter-spacing: 1px; } .small .title .name { font-size: 50px; } .title .rule { width: 210px; height: 2px; background-color: #d6ab5d; margin: 6px 0 9px 0; } .title .call { position: absolute; }
 /* winding */
