@@ -19,7 +19,7 @@ stills() {      # act1..act5 without the interface, keyart with room on the left
 }
 gfx() {      # every technique from the place where it matters, with the machine standing still
   local s="new; $Q; hideui 1; ${GFXVIEW:-act 3 14; wait 5}; opt reducedMotion 1; speed 0; wait .6" i=0 n v
-  for v in "0 0 17" "-4.6 4.4 2.6" "-4.6 4.4 3.4" "0 -10 3" "0 0 15" "0 -10 1.8" "0 -9 5" "0 0 9" "0 -10 1.6" "0 0 24" "0 0 5" "0 0 11"; do
+  for v in "0 0 17" "-4.6 4.4 2.6" "-4.6 4.4 3.4" "0 -10 3" "0 0 15" "0 -10 1.8" "0 -9 5" "-6 -14 5" "0 -10 1.6" "0 -4 15" "0 0 5" "0 0 11"; do
     i=$((i + 1)); n=$(printf %02d $i); s="$s; cam $v; tech $i 1; wait .45; shot g_${n}_on; tech $i 0; wait .45; shot g_${n}_off; tech $i 1"; done
   SIZE=1920x1080 play "$s; quit"; for f in "$W"/g_*.png; do mv "$f" "$CAP/gfx/$(basename "$f" | sed 's/^g_//')"; done; }
 # plays one script and encodes every scene while the next one is being filmed

@@ -62,7 +62,7 @@ Shader "LongWay/Glass" {
         half inside = 1 - smoothstep(.90, 1.02, length(P.xy) / max(_FogR.w, 1)); half3 deep = Deep(_WorldSpaceCameraPos, -V, .5) * (1 - .62 * inside); half shade = lerp(.42, 1, s1);
         c += deep * (1 - .55 * smudge) * lerp(1, contact, .75) * lerp(1, shade, .55 * saturate(att * 2));
         c += L * (film + pool) * (1 - .6 * inside) * contact + _TintFill.rgb * film * .10 * contact;
-        c += Caustics(P) * (.16 + .30 * smudge) * lerp(1, contact, .5);
+        c += Caustics(P) * (.40 + .45 * smudge) * lerp(1, contact, .5);
         // the mirrored machine
         half3 refl = 0; float2 uv = suv + wob * float2(1, 1); float lod = rough * 6.2;
         refl = SAMPLE_TEXTURE2D_LOD(_ReflTex, sampler_trilinear_clamp, uv, lod).rgb * .62 + SAMPLE_TEXTURE2D_LOD(_ReflTex, sampler_trilinear_clamp, uv, lod + 1.6).rgb * .38;
