@@ -119,10 +119,10 @@ half3 OrreryLitS(Surf s, half sh1, half sh2) {
   half3 F0 = lerp(half3(.045, .045, .045), s.albedo, s.metal), diff = s.albedo * (1 - s.metal); half nv = saturate(dot(s.n, s.v)) + 1e-3;
   half3 c = LitBy(s, F0, diff, _SunPos.xyz, _SunCol.rgb, _SunPos.w, _SunRad, sh1 * lerp(1, s.ao, .5), nv);
   if (_Sun2Col.r + _Sun2Col.b > .001) c += LitBy(s, F0, diff, _Sun2Pos.xyz, _Sun2Col.rgb, _Sun2Pos.w, _Sun2Rad, sh2 * lerp(1, s.ao, .5), nv);
-  half3 F = F0 + (max(1 - s.rough, F0) - F0) * pow(1 - nv, 5), R = reflect(-s.v, s.n);
-  half so = saturate(pow(nv + s.ao, exp2(-10 * s.rough - 1)) - 1 + s.ao);
+  half3 F = F0 + (max(1 - s.rough, F0) - F0) * pow(saturate(1 - nv), 5), R = reflect(-s.v, s.n);
+  half so = saturate(pow(saturate(nv + s.ao), exp2(-10 * s.rough - 1)) - 1 + s.ao);
   c += Env(R, s.rough) * F * so + Env(s.n, 1) * diff * s.ao;
-  half3 toSun = normalize(_SunPos.xyz - s.pos); half fr = pow(1 - nv, 3.2);
+  half3 toSun = normalize(_SunPos.xyz - s.pos); half fr = pow(saturate(1 - nv), 3.2);
   c += _T09 * s.rim * fr * (_TintRim.rgb * (.35 + .65 * saturate(-dot(s.n, toSun) + .6)) + _SunCol.rgb * .22 * saturate(dot(s.n, toSun) + .3)) * lerp(1, s.ao, .6);
   c += s.sssCol * s.sss * _T06 * .06 * _TintFill.rgb;
   return Fog(c + s.emit, s.pos);

@@ -12,7 +12,7 @@ public sealed class Tester : MonoBehaviour {
   }
   static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
   IEnumerator Run() {
-    yield return null; yield return null; bool ok = true;
+    Debug.developerConsoleEnabled = false; yield return null; yield return null; bool ok = true;
     foreach (var raw in script.Split(';')) {
       var c = raw.Trim(); if (c == "") continue; var w = c.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); string A(int i) => i < w.Length ? w[i] : ""; var g = Game.I; var s = g.Sim; IEnumerator wait = null;
       try {
@@ -36,7 +36,7 @@ public sealed class Tester : MonoBehaviour {
           case "shot": wait = Shot(A(1)); break;
           case "size": shotW = int.Parse(A(1)); shotH = int.Parse(A(2)); Screen.SetResolution(shotW, shotH, false); wait = Wait(.5f); break;
           case "quality": Game.Opt.quality = int.Parse(A(1)); break;
-          case "opt": { var f = typeof(Options).GetField(A(1)); f.SetValue(Game.Opt, f.FieldType == typeof(bool) ? (object)(A(2) == "1") : f.FieldType == typeof(int) ? (object)int.Parse(A(2)) : F(A(2))); } break;
+          case "opt": { var f = typeof(Options).GetField(A(1)); if (f == null) Say("note no option " + A(1)); else f.SetValue(Game.Opt, f.FieldType == typeof(bool) ? (object)(A(2) == "1") : f.FieldType == typeof(int) ? (object)int.Parse(A(2)) : F(A(2))); } break;
           case "hideui": Game.Opt.hideUi = A(1) != "0"; break;
           case "aim": g.StopAllCoroutines(); if (A(1) == "off") hold = false; else { hold = true; ha = F(A(1)) * Math.PI / 180; hp = F(A(2)); } break;
           case "tech": Tech(int.Parse(A(1)), A(2) != "0"); break;

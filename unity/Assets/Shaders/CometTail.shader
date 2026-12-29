@@ -24,7 +24,7 @@ Shader "LongWay/CometTail" {
         o.c = half4(c * (.12 + nr * nr * 1.15) * (i.uv.z < .5 ? max(SunPale(), .12) : max(SunHue() * .5 + SunPale() * .5, .08)) * _Crowd * (.35 + .65 * _Crowd) * (1 + r1.w * 1.6) * r1.z, 1); o.k = length(r0.zw); return o;
       }
       half4 frag(V i) : SV_Target {
-        float x = i.uv.x, u = i.uv.y, sh = 1 - x * x; half a = sh * sh * (1 - u) * (1 - u) * saturate(u * 14 + .25);
+        float x = i.uv.x, u = i.uv.y, sh = saturate(1 - x * x); half a = sh * sh * (1 - u) * (1 - u) * saturate(u * 14 + .25);
         half n = SAMPLE_TEXTURE2D(_NoiseTex, sampler_trilinear_repeat, float2(u * .55 - _GameTime * .55 + i.uv.w, x * .11 + i.uv.w * 3.1 + i.uv.z * .4)).r, n2 = SAMPLE_TEXTURE2D(_NoiseTex, sampler_trilinear_repeat, float2(u * .16 - _GameTime * .22, x * .3 + i.uv.w)).g;
         a *= i.uv.z < .5 ? .45 + n * 1.5 : .35 + n * .7 + n2 * .9; half core = i.uv.z < .5 ? pow(sh, 10) * (1 - u) * .5 : 0; return half4(i.c.rgb * (a + core) * SunShadow(i.w, _SunPos.xyz), 0);
       }
