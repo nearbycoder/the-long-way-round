@@ -5,7 +5,7 @@ const TAU = Math.PI * 2, LOOP = 64, ROWS = 15;
 const HERS = [1, 1, 4, 4, 2, 2, 3, 0].flatMap((r, b) => [[0, 0], [2, 2], [4, 4], [6, 2], ...(b % 2 ? [[7, 3]] : [])].map(([t, d]) => ({ t: b * 8 + t, r: r + d, v: t ? .26 : .4 })));      // Winifred's left hand, already on the brass
 export class Cylinder {
   constructor(c) { this.c = c; this.g = c.getContext('2d'); this.mode = 'fair'; this.pins = []; this.rot = 0; this.on = false; this.tines = new Float32Array(ROWS + 1);
-    new ResizeObserver(() => this.size()).observe(c); this.size(); new IntersectionObserver(e => { this.seen = e[0].isIntersecting; if (this.seen) { this.draw(); this.run(); } }).observe(c); }
+    new ResizeObserver(() => this.size()).observe(c); this.size(); document.addEventListener('visibilitychange', () => { if (this.on) this.run(); }); new IntersectionObserver(e => { this.seen = e[0].isIntersecting; if (this.seen) { this.draw(); this.run(); } }).observe(c); }
   size() { const b = this.c.getBoundingClientRect(); if (b.width < 80 || b.height < 60) return; const d = Math.min(2, devicePixelRatio || 1); this.d = d; this.W = b.width; this.H = b.height; this.c.width = b.width * d; this.c.height = b.height * d; this.tex = null; this.draw(); }
   /** The last sixty-four teeth of whatever is going round at the top of the page. */
   record(o) {
@@ -20,7 +20,7 @@ export class Cylinder {
   geo() { const W = this.W, H = this.H, m = Math.max(34, W * .07); return { x0: m, x1: W - m, cy: H * .46, R: H * .37 }; }
   hit(px, py) { const { x0, x1, cy, R } = this.geo(), s = (py - cy) / R; if (px < x0 || px > x1 || Math.abs(s) > .97) return null; return { t: (this.rot - Math.asin(s) / TAU * LOOP), r: Math.round((px - x0) / (x1 - x0) * (ROWS + 1) - .5) }; }
   play(on) { this.on = on; this.last = performance.now(); this.run(); }
-  run() { if (this.live || !this.seen) return; this.live = true; this.last = performance.now(); const f = n => { const dt = Math.min(.06, (n - this.last) / 1000); this.last = n; let busy = this.on;
+  run() { if (this.live || !this.seen) return; this.live = true; this.last = performance.now(); const f = n => { const dt = Math.min(.3, Math.max(0, (n - this.last) / 1000)); this.last = n; let busy = this.on;
     if (this.on) { const a = this.rot - COMB, b = a + dt / TOOTH; for (const p of this.pins) { const q = ((p.t - a) % LOOP + LOOP) % LOOP; if (q < b - a) { snd.note(midi(this.mode, p.r - 1), snd.now() + q * TOOTH, p.v, 'musicbox', this.pan(p.r)); this.tines[p.r] = 1; p.lit = 1; } } this.rot = (this.rot + dt / TOOTH) % LOOP; }
     for (let i = 0; i <= ROWS; i++) if (this.tines[i] > .01) { this.tines[i] *= Math.exp(-dt * 5); busy = true; } for (const p of this.pins) if (p.lit > .01) { p.lit -= dt * 1.6; busy = true; }
     this.draw(); if (busy && this.seen && !document.hidden) requestAnimationFrame(f); else this.live = false; }; requestAnimationFrame(f); }

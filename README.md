@@ -25,13 +25,15 @@ The builds are not signed with a paid certificate, so each system asks you once 
 
 | | Mouse or touch | Keyboard | Gamepad |
 | --- | --- | --- | --- |
-| Aim | Press anywhere on the table and pull back | Arrows or WASD | Left stick, away from the throw |
+| Aim | Press anywhere on the table and pull back | Arrows or WASD, Shift for finer | Left stick |
 | Throw | Let go | Space | A or right trigger |
-| Changed your mind | Back to where you started, or right click | Esc | B |
-| The drawer | Click its handle | Tab or E | Y |
-| Next tray | Click its tab | | Bumpers |
-| Let a comet go | Click its wire | | X |
-| Closer, farther | Wheel or pinch | | |
+| Changed your mind | Back to where you began, or right click | Esc | Let the stick go |
+| The drawer | Its handle | E or Tab, 1 to 5 for the trays | Y, bumpers for the trays |
+| Buy the next wire | Its button | F | X |
+| Look at a wire, or let it go | Tap the wire | | |
+| Wind, when the key is full | The key | R | View |
+| Closer, farther | Wheel or two fingers | | |
+| Settings | The corner button | Esc | Menu |
 
 It saves by itself. Text size, reduced motion, flashes, colour-safe cues, sound and picture quality are in the settings, together with a page of switches that turns each graphics technique off and on.
 

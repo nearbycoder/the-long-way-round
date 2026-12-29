@@ -51,7 +51,7 @@ export class Orrery {
     const up = e => { if (e.pointerId !== id) return; id = null; const o = this.pull && this.aim(this.pull.x, this.pull.y); this.pull = null; if (e.type === 'pointerup') this.throw(o); };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('contextmenu', e => { if (this.pull) { e.preventDefault(); this.pull = null; id = null; } });
-    // On a phone the page must still scroll: only a touch that starts near the machine is a throw.
+    // On a phone the page must still scroll: only a touch that starts near the little house is a throw. A mouse may start anywhere.
     c.addEventListener('touchstart', e => { if (this.near(e.touches[0])) e.preventDefault(); }, { passive: false });
     c.addEventListener('keydown', e => {
       const k = this.key, n = { ArrowLeft: [.05, 0], ArrowRight: [-.05, 0], ArrowUp: [0, .04], ArrowDown: [0, -.04], a: [.05, 0], d: [-.05, 0], w: [0, .04], s: [0, -.04] }[e.key];
@@ -61,13 +61,13 @@ export class Orrery {
     });
     c.addEventListener('blur', () => { if (this.key.on) { this.key.on = false; this.pull = null; } });
   }
-  near(e) { const b = this.c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; return x > this.W * .1 && x < this.W * .9 && y > this.H * .12 && y < this.H * .97; }
+  near(e) { const b = this.c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; return Math.hypot(x - this.sx(0), y - this.sy(-R)) < Math.max(88, this.k * 5); }
   set(x, y) { const l = Math.hypot(x, y), m = l > 1 ? 1 / l : 1; this.pull = { x: x * m, y: y * m }; const o = this.aim(this.pull.x, this.pull.y), n = o ? o.teeth : 0; if (n !== this.lastTeeth) { this.lastTeeth = n; if (n) snd.puff(2600 + n * 30, .018, .22); } }
   // ---- time ----
   run() { if (this.live || !this.seen) return; this.live = true; this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); }
   frame(now, once) {
     if (!this.W) return; if (!once && (!this.seen || document.hidden)) { this.live = false; if (document.hidden) document.addEventListener('visibilitychange', () => this.run(), { once: true }); return; }
-    const dt = once ? 0 : Math.min(.05, Math.max(0, (now - this.last) / 1000)); this.last = now; const idle = this.still && !this.touched; if (!idle) this.step(dt);
+    const dt = once ? 0 : Math.min(.3, Math.max(0, (now - this.last) / 1000)); this.last = now; const idle = this.still && !this.touched; if (!idle) this.step(dt);
     this.draw(); if (!once) { if (idle) this.live = false; else requestAnimationFrame(t => this.frame(t)); }
   }
   step(dt) {
@@ -156,7 +156,7 @@ export class Orrery {
     g.fillStyle = '#ffd277'; g.fillRect(-w * .55, -w * .12, w * .62, w * .55); const q = r * (1.1 + (this.lit ?? 0) * 2); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .45 + (this.lit ?? 0) * .55; g.drawImage(sprite('#ffd9a0'), -w * .25 - q, w * .15 - q, q * 2, q * 2); g.restore();
   }
   drawPull(g) {
-    const p = this.pull, o = this.aim(p.x, p.y), x = this.sx(0), y = this.sy(-R), L = Math.min(this.k * 5.2, this.H - y > 40 ? 1e9 : 1e9), hx = x + p.x * L, hy = y - p.y * L; this.path; g.lineCap = 'round';
+    const p = this.pull, o = this.aim(p.x, p.y), x = this.sx(0), y = this.sy(-R), L = this.k * 5.2, hx = x + p.x * L, hy = y - p.y * L; g.lineCap = 'round';
     if (o) { const q = {}, sunk = o.near < SUN * .92; g.fillStyle = sunk ? '#ff9a6a' : '#bdf0ee'; const n = 64; for (let i = 1; i < n; i++) { at(o, i / n * o.T, q); if (Math.hypot(q.x, q.y) < SUN) break; g.globalAlpha = .9 * (1 - i / n * .62); g.beginPath(); g.arc(this.sx(q.x), this.sy(q.y), 1.9 - i / n * .7, 0, TAU); g.fill(); } g.globalAlpha = 1; }
     const v = Math.hypot(hx - x, hy - y) || 1, nx = -(hy - y) / v * this.k * .9, ny = (hx - x) / v * this.k * .9; g.strokeStyle = '#e8c87e'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + nx, y + ny); g.lineTo(hx, hy); g.lineTo(x - nx, y - ny); g.stroke();
     g.globalCompositeOperation = 'lighter'; const s = this.k * 1.9; g.drawImage(sprite('#a9e4ec'), hx - s, hy - s, s * 2, s * 2); g.globalCompositeOperation = 'source-over';
