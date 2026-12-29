@@ -3,13 +3,13 @@ static class Program {
   // minutes after the one before. The tuner turns this rhythm into prices
   static readonly (string, double)[] Rhythm = {
     ("sling1", .38), ("glass1", .5), ("moon", .8), ("porch1", 1.0), ("polish1", 1.15), ("detent", 1.3), ("pair", 1.5), ("tail", 1.6), ("bell", 1.7), ("wind", 2.3),
-    ("cinder", 1), ("verdigris", 2.8), ("tune", 3), ("marl", 3.3), ("arm", 3.5), ("gems", 3.6), ("wind", 3.6), ("guest", 1), ("glass2", 3.4), ("sling2", 3.6), ("skip", 3.6), ("felt", 3.6), ("wind", 3.6),
-    ("bellows", 1), ("rings", 3.5), ("train", 3.6), ("trip", 3.6), ("porch2", 3.6), ("hush", 3.7), ("wind", 3.7), ("arm2", 1), ("moons", 3.6), ("heavy", 3.6), ("polish2", 3.7), ("long", 3.7), ("wind", 3.7),
-    ("ember", 1), ("sling3", 3.6), ("lens", 3.6), ("eight", 3.7), ("glass3", 3.7), ("wind", 3.7), ("away", 1), ("split", 3.6), ("polish3", 3.7), ("chorus", 3.7), ("wind", 3.7),
-    ("trumpet", 1), ("echo", 3.5), ("lamp", 3.6), ("patience", 3.7), ("everyone", 3.7), ("oldice", 6) };
+    ("cinder", 1.3), ("verdigris", 2.8), ("tune", 3), ("marl", 3.3), ("arm", 3.5), ("gems", 3.8), ("wind", 3.8), ("guest", 3), ("glass2", 3.4), ("sling2", 3.8), ("skip", 3.8), ("felt", 3.8), ("wind", 3.8),
+    ("bellows", 1.3), ("rings", 3.5), ("train", 3.8), ("trip", 3.8), ("porch2", 3.8), ("hush", 3.9), ("wind", 3.9), ("arm2", 3), ("moons", 3.8), ("heavy", 3.8), ("polish2", 3.9), ("long", 3.9), ("wind", 3.9),
+    ("ember", 1.3), ("sling3", 3.8), ("lens", 3.8), ("eight", 3.9), ("glass3", 3.9), ("wind", 3.9), ("away", 3), ("split", 3.8), ("polish3", 3.9), ("chorus", 3.9), ("wind", 3.9),
+    ("trumpet", 3.2), ("echo", 4.5), ("lamp", 5.5), ("patience", 5), ("everyone", 4.8), ("oldice", 3.8) };
   static int Main(string[] a) {
     string m = a.Length > 0 ? a[0] : "test"; if (m == "bench") { Tests.Bench(); return 0; } if (m == "test") return Tests.Run() > 0 ? 1 : 0;
-    if (m == "tune") { var p = new Player("careful", 42) { Due = Rhythm.ToList(), PlanScale = a.Length > 1 ? double.Parse(a[1]) : 1 }; p.Play(6 * 3600); Print(p, Console.Out, true); Write(p); return 0; }
+    if (m == "tune") { var p = new Player("careful", 42) { Due = Rhythm.ToList(), PlanScale = a.Length > 1 ? double.Parse(a[1]) : 1 }; p.Play(4 * 3600); Print(p, Console.Out, true); Write(p); return 0; }
     var seeds = new ulong[] { 1, 2, 3 }; var ps = new List<Player>(); foreach (var k in new[] { "careful", "sloppy", "idle" }) foreach (var sd in seeds) if (a.Length < 2 || a[1] == k) ps.Add(new Player(k, sd)); Parallel.ForEach(ps, p => p.Play(p.Kind == "idle" ? 1e9 : 12 * 3600)); return Report(ps, a.Contains("-v"));
   }
   static void Print(Player p, TextWriter o, bool all) { double last = 0; foreach (var (t, w) in p.Log) { if (w == "") continue; o.WriteLine($"  {Player.Clock(t),9}  +{(t - last) / 60:0.0} min  {w}"); last = t; } }

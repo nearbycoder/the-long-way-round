@@ -80,7 +80,7 @@ public sealed partial class Sim {
     aim.v0 = v; aim.power = power; aim.angle = angle; aim.comesHome = flyFate == "home"; aim.fate = flyFate == "late" ? "unknown" : flyFate; aim.teeth = aim.comesHome ? Teeth(flyT) : 0; aim.note = aim.comesHome ? NoteOf(aim.teeth) : 0; aim.tuneWorld = aim.comesHome && pTune ? TuneOf(aim.teeth, out _, out _) : -1; aim.inTune = aim.tuneWorld >= 0;
     if (aim.comesHome) { V2 gap = K.Home - buf[bufN - 1]; for (int i = 1; i < bufN; i++) buf[i] = buf[i] + gap * Ease(Math.Min(1, i * M / flyT)); }
     aim.path = buf; aim.count = bufN; bool dark = S.act >= 5 && foundN < 7; int see = dark ? 14 : glass == 0 ? 46 : glass == 3 ? MaxPts : 135; aim.shown = Math.Min(bufN, see); aim.hum = hum; aim.pan = pan; double range = Has("trumpet") ? 22 : 11;
-    for (int k = 0; k < 7; k++) { hum[k] = 0; } for (int i = 2; i < Worlds.Count; i++) { int l = lostIx[i]; if (l < 0 || !Worlds[i].dark || humD[l] > 1e8) continue; double d = Math.Sqrt(humD[l]) - Worlds[i].radius; hum[l] = (float)Math.Pow(Math.Max(0, Math.Min(1, 1 - (d - .6) / range)), 1.4); pan[l] = (float)Math.Max(-1, Math.Min(1, humP[l].x / 45)); }
+    for (int k = 0; k < 7; k++) { hum[k] = 0; } for (int i = 2; i < Worlds.Count; i++) { int l = lostIx[i]; if (l < 0 || !Sings(i) || humD[l] > 1e8) continue; double d = Math.Sqrt(humD[l]) - Worlds[i].radius; hum[l] = (float)Math.Pow(Math.Max(0, Math.Min(1, 1 - (d - .6) / range)), 1.4); pan[l] = (float)Math.Max(-1, Math.Min(1, humP[l].x / 45)); }
     return aim;
   }
   static int Teeth(double t) => Math.Max(3, (int)Math.Round(t / K.Tooth));

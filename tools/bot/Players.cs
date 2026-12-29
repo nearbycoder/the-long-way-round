@@ -12,7 +12,7 @@ sealed class Player {
   public List<(string id, double min)> Due; int due; double dueAt = -1; public Dictionary<string, double> Costs = new Dictionary<string, double>(); public double[] Keys = new double[7];
   static double Round2(double v) { if (v < 10) return Math.Max(5, Math.Floor(v)); double p = Math.Pow(10, Math.Floor(Math.Log10(v)) - 1); return Math.Floor(v / p) * p; }
   void Tune() {
-    if (due >= Due.Count) return; if (due == 0 && dueAt < 0) { foreach (var q in Catalog.Parts) q.cost = 1e290; for (int i = 0; i < 7; i++) Catalog.KeyTargets[i] = 1e290; } if (dueAt < 0) dueAt = T + Due[due].min * 60 * PlanScale; var (id, _) = Due[due]; double left = Math.Max(0, dueAt - T), hope = s.Glint + s.PerSecond * left;
+    if (due >= Due.Count) return; if (due == 0 && dueAt < 0) { foreach (var q in Catalog.Parts) q.cost = 1e290; for (int i = 0; i < 7; i++) Catalog.KeyTargets[i] = 1e290; } if (dueAt < 0) dueAt = T + Due[due].min * 60 * PlanScale; var (id, _) = Due[due]; double floor = 0; if (id != "wind") { int tr = Catalog.Part(id).tray; foreach (var c in Costs) if (Catalog.Part(c.Key).tray == tr) floor = Math.Max(floor, c.Value * 1.12); } double left = Math.Max(0, dueAt - T); if (left <= 0 && s.Glint < floor) left = 2; double hope = s.Glint + s.PerSecond * left;
     if (id == "wind") { Catalog.KeyTargets[s.S.winds] = left > 0 ? Math.Max(s.S.runGlint * 1.02 + 1, 1) : Round2(s.S.runGlint); if (left <= 0) { Keys[s.S.winds] = Catalog.KeyTargets[s.S.winds]; due++; dueAt = -1; } return; }
     var p = Catalog.Part(id); if (left > 0 || s.State(id) != PartState.Priced || (id == "oldice" && s.S.found.Count < 7)) { p.cost = Math.Max(hope, s.Glint * 1.05 + 1); if (left <= 0 && id != "oldice") p.cost = hope + 1; if (s.State(id) == PartState.Shape && (id != "oldice" || s.S.found.Count == 7)) s.S.seen.Add(id); if (p.pair != null) { Catalog.Part(p.pair).cost = p.cost; if (!s.S.seen.Contains(p.pair)) s.S.seen.Add(p.pair); } return; }
     p.cost = Round2(s.Glint); Costs[id] = p.cost; if (p.pair != null) { Catalog.Part(p.pair).cost = p.cost; Costs[p.pair] = p.cost; } due++; dueAt = -1;
@@ -43,10 +43,10 @@ sealed class Player {
     double st = .1; for (int i = 0; i < (Careful ? 20 : 5); i++) { double a = ba + st * (r.NextDouble() - .5) * 2, p = Math.Min(1, Math.Max(.3, bp + st * .4 * (r.NextDouble() - .5) * 2)); float h = (float)Loud(a, p); if (h > bh) { bh = h; ba = a; bp = p; } else st *= .9; }
     s.Throw(ba, bp); nextThrow = T + (Careful ? 8 + 4 * r.NextDouble() : 7 + 6 * r.NextDouble());
   }
-  public void Play(double limit) {
+  public bool Trace; public void Play(double limit) {
     double session = 0; windAt = -1; while (T < limit && Fail == null) {
       if (Idle && session >= 600) { session = 0; Days += .25; if (Days > 400) break; double off = 6 * 3600 - 600; string save = s.Save(); s = Sim.Load(save); s.Away(off); s.TakeAwayGift(0); }
-      if (Due != null) Tune(); Throw(); Shop(); double dt = .25; Step(dt); session += dt;
+      if (Due != null) Tune(); if (Trace && s.S.parts.Contains("oldice") && (int)(T * 4) % 40 == 0 && T < 9999 * 9) Console.WriteLine($"{T} gather {s.Gathering} ready {s.S.lastReady} comets {s.S.comets.Count} flying {s.Flying} rested {s.Rested.Count}"); Throw(); Shop(); double dt = .25; Step(dt); session += dt;
       if (s.S.lastThrown && !s.S.finished) { Note("THE LAST THROW", true); ActAt[6] = T; for (int i = 0; i < 90; i++) Step(1); s.Ending(); Step(1); Done = s.S.finished && s.S.comets.Count > 0; for (int i = 0; i < 300; i++) Step(1); return; }
     }
     if (Fail == null) Fail = "ran out of time in act " + s.S.act + " with " + s.S.found.Count + " worlds found, " + Fmt.Num(s.Glint) + " glint";
