@@ -1,0 +1,9 @@
+{
+  "product": "The Long Way Round",
+  "slug": "the-long-way-round",
+  "id": "com.nearbycoder.thelongwayround",
+  "version": "1.0.0",
+  "company": "Nearbycoder",
+  "orientation": "any",
+  "scenes": []
+}
