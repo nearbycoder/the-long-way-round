@@ -16,6 +16,18 @@ case "${1:-}" in
       echo "new release key in ~/idle8/keys/$S: keep a copy of that folder" >&2
     fi
     printf 'export KIT_KEYSTORE=%q KIT_KEYPASS=%q\n' "$K/release.keystore" "$(cat "$K/release.pass")";;
+  scrub)       # Unity's IL2CPP leaves two source paths with the name of the home folder in libil2cpp.so. Same length, so nothing moves; then aligned and signed again
+    A="${2:?apk}"; S="${3:?slug}"; K="$HOME/idle8/keys/$S"; python3 - "$A" "$A.raw" "$HOME" <<'P'
+import sys,zipfile
+z=zipfile.ZipFile(sys.argv[1]); h=sys.argv[3].encode(); r=(b'/'+b'x'*len(h))[:len(h)]
+with zipfile.ZipFile(sys.argv[2],'w') as o:
+    for i in z.infolist():
+        if i.filename.startswith('META-INF/') and i.filename.rsplit('.',1)[-1] in ('RSA','SF','MF','EC','DSA'): continue
+        b=z.read(i); n=b.count(h+b'/'); b=b.replace(h+b'/',r+b'/')
+        if n: print('scrubbed',n,'folder names in',i.filename)
+        j=zipfile.ZipInfo(i.filename,i.date_time); j.compress_type=i.compress_type; j.external_attr=i.external_attr; o.writestr(j,b)
+P
+    "$B/zipalign" -f -P 16 4 "$A.raw" "$A.new"; "$B/apksigner" sign --ks "$K/release.keystore" --ks-key-alias release --ks-pass "file:$K/release.pass" --v4-signing-enabled false "$A.new"; mv "$A.new" "$A"; rm -f "$A.raw";;
   check)
     A="${2:?apk}"; [ -f "$A" ] || { echo "no such file: $A"; exit 1; }; bad=0; I=$("$B/aapt2" dump badging "$A" 2>/dev/null)
     echo "$I" | sed -nE "s/^package: name='([^']*)' versionCode='([^']*)' versionName='([^']*)'.*/package      \1\nversion      \3 (code \2)/p"; echo "$I" | sed -nE "s/^(minSdkVersion|targetSdkVersion|sdkVersion):'([^']*)'.*/\1 \2/p"; echo "ABIs        $(echo "$I" | sed -nE 's/^native-code://p')"
