@@ -24,7 +24,7 @@ class Mix:
         while m < ms[0] - 3: m += 12
         s.recent = [q for q in s.recent if q[0] > at - 1]; tog = sum(abs(q[0] - at) < .03 for q in s.recent)
         if any(abs(q[0] - at) < .03 and q[1] == (v, m) for q in s.recent) or tog >= (6 if shelf else 12): return
-        s.recent.append((at, (v, m))); s.busy *= np.exp(-1.6 * max(0, at - s.last)); s.last = max(at, s.last); b = min(ms, key=lambda q: abs(q - m)); crowd = 1 / np.sqrt(1 + .22 * max(0, s.busy - 3)) / (1 + .1 * tog)
+        s.recent.append((at, (v, m))); s.busy *= np.exp(-1.6 * max(0, at - s.last)); s.last = max(at, s.last); b = min(ms, key=lambda q: abs(q - m)); crowd = 1 / np.sqrt(1 + .9 * max(0, s.busy - 3)) / (1 + .1 * tog)
         s.put(wav(f'ins_{v}_{b}'), at + s.r.random() * .005, min(1, vol * TRIM[v] * crowd * s.r.uniform(.92, 1.06)), pan, 2 ** ((m - b + s.r.uniform(-.025, .025)) / 12)); s.busy += vol * (.35 if shelf else 1)
     def bed(s, n, a, b, vol, fi=3., fo=3.):
         x = wav(n); y = np.zeros_like(s.y); t = a - 0.0

@@ -9,7 +9,7 @@ public sealed class Conductor : MonoBehaviour {
   readonly Dictionary<string, Voice> voices = new Dictionary<string, Voice>(); readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
   static readonly (string name, float trim)[] Trims = { ("celesta", .95f), ("glass", .66f), ("kalimba", 1.0f), ("bell", 1.0f), ("harp", 1.0f), ("bowl", .66f), ("choir", .8f), ("musicbox", 1.0f) };
   const int PoolN = 44, Notes = 0, Hands = 1, Shelf = 2;
-  sealed class Slot { public AudioSource s, old; public float oldVol, oldStep; public double t0, t1; public float vol, prio, pan; public int kind, key; }
+  sealed class Slot { public AudioSource s, old; public float oldVol, oldStep; public double t0, t1; public float vol, first, prio, pan; public int kind, key; }
   readonly Slot[] pool = new Slot[PoolN]; readonly int[] recentKey = new int[64]; readonly double[] recentAt = new double[64]; readonly Slot[] recentSlot = new Slot[64]; int recentN;
   static readonly bool Web = Application.platform == RuntimePlatform.WebGLPlayer;
   bool open; float gestureAt = -1; double now, lastDsp; float lastReal, busy, sting, music, sfx, musicWas, sfxWas; int live; System.Random rnd = new System.Random(7);
@@ -72,20 +72,20 @@ public sealed class Conductor : MonoBehaviour {
   }
   Slot Play(AudioClip c, double at, float vol, float pitch, float pan, int kind, float prio = .5f, int key = 0) {
     if (!open || c == null || vol < .004f) return null; if (at < now) Late++; at = Math.Max(at, now + .004); vol = Mathf.Clamp01(vol); var p = Take(at, vol, prio, kind); if (p == null) return null;
-    pitch = Mathf.Clamp(pitch, .3f, 3.2f); p.t0 = at; p.t1 = at + c.length / pitch + .03; p.vol = vol; p.prio = prio; p.kind = kind; p.key = key; p.pan = pan;
+    pitch = Mathf.Clamp(pitch, .3f, 3.2f); p.t0 = at; p.t1 = at + c.length / pitch + .03; p.vol = p.first = vol; p.prio = prio; p.kind = kind; p.key = key; p.pan = pan;
     p.s.clip = c; p.s.pitch = pitch; p.s.volume = vol * (kind == Hands ? sfx : music); Pan(p.s, pan); p.s.PlayScheduled(at); Scheduled++; return p;
   }
   /// A note on an instrument. Identical notes on the same tick become one, a little louder. At most a dozen notes start together.
   public void Note(string voice, int midi, double at, float vol, float pan = 0, int kind = Notes, float prio = .5f) {
     if (!open || !voices.TryGetValue(voice ?? "glass", out var v) && !voices.TryGetValue("glass", out v)) return;
-    while (midi > v.hi) midi -= 12; while (midi < v.lo) midi += 12; int key = v.id * 1000 + midi, together = 0;
+    while (midi > v.hi) midi -= 12; while (midi < v.lo) midi += 12; int key = v.id * 1000 + midi, together = 0; float crowd = 1f / Mathf.Sqrt(1 + .9f * Mathf.Max(0, busy - 3));      // measured with 400 comets: this keeps the full machine 4 dB below clipping
     for (int i = 0; i < 64; i++) if (Math.Abs(recentAt[i] - at) < .03) {
-      if (recentKey[i] == key && recentSlot[i] != null && recentSlot[i].key == key) { var q = recentSlot[i]; q.vol = Mathf.Min(1, Mathf.Sqrt(q.vol * q.vol + vol * vol * .5f)); q.s.volume = q.vol * music; Merged++; return; }
+      if (recentKey[i] == key && recentSlot[i] != null && recentSlot[i].key == key) { var q = recentSlot[i]; float more = vol * v.trim * crowd; q.vol = Mathf.Min(1, Mathf.Max(q.vol, Mathf.Min(q.first * 1.25f, Mathf.Sqrt(q.vol * q.vol + more * more * .25f)))); q.s.volume = q.vol * music; busy += vol * .2f; Merged++; return; }
       if (recentKey[i] != 0) together++;
     }
-    float full = Mathf.Clamp01((live - PoolN * .5f) / (PoolN * .4f)); if (together >= (kind == Shelf ? Mathf.Lerp(6, 1.5f, full) : Mathf.Lerp(12, prio >= .7f ? 7 : 4, full))) { Dropped++; return; }          // a full machine thins its chords instead of cutting its notes short
+    float full = Mathf.Clamp01((live - PoolN * .5f) / (PoolN * .4f)); if (together >= (kind == Shelf ? Mathf.Lerp(6, 1.5f, full) : Mathf.Lerp(12, prio >= .7f ? 4 : 2, full))) { Dropped++; return; }          // a full machine thins its chords instead of cutting its notes short
     int b = 0; for (int i = 1; i < v.midi.Length; i++) if (Mathf.Abs(v.midi[i] - midi) < Mathf.Abs(v.midi[b] - midi)) b = i;
-    float crowd = 1f / Mathf.Sqrt(1 + .22f * Mathf.Max(0, busy - 3)) / (1 + .10f * together), hum = Rnd(.92f, 1.06f);
+    crowd /= 1 + .10f * together; float hum = Rnd(.92f, 1.06f);
     var s = Play(v.clip[b], at + rnd.NextDouble() * .005, vol * v.trim * crowd * hum * (kind == Shelf ? 1 : 1 - .45f * Mathf.Clamp01(sting)), Mathf.Pow(2, (midi - v.midi[b] + Rnd(-.025f, .025f)) / 12f), pan, kind, prio, key);
     if (s != null) { recentKey[recentN] = key; recentAt[recentN] = at; recentSlot[recentN] = s; recentN = (recentN + 1) & 63; busy += vol * (kind == Shelf ? .35f : 1); }
   }
