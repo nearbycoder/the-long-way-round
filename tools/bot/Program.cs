@@ -3,12 +3,13 @@ static class Program {
   // minutes after the one before. The tuner turns this rhythm into prices
   static readonly (string, double)[] Rhythm = {
     ("sling1", .38), ("glass1", .5), ("moon", .8), ("porch1", 1.0), ("polish1", 1.15), ("detent", 1.3), ("pair", 1.5), ("tail", 1.6), ("bell", 1.7), ("wind", 2.3),
-    ("cinder", 1.5), ("verdigris", 2.8), ("tune", 3), ("marl", 3.3), ("arm", 3.5), ("gems", 3.8), ("wind", 3.8), ("guest", 3.4), ("glass2", 3.4), ("sling2", 3.8), ("skip", 3.8), ("felt", 3.8), ("wind", 3.8),
-    ("bellows", 1.5), ("rings", 3.5), ("train", 3.8), ("trip", 3.8), ("porch2", 3.8), ("hush", 3.9), ("wind", 3.9), ("arm2", 3.4), ("moons", 3.8), ("heavy", 3.8), ("polish2", 3.9), ("long", 3.9), ("wind", 3.9),
-    ("ember", 1.6), ("sling3", 3.8), ("lens", 3.8), ("eight", 3.9), ("glass3", 3.9), ("wind", 3.9), ("away", 3.4), ("split", 3.8), ("polish3", 3.9), ("chorus", 3.9), ("wind", 3.9),
+    ("cinder", 2), ("verdigris", 3.2), ("tune", 3.4), ("marl", 3.6), ("arm", 3.7), ("gems", 3.8), ("wind", 3.8), ("guest", 3.6), ("glass2", 3.7), ("sling2", 3.8), ("skip", 3.8), ("felt", 3.8), ("wind", 3.8),
+    ("bellows", 2), ("rings", 3.7), ("train", 3.8), ("trip", 3.8), ("porch2", 3.8), ("hush", 3.9), ("wind", 3.9), ("arm2", 3.7), ("moons", 3.8), ("heavy", 3.8), ("polish2", 3.9), ("long", 3.9), ("wind", 3.9),
+    ("ember", 2), ("sling3", 3.8), ("lens", 3.8), ("eight", 3.9), ("glass3", 3.9), ("wind", 3.9), ("away", 3.7), ("split", 3.8), ("polish3", 3.9), ("chorus", 3.9), ("wind", 3.9),
     ("trumpet", 3.5), ("echo", 4.6), ("lamp", 4.8), ("patience", 4.4), ("everyone", 4), ("oldice", 4) };
   static int Main(string[] a) {
     string m = a.Length > 0 ? a[0] : "test"; if (m == "bench") { Tests.Bench(); return 0; } if (m == "test") return Tests.Run() > 0 ? 1 : 0;
+    if (m == "probe") { var qs = Enumerable.Range(1, 8).Select(i => new Player("careful", (ulong)i)).ToList(); double at = double.Parse(a[1]) * 60; Parallel.ForEach(qs, x => x.Play(at)); foreach (var q in qs) { var cs = q.s.S.comets.Where(c => c.state == CometState.Wired).OrderByDescending(c => c.lastPay / c.teeth).ToList(); double all = cs.Sum(c => c.lastPay / c.teeth), run = 0; int half = 0; foreach (var c in cs) { run += c.lastPay / c.teeth; half++; if (run > all / 2) break; } Console.WriteLine($"{q.s.S.seed}: winds {q.s.S.winds} parts {q.s.S.parts.Count} {Fmt.Num(q.s.PerSecond)}/s {cs.Count} comets, half of it from {half}, biggest chord {q.s.Stats("bestchord")}; " + string.Join("; ", cs.Take(6).Select(c => $"{c.teeth}t {c.lastPay / c.teeth / all:0%} {c.tuneP}:{c.tuneQ} {(c.tuneWorld < 0 ? "" : q.s.Worlds[c.tuneWorld].id)}"))); } return 0; }
     if (m == "tune") return Tune(a.Length > 1 ? int.Parse(a[1]) : 4);
     var seeds = a.Length > 2 && ulong.TryParse(a[2], out var one) ? new[] { one } : new ulong[] { 1, 2, 3 }; var ps = new List<Player>(); foreach (var k in new[] { "careful", "sloppy", "idle" }) foreach (var sd in seeds) if (a.Length < 2 || a[1] == k) ps.Add(new Player(k, sd)); Parallel.ForEach(ps, p => p.Play(p.Kind == "idle" ? 1e9 : 7 * 3600)); return Report(ps, a.Contains("-v"));
   }
