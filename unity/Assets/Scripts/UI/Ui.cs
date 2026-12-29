@@ -82,7 +82,7 @@ public sealed partial class Ui : MonoBehaviour {
 
   // --- every frame
   void Update() {
-    if (Game.I == null || Game.I.Sim == null) return; float dt = Mathf.Min(Time.unscaledDeltaTime, .1f); Size(); pointerHeld = Pointer.current != null && Pointer.current.press.isPressed;
+    if (Game.I == null || Game.I.Sim == null) return; float dt = Mathf.Min(Game.Dt, .1f); Size(); pointerHeld = Pointer.current != null && Pointer.current.press.isPressed;
     bool off = Game.Opt.hideUi && !AnyScene; if (off != handsOff) { handsOff = off; HudLayer.style.visibility = PaperLayer.style.visibility = DrawerLayer.style.visibility = ToastLayer.style.visibility = off ? Visibility.Hidden : Visibility.Visible; }
     if (off) { bool any = Pointer.current != null && Pointer.current.press.wasPressedThisFrame || Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame || Gamepad.current != null && (Gamepad.current.buttonSouth.wasPressedThisFrame || Gamepad.current.buttonEast.wasPressedThisFrame); if (any && !Tester.On) { Game.Opt.hideUi = false; } return; }
     Nav(dt); Hud.Tick(dt); Drawer.Tick(dt); Letters.Tick(dt); Menus.Tick(dt); Chime.Tick(); for (int i = 0; i < scenes.Count; i++) scenes[i].OnTick?.Invoke(dt);

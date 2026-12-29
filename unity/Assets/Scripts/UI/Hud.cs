@@ -29,7 +29,7 @@ public sealed class Hud {
     if (f > .004f) { p.lineWidth = 5; p.strokeColor = ready ? new Color(1, .93f, .66f) : new Color(.92f, .7f, .32f); p.BeginPath(); p.Arc(m, R, -90, -90 + 360 * Mathf.Min(.9999f, f)); p.Stroke(); }
   }
   void KeyPressed() { var s = Game.I.Sim; if (s.CanWind) ui.Winding.Begin(); else ui.Toast(s.S.act >= 5 && !s.S.finished ? "The key is done. Listen." : "The key fills as comets come home."); }
-  public void BuyWire() { var s = Game.I.Sim; if (Game.I.Phase != Phase.Play) return; if (s.BuyWire()) { didWire = true; bump = 1; Ui.Sound("wire"); slow = 0; } else { Ui.Sound("no"); wireBtn.style.translate = new Translate(5, 0); wireBtn.schedule.Execute(() => wireBtn.style.translate = StyleKeyword.Null).StartingIn(70); } }
+  public void BuyWire() { var s = Game.I.Sim; if (Game.I.Phase != Phase.Play) return; if (s.BuyWire()) { didWire = true; bump = 1; slow = 0; } else { Ui.Sound("no"); wireBtn.style.translate = new Translate(5, 0); wireBtn.schedule.Execute(() => wireBtn.style.translate = StyleKeyword.Null).StartingIn(70); } }
   public void WireTap(int id) {
     if (id == cardId) id = -1; cardId = id; Comet c = null; if (id >= 0) foreach (var x in Game.I.Sim.S.comets) if (x.id == id && x.state == CometState.Wired) c = x; card.Show(c != null); hooks.Show(c == null || !ui.Small); if (c == null) { cardId = -1; return; } Ui.Sound("tick");
     cardA.text = c.teeth + " teeth" + (c.size > 0 ? ", heavy" : ""); string n = Game.Opt.notation ? " Its note is " + Degree[((c.note % 12) + 12) % 12] + "." : ""; var w = c.tuneWorld >= 0 && c.tuneWorld < Game.I.Sim.Worlds.Count ? " In tune with " + Game.I.Sim.Worlds[c.tuneWorld].name + ", " + c.tuneP + " to " + c.tuneQ + "." : "";
