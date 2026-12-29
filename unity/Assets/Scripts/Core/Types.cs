@@ -77,6 +77,11 @@ public enum CometState { Flying, Wired, Leaving, Gone }
   public int note; public int tuneWorld = -1; public int tuneP, tuneQ;    // in tune with that world at p:q
   public double basket; public long homes; public double lastPay; public int train; // train: offset index in Round in Three
   public double lit;                                                // time of the last homecoming, for glow
+  // The whole flight is worked out at the moment of the throw and played back, so the aim line never lies: path holds it, dur is its length
+  public double dur; public string fate = ""; public int fateWorld = -1; public int lead;   // lead: id of the comet that owns the wire (its own id unless it is a follower in a train)
+  public double angle, power;
+  [NonSerialized] public uint inside, fired; [NonSerialized] public long due; [NonSerialized] public bool brushed, lensed, tripped, eighted, wrap;
+  [NonSerialized] public double[] sweep; [NonSerialized] public double warpA, warpB, coolTail, coolAway, splitAt; [NonSerialized] public V2 splitP, splitV; [NonSerialized] public int cell;
 }
 
 public enum WorldKind { Sun, Home, Moon, Inner, Giant, Child, Lost }
