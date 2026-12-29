@@ -19,7 +19,7 @@ gfx() { SIZE=1920x1080 play "new; $Q; hideui 1; ${GFXVIEW:-act 3 16; wait 5; cam
 # plays one script and encodes every scene while the next one is being filmed
 reel() { local size=$1 script=$2 n p; shift 2; (SIZE=$size play "$script") & p=$!; for n in "$@"; do while kill -0 $p 2>/dev/null && ! [ -s "$W/$n/notes.txt" ]; do sleep 1; done; [ -d "$W/$n" ] || { sleep 1; continue; }; sleep .5; enc "$n"; done; wait $p; }
 film() {
-  reel 1600x900 "new; $Q; hideui 1; act 3 20; cover -.34 0; wait 6; film hero 12 30; cover 0 0; act 2 12; wait 5; film loop 9 30; quit" hero loop; mv "$W/hero.mp4" "$CAP/hero.mp4"
+  reel 1600x900 "new; $Q; hideui 1; act 3 20; cover -.34 0; wait 6; film hero 12 30; cover 0 0; act 2 12; wait 5; film loop 9 30; quit" hero loop; ffmpeg -v error -y -i "$W/hero.mp4" -an -c:v libx264 -preset medium -crf 24 -maxrate 5M -bufsize 10M -pix_fmt yuv420p -movflags +faststart "$CAP/hero.mp4" </dev/null
   # the last second fades into the second before the first frame, so the loop has no jump to see
   ffmpeg -v error -y -i "$W/loop.mp4" -filter_complex "[0]split[a][b];[a]trim=1:9,setpts=PTS-STARTPTS[m];[b]trim=0:1,setpts=PTS-STARTPTS[h];[m][h]xfade=transition=fade:duration=1:offset=7,scale=1280:720,format=yuv420p" -an -c:v libx264 -preset slow -crf 23 -maxrate 3400k -bufsize 7M -movflags +faststart "$CAP/loop.mp4" </dev/null; echo "  loop $(du -h "$CAP/loop.mp4" | cut -f1)"
 }
@@ -29,12 +29,12 @@ trailer() {      # 45 s, cut on the music: throw at 2 s, the wire at 5.4 s, a ne
   mkdir -p "$W/s1"; i=0; for f in "$W"/a[0-9][0-9]/*.jpg; do mv "$f" "$W/s1/$(printf %05d $i).jpg"; i=$((i + 1)); done; rm -rf "$W"/a[0-9][0-9]; enc s1; splice
 }
 splice() {
-  local a=() f="" i n=0 at=(0 8 12 16 20 24 32 40) len=(8 4 4 4 4 8 8 5); for i in 1 2 3 4 5 6 7 8; do [ -s "$W/s$i.mp4" ] || { echo "scene $i is missing"; return 1; }; a+=(-i "$W/s$i.mp4"); f+="[$n:v]trim=0:${len[$n]},setpts=PTS-STARTPTS,fps=30,tpad=stop_mode=clone:stop_duration=1,trim=0:${len[$n]},scale=1920:1080,setsar=1[v$n];"; n=$((n + 1)); done
+  local a=() f="" i n=0 at=(0 8 12 16 20 24 32 40) len=(8 4 4 4 4 8 8 5); for i in 1 2 3 4 5 6 7 8; do [ -s "$W/s$i.mp4" ] || { echo "scene $i is missing"; return 1; }; a+=(-i "$W/s$i.mp4"); f+="[$n:v]trim=0:${len[$n]},setpts=PTS-STARTPTS,fps=30,tpad=stop_mode=clone:stop_duration=1,trim=0:${len[$n]},scale=1600:900,setsar=1[v$n];"; n=$((n + 1)); done
   for i in 0 1 2 3 4 5 6 7; do f+="[v$i]"; done
-  ffmpeg -v error -y "${a[@]}" -loop 1 -framerate 30 -t 5 -i tools/site/title.png -i audio/trailer.ogg -filter_complex "${f}concat=n=8:v=1[c];[8]format=rgba,fade=in:st=0:d=.8:alpha=1,setpts=PTS+40/TB[t];[c][t]overlay=eof_action=pass,fade=in:st=0:d=.5,fade=out:st=44.2:d=.8,format=yuv420p[v]" -map "[v]" -map 9:a -t 45 -c:v libx264 -preset medium -crf 18 -c:a aac -b:a 192k "$CAP/trailer.mp4" </dev/null; echo "  trailer $(du -h "$CAP/trailer.mp4" | cut -f1)"
+  ffmpeg -v error -y "${a[@]}" -loop 1 -framerate 30 -t 5 -i tools/site/title.png -i audio/trailer.ogg -filter_complex "${f}concat=n=8:v=1[c];[8]scale=1600:900,format=rgba,fade=in:st=0:d=0.8:alpha=1,setpts=PTS+40/TB[t];[c][t]overlay=eof_action=pass,fade=in:st=0:d=0.5,fade=out:st=44.2:d=0.8,format=yuv420p[v]" -map "[v]" -map 9:a -t 45 -c:v libx264 -preset medium -crf 21 -maxrate 7M -bufsize 14M -movflags +faststart -c:a aac -b:a 192k "$CAP/trailer.mp4" </dev/null; echo "  trailer $(du -h "$CAP/trailer.mp4" | cut -f1)"
 }
 use() {
   mkdir -p docs/graphics; local f; for f in "$CAP"/gfx/*.png; do [ -s "$f" ] || continue; magick "$f" -resize '1280x>' -strip -quality 84 "docs/graphics/$(basename "${f%.png}").webp"; done
-  CAPTURES="$CAP" tools/site/build.sh "${1:-}"
+  READY=1 CAPTURES="$CAP" tools/site/build.sh "${1:-}"
 }
 case "${1:-all}" in all) stills; gfx; film; trailer; use --force;; stills|gfx|film|trailer|splice) "$1";; use) use "${2:-}";; *) sed -n 2,8p "$0"; exit 1;; esac
