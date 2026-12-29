@@ -22,7 +22,7 @@ Shader "LongWay/Wire" {
         float4 r3 = LOAD_TEXTURE2D_LOD(_Comets, int2(s, 3), 0), a = Pt(n - 1 + 256, row), b = Pt(n, row), c = Pt(n + 1, row); if (n == 256) { b.z = 1; b.w = 1; } if (n == 0) { b.z = 0; b.w = 0; }
         float2 t = normalize(c.xy - a.xy + 1e-6), nn = float2(-t.y, t.x); float3 p = float3(b.xy + nn * Wob(b.w, r2, r3, r5.x) * sqrt(_Scale), 0), T = float3(t, 0);
         float3 e = normalize(_WorldSpaceCameraPos - p), sd = normalize(cross(T, e)); float upx = UnitsPerPx(TransformWorldToHClip(p).w);
-        float want = _Halo > .5 ? .34 * _Scale : .042 * lerp(1, 1.25, r5.w) * sqrt(_Scale), hw = max(want, upx * .62); o.px = float2(hw / upx, saturate(want / hw)); hw += upx * .7;
+        float want = _Halo > .5 ? .34 * _Scale : .042 * lerp(1, 1.25, r5.w) * sqrt(_Scale), hw = max(want, upx * .62); o.px = float2(hw / upx, saturate(want / hw)); hw += upx * .7; if (_Halo > .5) hw *= step(frac(r2.x - b.z + 1) * r5.x, 2.6); /* only the part still lit costs anything */
         p += sd * i.p.y * hw; o.pos = TransformWorldToHClip(p); o.w = p; o.t = T; o.sd = sd; o.u = float4(i.p.y * hw / upx, b.z, b.w, 0); o.r2 = r2; o.r3 = r3; o.r5 = r5; o.tint = LOAD_TEXTURE2D_LOD(_Comets, int2(s, 4), 0); return o;
       }
       half4 frag(V i) : SV_Target {
