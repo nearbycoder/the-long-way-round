@@ -40,7 +40,7 @@ public sealed partial class Ui : MonoBehaviour {
   public bool Blocks(Vector2 px) {
     if (Game.Opt.hideUi && !AnyScene) return true; if (AnyScene) return true; var p = Root.panel; if (p == null) return false; var v = p.Pick(ToPanel(px)); return v != null && v != Root && v != Doc.rootVisualElement;
   }
-  int scoped = -9; bool WantsKeys() { bool on = AnyScene || Drawer.Open || Hud.Focused; if (on) scoped = Time.frameCount; return on || Time.frameCount - scoped < 3; }   // the key that closed something must not also throw
+  int scoped = -9; bool WantsKeys() { bool on = AnyScene || Drawer.Open || Hud.Focused || Hud.CardKeys; if (on) scoped = Time.frameCount; return on || Time.frameCount - scoped < 3; }   // the key that closed something must not also throw
   public bool AnyScene => scenes.Count > 0;
 
   // --- scenes: things that take over the table for a while
@@ -49,7 +49,7 @@ public sealed partial class Ui : MonoBehaviour {
   public Scene Top => scenes.Count > 0 ? scenes[scenes.Count - 1] : null;
 
   // --- the focus frame
-  VisualElement Scope => AnyScene ? Top.Root : Drawer.Open ? Drawer.Panel : HudLayer;
+  VisualElement Scope => AnyScene ? Top.Root : Drawer.Open ? Drawer.Panel : Hud.CardKeys ? Hud.Card : HudLayer;
   public void Cursor(VisualElement v) { if (cursor == v) return; cursor?.RemoveFromClassList("focus"); cursor = v; if (v == null) return; v.AddToClassList("focus"); for (var p = v.parent; p != null; p = p.parent) if (p is ScrollView sv) { sv.ScrollTo(v); break; } (v as Btn)?.OnFocus?.Invoke(); }
   public bool HasCursor => cursor != null && cursor.panel != null;
   static bool Shown(VisualElement v) { for (; v != null; v = v.parent) if (v.resolvedStyle.display == DisplayStyle.None || !v.enabledSelf || v.resolvedStyle.visibility == Visibility.Hidden) return false; return true; }
@@ -63,12 +63,12 @@ public sealed partial class Ui : MonoBehaviour {
   float rep; Vector2 heldDir; float holdKey; bool padHold;
   void Nav(float dt) {
     var k = Keyboard.current; var g = Gamepad.current; bool typing = cursor is TextField || Root.panel?.focusController?.focusedElement is TextElement; Vector2 d = Vector2.zero; bool ok = false, okHeld = false, back = false;
-    if (g != null) { if (g.startButton.wasPressedThisFrame) { KeysLast = true; if (AnyScene) Back(); else Menus.OpenBook("settings"); return; } if (g.buttonEast.wasPressedThisFrame) back = true; if (g.buttonNorth.wasPressedThisFrame && !AnyScene) { KeysLast = true; Drawer.Toggle(); return; } if (g.buttonWest.wasPressedThisFrame && !AnyScene) Hud.BuyWire(); if (g.selectButton.wasPressedThisFrame && !AnyScene) { KeysLast = true; if (Game.I.Sim.CanWind) Winding.Begin(); else Menus.OpenBook("shelf"); return; } if (Drawer.Open && !AnyScene) { if (g.leftShoulder.wasPressedThisFrame) Drawer.Tray(Drawer.Shown - 1); if (g.rightShoulder.wasPressedThisFrame) Drawer.Tray(Drawer.Shown + 1); } }
+    if (g != null) { if (g.startButton.wasPressedThisFrame) { KeysLast = true; if (AnyScene) Back(); else Menus.OpenBook("settings"); return; } if (g.buttonEast.wasPressedThisFrame) back = true; if (g.buttonNorth.wasPressedThisFrame && !AnyScene) { KeysLast = true; Drawer.Toggle(); return; } if (g.buttonWest.wasPressedThisFrame && !AnyScene) Hud.BuyWire(); if (g.selectButton.wasPressedThisFrame && !AnyScene) { KeysLast = true; if (Game.I.Sim.CanWind) Winding.Begin(); else Menus.OpenBook("shelf"); return; } if (!Drawer.Open && !AnyScene) { if (g.leftShoulder.wasPressedThisFrame) { KeysLast = true; Hud.NextWire(-1); return; } if (g.rightShoulder.wasPressedThisFrame) { KeysLast = true; Hud.NextWire(1); return; } } if (Drawer.Open && !AnyScene) { if (g.leftShoulder.wasPressedThisFrame) Drawer.Tray(Drawer.Shown - 1); if (g.rightShoulder.wasPressedThisFrame) Drawer.Tray(Drawer.Shown + 1); } }
     if (k != null) {
-      if (k.escapeKey.wasPressedThisFrame) { if (AnyScene || Drawer.Open) back = true; else if (!Game.I.Aiming) { Menus.OpenBook("settings"); return; } }
-      if (!typing && !AnyScene) { if (k.tabKey.wasPressedThisFrame || k.eKey.wasPressedThisFrame) { KeysLast = true; Drawer.Toggle(); return; } if (k.fKey.wasPressedThisFrame) Hud.BuyWire(); if (k.rKey.wasPressedThisFrame && Game.I.Sim.CanWind) { KeysLast = true; Winding.Begin(); return; } if (k.pKey.wasPressedThisFrame) { Menus.OpenBook("settings"); return; } if (Drawer.Open) for (int i = 0; i < 5; i++) if (k[Key.Digit1 + i].wasPressedThisFrame) Drawer.Tray(i + 1); }
+      if (k.escapeKey.wasPressedThisFrame) { if (AnyScene || Drawer.Open || Hud.CardKeys) back = true; else if (!Game.I.Aiming) { Menus.OpenBook("settings"); return; } }
+      if (!typing && !AnyScene) { if (k.tabKey.wasPressedThisFrame || k.eKey.wasPressedThisFrame) { KeysLast = true; Drawer.Toggle(); return; } if (k.fKey.wasPressedThisFrame) Hud.BuyWire(); if (k.cKey.wasPressedThisFrame && !Drawer.Open) { KeysLast = true; Hud.NextWire(k.shiftKey.isPressed ? -1 : 1); return; } if (k.nKey.wasPressedThisFrame) { KeysLast = true; Menus.OpenBook("letters"); return; } if (CameraRig.I) { float z = (k.minusKey.isPressed || k.numpadMinusKey.isPressed ? 1 : 0) - (k.equalsKey.isPressed || k.numpadPlusKey.isPressed ? 1 : 0); if (z != 0) CameraRig.I.UserZoom = Mathf.Clamp(CameraRig.I.UserZoom * Mathf.Exp(z * dt), .45f, 1.6f); } if (k.rKey.wasPressedThisFrame && Game.I.Sim.CanWind) { KeysLast = true; Winding.Begin(); return; } if (k.pKey.wasPressedThisFrame) { Menus.OpenBook("settings"); return; } if (Drawer.Open) for (int i = 0; i < 5; i++) if (k[Key.Digit1 + i].wasPressedThisFrame) Drawer.Tray(i + 1); }
     }
-    if (back) { Back(); return; } bool scoped = AnyScene || Drawer.Open; if (g != null && !scoped) { d = g.dpad.ReadValue(); ok = Hud.Focused && g.buttonSouth.wasPressedThisFrame; if (g.leftStick.ReadValue().magnitude > .3f) { if (Hud.Focused) Cursor(null); } }
+    if (back) { Back(); return; } bool scoped = AnyScene || Drawer.Open || Hud.CardKeys; if (g != null && !scoped) { d = g.dpad.ReadValue(); ok = Hud.Focused && g.buttonSouth.wasPressedThisFrame; if (g.leftStick.ReadValue().magnitude > .3f) { if (Hud.Focused) Cursor(null); } }
     if (scoped) {
       if (k != null && !typing) { d.x += (k.rightArrowKey.isPressed || k.dKey.isPressed ? 1 : 0) - (k.leftArrowKey.isPressed || k.aKey.isPressed ? 1 : 0); d.y += (k.upArrowKey.isPressed || k.wKey.isPressed ? 1 : 0) - (k.downArrowKey.isPressed || k.sKey.isPressed ? 1 : 0); ok |= k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame; okHeld |= k.enterKey.isPressed || k.spaceKey.isPressed; }
       if (g != null) { Vector2 s = g.dpad.ReadValue() + g.leftStick.ReadValue(); if (s.magnitude > .5f) d = s; ok |= g.buttonSouth.wasPressedThisFrame; okHeld |= g.buttonSouth.isPressed; float sy = g.rightStick.ReadValue().y; if (Mathf.Abs(sy) > .25f && cursor != null) for (var p = cursor.parent; p != null; p = p.parent) if (p is ScrollView sv) { sv.scrollOffset += new Vector2(0, -sy * dt * 700); break; } }
@@ -78,22 +78,31 @@ public sealed partial class Ui : MonoBehaviour {
     if (padHold && !okHeld) { padHold = false; (cursor as Btn)?.Release(true); } if (AnyScene) Top.Held = okHeld || pointerHeld;
   }
   bool pointerHeld;
-  public void Back() { Sound("page"); if (AnyScene) { if (Top.OnBack != null) Top.OnBack(); else Pop(Top); } else if (Drawer.Open) Drawer.Toggle(false); else Cursor(null); }
+  public void Back() { Sound("page"); if (AnyScene) { if (Top.OnBack != null) Top.OnBack(); else Pop(Top); } else if (Drawer.Open) Drawer.Toggle(false); else { Hud.WireTap(-1); Cursor(null); } }
 
   // --- every frame
   void Update() {
-    if (Game.I == null || Game.I.Sim == null) return; float dt = Mathf.Min(Game.Dt, .1f); Size(); if (AnyScene || Drawer.Open) scoped = Time.frameCount; pointerHeld = Pointer.current != null && Pointer.current.press.isPressed;
+    if (Game.I == null || Game.I.Sim == null) return; float dt = Mathf.Min(Game.Dt, .1f); Size(); if (AnyScene || Drawer.Open || Hud.CardKeys) scoped = Time.frameCount; pointerHeld = Pointer.current != null && Pointer.current.press.isPressed;
     bool off = Game.Opt.hideUi && !AnyScene; if (off != handsOff) { handsOff = off; HudLayer.style.visibility = PaperLayer.style.visibility = DrawerLayer.style.visibility = ToastLayer.style.visibility = off ? Visibility.Hidden : Visibility.Visible; }
     if (off) { bool any = Pointer.current != null && Pointer.current.press.wasPressedThisFrame || Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame || Gamepad.current != null && (Gamepad.current.buttonSouth.wasPressedThisFrame || Gamepad.current.buttonEast.wasPressedThisFrame); if (any && !Tester.On) { Game.Opt.hideUi = false; } return; }
     Nav(dt); Hud.Tick(dt); Drawer.Tick(dt); Letters.Tick(dt); Menus.Tick(dt); Chime.Tick(); for (int i = 0; i < scenes.Count; i++) scenes[i].OnTick?.Invoke(dt);
   }
   void Heard(Ev e) { Hud.Heard(e); Drawer.Heard(e); Letters.Heard(e); Menus.Heard(e); }
   void PhaseIs(Phase p) { Hud.PhaseIs(p); Menus.PhaseIs(p); if (p != Phase.Play) Drawer.Toggle(false); }
-  void NewSim() { Drawer.Reset(); Letters.Clear(); Hud.Reset(); Menus.NewSim(); }
+  void NewSim() { if (Winding.On) Winding.Close(); Drawer.Reset(); Letters.Clear(); Hud.Reset(); Menus.NewSim(); }
   void WireTap(int id) => Hud.WireTap(id);
   /// From the test script: ui drawer 2 | ui book settings | ui wind | ui letter act2 | ui close | ui away | ui credits
   void Say(string s) {
-    var w = s.Split(' '); string a = w.Length > 1 ? w[1] : ""; switch (w[0]) { case "drawer": Drawer.Toggle(true); if (a != "") Drawer.Tray(int.Parse(a)); if (w.Length > 2) Drawer.Select(w[2]); break; case "book": Menus.OpenBook(a == "" ? "settings" : a); break; case "wind": Winding.Begin(true); if (a != "") Winding.Jump(a); break; case "letter": Letters.Show(a); break; case "away": Menus.ShowAway(new AwayReport { seconds = 28000, credited = 28000, glint = 48200, homes = 3120, choices = new[] { "Everything in the jar", "Half the jar, and ten minutes of double homecomings", "Half the jar, and a visitor who waited" }, line = "3,120 homecomings. Nobody saw them, but they counted." }); break; case "toast": Toast(s.Substring(5)); break; case "close": while (AnyScene) Pop(Top); Drawer.Toggle(false); break; }
+    var w = s.Split(' '); string a = w.Length > 1 ? w[1] : ""; switch (w[0]) { case "drawer": Drawer.Toggle(true); if (a != "") Drawer.Tray(int.Parse(a)); if (w.Length > 2) Drawer.Select(w[2]); break; case "book": Menus.OpenBook(a == "" ? "settings" : a); break; case "wind": Winding.Begin(true); if (a != "") Winding.Jump(a); break; case "letter": Letters.Show(a); break; case "away": Menus.ShowAway(new AwayReport { seconds = 28000, credited = 28000, glint = 48200, homes = 3120, choices = new[] { "Everything in the jar", "Half the jar, and ten minutes of double homecomings", "Half the jar, and a visitor who waited" }, line = "3,120 homecomings. Nobody saw them, but they counted." }); break; case "toast": Toast(s.Substring(5)); break; case "close": while (AnyScene) Pop(Top); Drawer.Toggle(false); break;
+      case "key": Fake(a, w.Length > 2 ? float.Parse(w[2], System.Globalization.CultureInfo.InvariantCulture) : .08f, false); break; case "pad": Fake(a, w.Length > 2 ? float.Parse(w[2], System.Globalization.CultureInfo.InvariantCulture) : .08f, true); break; case "scroll": SceneLayer.Query<ScrollView>().ForEach(v => v.scrollOffset += new Vector2(0, float.Parse(a))); break; case "where": Debug.Log("TEST focus " + (cursor == null ? "nothing" : (cursor.Q<Label>()?.text ?? cursor.GetClasses().ToString())) + " scene " + (AnyScene ? leafName : Drawer.Open ? "drawer" : "table")); break; }
+  }
+
+  string leafName => Menus.Leaf;
+  /// Presses a key or a pad button as a hand would, so the script can play without a pointer.
+  void Fake(string name, float sec, bool pad) {
+    InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+    if (pad) { var g = Gamepad.current ?? InputSystem.AddDevice<Gamepad>(); InputSystem.QueueStateEvent(g, new UnityEngine.InputSystem.LowLevel.GamepadState((UnityEngine.InputSystem.LowLevel.GamepadButton)Enum.Parse(typeof(UnityEngine.InputSystem.LowLevel.GamepadButton), name, true))); Root.schedule.Execute(() => InputSystem.QueueStateEvent(g, new UnityEngine.InputSystem.LowLevel.GamepadState())).StartingIn((long)(sec * 1000)); }
+    else { var k = Keyboard.current ?? InputSystem.AddDevice<Keyboard>(); InputSystem.QueueStateEvent(k, new UnityEngine.InputSystem.LowLevel.KeyboardState((Key)Enum.Parse(typeof(Key), name, true))); Root.schedule.Execute(() => InputSystem.QueueStateEvent(k, new UnityEngine.InputSystem.LowLevel.KeyboardState())).StartingIn((long)(sec * 1000)); }
   }
 
   // --- small voices

@@ -56,6 +56,6 @@ public sealed class WindingUi {
       if (own) { var st = E.Div("").Through(); st.style.width = st.style.height = 34; st.style.backgroundImage = new StyleBackground(E.Skin("stamp")); st.style.unityBackgroundImageTintColor = new Color(.18f, .42f, .3f); top.Add(st); } else { var pr = E.Div("row").Through(); pr.Add(E.Text(p.cost.ToString(), "s4 num ink")); pr.Add(E.Icon("key", "")); pr.Q(className: "icon").style.unityBackgroundImageTintColor = Color.white; top.Add(pr); } pp.Add(E.Text(p.name, "s3 bold ink")); pp.Add(E.Text(p.line, "s2 ink")); if (own) pp.style.opacity = .82f; else if (!can) pp.style.opacity = .66f; }
     var go = E.Button("Let it run", Close, "green first"); go.style.marginTop = 12; go.style.minWidth = 170; col.Add(go); if (Ui.KeysLast) sc.Root.schedule.Execute(() => ui.Move(Vector2.zero)).StartingIn(60);
   }
-  void Close() { if (!On) return; step = Step.Off; hold = null; ui.Pop(sc); Game.I.TimeScale = 1; Game.I.SetPhase(Phase.Play); Ui.Sound("ratchet_2"); ui.Hud.Reset(); ui.Drawer.Reset(); }
+  public void Close() { if (!On) return; step = Step.Off; hold = null; ui.Pop(sc); Game.I.TimeScale = 1; Game.I.SetPhase(Phase.Play); Ui.Sound("ratchet_2"); ui.Hud.Reset(); ui.Drawer.Reset(); }
 }
 }

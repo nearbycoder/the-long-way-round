@@ -3,11 +3,11 @@ namespace LongWay {
 /// What is always on the bench: a brass counter with turning drums, the hooks your wires hang on, the winding key, the pull of the drawer. Makes no garbage while nothing changes.
 public sealed class Hud {
   readonly Ui ui; readonly VisualElement root, hooks, glow, grip, wireFill, winder, keyPic, keyArc, wires, counter, corner, pull; readonly Label perSec, wireCount, wirePrice, act, keyWord, hint, wireWord; readonly Btn wireBtn, pullBtn, keyBtn, book; readonly VisualElement hintBox, banner; readonly Label bannerTop, bannerName;
-  readonly Drums drums = new Drums(); readonly VisualElement card; readonly Label cardA, cardB; int cardId = -1; double lastPs = -1, lastCost = -1; int lastWires = -1, lastUsed = -1, lastAct = -1, lastPct = -1; float slow, turn, spin, bump, glowNow; bool ready, afford; public static readonly string[] Acts = { "", "One Planet", "The Inner Worlds", "The Giants", "Two Suns", "The Dark" }, Roman = { "", "I", "II", "III", "IV", "V" };
+  readonly Drums drums = new Drums(); readonly VisualElement card, pickLine; float[] pickPath; public VisualElement Card => card; public bool CardKeys => cardId >= 0 && byKeys; bool byKeys; readonly Label cardA, cardB; int cardId = -1; double lastPs = -1, lastCost = -1; int lastWires = -1, lastUsed = -1, lastAct = -1, lastPct = -1; float slow, turn, spin, bump, glowNow; bool ready, afford; public static readonly string[] Acts = { "", "One Planet", "The Inner Worlds", "The Giants", "Two Suns", "The Dark" }, Roman = { "", "I", "II", "III", "IV", "V" };
   static readonly string[] Degree = { "C", "C sharp", "D", "E flat", "E", "F", "F sharp", "G", "A flat", "A", "B flat", "B" };
   public bool Focused => ui.HasCursor && !ui.AnyScene && !ui.Drawer.Open;
   public Hud(Ui u) {
-    ui = u; root = E.Div("fill").Through(); u.HudLayer.Add(root);
+    ui = u; root = E.Div("fill").Through(); u.HudLayer.Add(root); u.Root.Insert(0, pickLine = E.Div("fill").Through()); pickLine.generateVisualContent += DrawPick;
     root.Add(counter = E.Div("counter").Through()); var st = E.Div("strip").Through(); counter.Add(st); var win = E.Div("window row").Through(); st.Add(win); win.Add(E.Icon("i_glint")); win.Q(className: "icon").style.marginRight = 5; win.Add(drums.Root);
     counter.Add(perSec = E.Text("", "s3 bold lit persec")); counter.Add(act = E.Text("", "s3 ital lit persec brass"));
     root.Add(wires = E.Div("wires").Through()); wires.Add(hooks = E.Div("hooks").Through()); for (int i = 0; i < 12; i++) hooks.Add(E.Div("hook").Through()); wires.Add(wireCount = E.Text("", "s2 bold lit")); wireCount.style.marginLeft = 3; wireCount.style.marginBottom = 3;
@@ -16,7 +16,7 @@ public sealed class Hud {
     keyBtn = new Btn(KeyPressed).Cls("bare winder"); winder = keyBtn; root.Add(keyBtn); var face = E.Div("fill").Through(); face.style.backgroundImage = new StyleBackground(E.Skin("round_black")); winder.Add(face); winder.Add(keyArc = E.Div("fill").Through()); keyArc.generateVisualContent += DrawArc; winder.Add(keyPic = E.Div("key").Through()); winder.Add(keyWord = E.Text("", "s2 bold lit word"));
     pullBtn = new Btn(() => ui.Drawer.Toggle()).Cls("pull"); pull = pullBtn; pullBtn.Quiet = true; pullBtn.Add(glow = E.Div("glowing").Through()); pullBtn.Add(grip = E.Div("grip").Through()); root.Add(pullBtn);
     root.Add(hintBox = E.Div("hint").Through()); hintBox.Add(hint = E.Text("", "ital"));
-    root.Add(card = E.Div("wirecard paper")); card.Add(cardA = E.Text("", "s4 hand ink")); card.Add(cardB = E.Text("", "s2 ink")); var r = E.Div("row"); r.style.marginTop = 6; r.Add(E.Button("Let it go", () => { if (cardId >= 0) { Game.I.Sim.LetGo(cardId); Ui.Sound("letgo"); } WireTap(-1); }, "green")); r.Add(E.Button("Keep", () => WireTap(-1))); card.Add(r); card.Show(false);
+    root.Add(card = E.Div("wirecard paper")); card.Add(cardA = E.Text("", "s4 hand ink")); card.Add(cardB = E.Text("", "s2 ink")); var r = E.Div("row"); r.style.marginTop = 6; r.Add(E.Button("Let it go", () => { if (cardId >= 0) { Game.I.Sim.LetGo(cardId); Ui.Sound("letgo"); } WireTap(-1); }, "green")); r.Add(E.Button("Keep", () => WireTap(-1), "last first")); card.Add(r); card.Show(false);
     root.Add(banner = E.Div("title").Through()); banner.style.top = Length.Percent(24); banner.Add(bannerTop = E.Text("", "s4 ital cream lit")); banner.Add(bannerName = E.Text("", "fell name")); banner.Add(E.Div("rule")); banner.AddToClassList("gone"); Reset();
   }
   public void Fit() { if (wires == null) return; bool p = ui.Portrait; wires.style.bottom = p ? 72 : 12; winder.style.bottom = p ? 72 : 16; card.style.bottom = p ? 190 : 130; winder.style.right = p ? 10 : 14; }
@@ -30,8 +30,13 @@ public sealed class Hud {
   }
   void KeyPressed() { var s = Game.I.Sim; if (s.CanWind) ui.Winding.Begin(); else ui.Toast(s.S.act >= 5 && !s.S.finished ? "The key is done. Listen." : "The key fills as comets come home."); }
   public void BuyWire() { var s = Game.I.Sim; if (Game.I.Phase != Phase.Play) return; if (s.BuyWire()) { didWire = true; bump = 1; slow = 0; } else { Ui.Sound("no"); wireBtn.style.translate = new Translate(5, 0); wireBtn.schedule.Execute(() => wireBtn.style.translate = StyleKeyword.Null).StartingIn(70); } }
+  /// Keys and pads step through the wires; the chosen one is drawn over the table.
+  public void NextWire(int d) { var l = Game.I.Sim.S.comets; if (Game.I.Phase != Phase.Play || l.Count == 0) { Ui.Sound("no"); return; } int at = l.FindIndex(x => x.id == cardId); for (int i = 1; i <= l.Count; i++) { int j = ((at < 0 && d < 0 ? 0 : at) + d * i + l.Count * 4) % l.Count; if (l[j].state == CometState.Wired && l[j].id != cardId) { WireTap(l[j].id); byKeys = true; ui.Cursor(card.Q(className: "last")); return; } } }
+  void DrawPick(MeshGenerationContext m) {
+    if (cardId < 0 || pickPath == null || !CameraRig.I) return; var p = m.painter2D; for (int pass = 0; pass < 2; pass++) { p.lineJoin = LineJoin.Round; p.lineWidth = pass == 0 ? 9 : 3; p.strokeColor = pass == 0 ? new Color(1, .8f, .4f, .28f) : new Color(1, .95f, .75f, .95f); p.BeginPath(); for (int i = 0; i + 1 < pickPath.Length; i += 4) { var q = ui.ToPanel(CameraRig.I.WorldToScreen(new Vector2(pickPath[i], pickPath[i + 1]))); if (i == 0) p.MoveTo(q); else p.LineTo(q); } p.ClosePath(); p.Stroke(); }
+  }
   public void WireTap(int id) {
-    if (id == cardId) id = -1; cardId = id; Comet c = null; if (id >= 0) foreach (var x in Game.I.Sim.S.comets) if (x.id == id && x.state == CometState.Wired) c = x; card.Show(c != null); hooks.Show(c == null || !ui.Small); if (c == null) { cardId = -1; return; } Ui.Sound("tick");
+    byKeys = false; if (id == cardId) id = -1; cardId = id; Comet c = null; if (id >= 0) foreach (var x in Game.I.Sim.S.comets) if (x.id == id && x.state == CometState.Wired) c = x; card.Show(c != null); hooks.Show(c == null || !ui.Small); pickPath = c?.path; pickLine.MarkDirtyRepaint(); if (c == null) { cardId = -1; ui.Cursor(null); return; } Ui.Sound("tick");
     cardA.text = c.teeth + " teeth" + (c.size > 0 ? ", heavy" : ""); string n = Game.Opt.notation ? " Its note is " + Degree[((c.note % 12) + 12) % 12] + "." : ""; var w = c.tuneWorld >= 0 && c.tuneWorld < Game.I.Sim.Worlds.Count ? " In tune with " + Game.I.Sim.Worlds[c.tuneWorld].name + ", " + c.tuneP + " to " + c.tuneQ + "." : "";
     cardB.text = "Pays " + Fmt.Num(c.lastPay) + " every " + (c.teeth * K.Tooth).ToString("0.#") + " seconds. Home " + Fmt.Num(c.homes) + (c.homes == 1 ? " time." : " times.") + w + n;
   }
@@ -53,6 +58,7 @@ public sealed class Hud {
     var g = Game.I; var s = g.Sim; if (g.Phase != Phase.Play && g.Phase != Phase.Winding) return; drums.Set(s.Glint); drums.Tick(dt); Teach(dt, s);
     float f = (float)s.KeyFill; ready = s.CanWind; float want = f * 720; turn = Mathf.Lerp(turn, want, 1 - Mathf.Exp(-dt * 3)); spin += dt; float pulse = ready ? 1 + .07f * Mathf.Sin(spin * 5.2f) : 1; if (Game.Opt.reducedMotion) pulse = 1;
     if (Mathf.Abs(turn - want) > .05f || ready) { keyPic.style.rotate = new Rotate(turn + (ready && !Game.Opt.reducedMotion ? Mathf.Sin(spin * 2.6f) * 9 : 0)); keyPic.style.scale = new Scale(new Vector2(pulse, pulse)); }
+    if (cardId >= 0) pickLine.MarkDirtyRepaint();
     if (bump > 0) { bump = Mathf.Max(0, bump - dt * 4); float b = 1 + bump * .035f; drums.Root.style.scale = new Scale(new Vector2(b, b)); }
     float gw = ui.Drawer.Affordable > 0 ? .5f + .3f * Mathf.Sin(spin * 3) : 0; glowNow = Mathf.Lerp(glowNow, gw, 1 - Mathf.Exp(-dt * 5)); if (glowNow > .004f || gw > 0) glow.style.opacity = glowNow;
     if ((slow -= dt) > 0) return; slow = .2f; double ps = s.PerSecond; if (Math.Abs(ps - lastPs) > lastPs * .002 + .001 || lastPs < 0) { lastPs = ps; perSec.text = ps <= 0 ? "" : Fmt.Num(ps) + " a second"; }
