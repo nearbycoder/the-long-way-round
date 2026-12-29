@@ -11,6 +11,7 @@ public sealed partial class Sim {
   public double Now => S.time; public double Glint => S.glint; public double PerSecond { get; private set; }
   /// How fast the machine runs: Step(dt) takes real seconds and advances Now by dt * Tempo.
   public double Tempo => keyTempo ? 1.25 : 1;
+  public double PorchRadius => porch; public double MaxSpeed => vmax;
   readonly Dictionary<string, Comet> byId = new Dictionary<string, Comet>(); ulong rng; long tick, gridDone; double secAt;
   const double Tick = K.Grid / 4; const int MaxComets = 400;
   // cached switches, so the inner loops never look at strings
@@ -206,18 +207,22 @@ public sealed partial class Sim {
   }
   void Pass(Comet c, int i, double d, V2 p, double g, double t) {
     var w = Worlds[i]; bool tuned = c.tuneWorld == i; int note = WorldNote(w); double near = Math.Max(0, Math.Min(1, 1 - (d - w.radius) / Math.Max(.1, reach[i] - w.radius)));
-    if (w.dark) { if (c.state == CometState.Wired && near < .5) return; Ping(c, i, near, p, g); return; }
+    if (w.dark) { if (c.state == CometState.Wired) { if (near < .6 || t < deafUntil) return; deafUntil = t + 60; } Ping(c, i, near, p, g); return; }
     Stat("passes"); double gift = w.gift * (S.mode == "fair" ? 1.5 : 1) * (tuned ? 2 : 1);
     if (w.kind == WorldKind.Moon) c.brushed = true; if (i == iHush) c.basket = c.basket * 2 + gift; else c.basket += gift; if (c.basket > 1e6) c.basket = 1e6;
-    double a = gift; if (pFelt) { a = gift * BasePay(Math.Max(3, c.teeth)) * homeMul * 1.5; Pay(a); }
-    Emit(EvKind.Pass, g, c.id, i, tuned ? 1 : 0, 0, note, .25 + .35 * near + (tuned ? .15 : 0), a, posAt[i]); Record(g, note, .4 + .2 * near, VoiceIx(w.voice));
-    if (pGems && near > .45) { double gem = BasePay(Math.Max(3, c.teeth)) * homeMul * .8 * (1 + gift); Pay(gem); Emit(EvKind.Gems, g, c.id, i, 3, 0, DegreeNote(18), .4, gem, p); }
-    if (i == iBellows && pRings && d < w.radius * 2.1) for (int s = 0; s < 6; s++) { double q = BasePay(Math.Max(3, c.teeth)) * homeMul * .5; Pay(q); int m = DegreeNote(4 + s * (mode.scale.Length > 5 ? 2 : 1)); Emit(EvKind.Ring, g + s * K.Grid, c.id, i, s, 6, m, .45 + .05 * s, q, p); Record(g + s * K.Grid, m, .5, 4); }
+    double a = gift; if (pFelt) { a = gift * BasePay(Math.Max(3, c.teeth)) * homeMul * 1.5; Pay(a); } Flash(i);
+    long gi = (long)Math.Round(g / K.Grid); var f = flash[i]; // however many comets, a world sounds once a tick: the others swell that note
+    if (f.g == gi) { if (f.at < Events.Count && Events[f.at].kind == EvKind.Pass && Events[f.at].world == i) { var e = Events[f.at]; e.amount += a; e.vel = Math.Min(1, e.vel + .06f); if (tuned) e.n = 1; Events[f.at] = e; } }
+    else { f.g = gi; f.at = Events.Count; flash[i] = f; Emit(EvKind.Pass, g, c.id, i, tuned ? 1 : 0, 0, note, .25 + .35 * near + (tuned ? .15 : 0), a, posAt[i]); Record(g, note, .4 + .2 * near, VoiceIx(w.voice)); }
+    if (pGems && near > .45) { double gem = BasePay(Math.Max(3, c.teeth)) * homeMul * .8 * (1 + gift); Pay(gem); gemPot += gem; if (gemG != gi) { gemG = gi; Emit(EvKind.Gems, g, c.id, i, 3, 0, DegreeNote(18), .4, gemPot, p); gemPot = 0; } }
+    if (i == iBellows && pRings && d < w.radius * 2.1) { double q = BasePay(Math.Max(3, c.teeth)) * homeMul * .5; Pay(q * 6); ringPot += q; if (gi >= ringG) { ringG = gi + 10; for (int s = 0; s < 6; s++) { int m = DegreeNote(4 + s * (mode.scale.Length > 5 ? 2 : 1)); Emit(EvKind.Ring, g + s * K.Grid, c.id, i, s, 6, m, .45 + .05 * s, ringPot, p); Record(g + s * K.Grid, m, .5, 4); } ringPot = 0; } }
   }
+  struct Fl { public long g; public int at; } Fl[] flash = new Fl[24]; double gemPot, ringPot; long gemG, ringG; void Flash(int i) { if (i >= flash.Length) Array.Resize(ref flash, i + 8); }
   static int VoiceIx(string v) => v == "glass" ? 1 : v == "kalimba" ? 2 : v == "bell" ? 3 : v == "harp" ? 4 : v == "bowl" ? 5 : v == "choir" ? 6 : v == "musicbox" ? 7 : 0;
 
   // ---------------------------------------------------------------- the dark
-  public int LostNeed(string id) => 4;
+  double deafUntil; // comets on their wires find things out there too, but only now and then: listening is better
+  public int LostNeed(string id) => 5;
   public int LostPings(string id) { S.pings.TryGetValue(id, out var n); return n; }
   void Ping(Comet c, int i, double near, V2 p, double g) {
     var w = Worlds[i]; int need = LostNeed(w.id), n = Math.Min(need, LostPings(w.id) + (pLamp ? 2 : 1)); S.pings[w.id] = n; double a = Math.Max(PerSecond * 2, 1); Pay(a);
@@ -296,7 +301,7 @@ public sealed partial class Sim {
   }
   public void Wind(string modeId) {
     if (!CanWind) return; int t = TurnsIfWound; var cyl = PreviewCylinder(); S.shelf.Add(cyl); if (S.shelf.Count > 12) S.shelf.RemoveAt(7); S.turns += t; S.allTurns += t; S.winds++; int act = S.winds >= 7 ? 5 : S.winds >= 5 ? 4 : S.winds >= 3 ? 3 : S.winds >= 1 ? 2 : 1; bool up = act > S.act; S.act = Math.Max(S.act, act);
-    var m = Catalog.Mode(modeId); S.mode = m != null && S.winds >= m.fromWind ? modeId : "fair"; S.comets.Clear(); S.glint = 0; S.runGlint = 0; S.wiresBought = 0; S.wires = 3 + (HasKey("wire1") ? 2 : 0) + (HasKey("wire2") ? 4 : 0); S.played = 0; guestOn = false; everyT = -1; recN = 0; Array.Clear(tailId, 0, tailId.Length); Rebuild();
+    var m = Catalog.Mode(modeId); S.mode = m != null && S.winds >= m.fromWind ? modeId : "fair"; S.comets.Clear(); S.glint = 0; S.runGlint = 0; S.wiresBought = 0; S.wires = 3 + (HasKey("wire1") ? 2 : 0) + (HasKey("wire2") ? 4 : 0); S.played = 0; guestOn = false; everyT = -1; recN = 0; Array.Clear(tailId, 0, tailId.Length); tailG = gemG = ringG = -1; Rebuild();
     int again = HasKey("again3") ? 10 : HasKey("again2") ? 5 : HasKey("again") ? 2 : 0; S.wires += 0; long g = GridOf(S.time) + 4; gridDone = Math.Min(gridDone, g - 1);
     for (int i = 0; i < again && i < cyl.best.Count; i++) { var b = cyl.best[i]; if (UsedWires >= S.wires) S.wires++; var c = new Comet { id = S.nextId++, state = CometState.Wired, teeth = b.teeth, path = b.path, size = pHeavy ? 1 : 0, phase0 = (g + i * 2) * K.Grid, due = g + i * 2, angle = b.angle, power = b.power, born = S.time }; c.lead = c.id; c.note = NoteOf(c.teeth); Tune(c); c.lastPay = CometPay(c, 1); S.comets.Add(c); }
     Emit(EvKind.Wound, S.time, 0, -1, S.winds, S.act); if (up) { Emit(EvKind.Act, S.time, m: S.act); Say("act" + S.act); } else Say("wind" + S.winds); Reveal(true); Estimate();
@@ -309,6 +314,7 @@ public sealed partial class Sim {
     r.seconds = seconds; r.credited = Math.Min(seconds, (HasKey("night") ? 48 : 12) * 3600.0); foreach (var c in S.comets) if (c.state == CometState.Wired) { long n = (long)(r.credited / (c.teeth * K.Tooth)); r.homes += n; }
     r.glint = Fin(PerSecond * r.credited); r.line = r.homes == 0 ? "Nothing was going round. It was very quiet." : r.homes == 1 ? "One comet came home. It did not mind." : Fmt.Num(r.homes) + " homecomings. Nobody saw them, but they counted."; away = r;
     if (r.credited > 3600 && S.act >= 5 && foundN < 7) { int k = (int)(r.credited / 7200) + 1; for (int i = 2; i < Worlds.Count && k > 0; i++) if (Worlds[i].dark) { S.pings[Worlds[i].id] = Math.Min(LostNeed(Worlds[i].id) - 1, LostPings(Worlds[i].id) + 2); k--; } }
+    if (seconds < 90) { Pay(r.glint); away = null; } // a glance at another tab: no ceremony
     return r;
   }
   public void TakeAwayGift(int choice) { if (away == null) return; double g = away.glint; away = null; if (choice == 1) { g *= .5; blessUntil = S.time + 600; } else if (choice == 2) { g *= .5; if (pGuest) guestNext = S.time + 2; } Pay(g); Stat("away"); }

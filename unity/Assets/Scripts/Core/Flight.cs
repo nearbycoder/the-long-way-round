@@ -118,7 +118,7 @@ public sealed partial class Sim {
   }
   public V2 CometPos(Comet c, double t) {
     if (c.state == CometState.Flying) return FlightPos(c, t - c.born); if (c.state == CometState.Leaving || c.state == CometState.Gone) return c.p + c.v * Math.Max(0, t - c.born);
-    if (!c.wrap && t <= c.phase0) return t > c.phase0 - 30 && c.train == 0 && c.homes == 0 && c.born < c.phase0 - .01 && c.dur > 0 ? FlightPos(c, t - c.born) : K.Home; return PathAt(c, Phase(c, t));
+    if (!c.wrap && t <= c.phase0) return t > c.phase0 - 30 && c.train == 0 && c.homes <= 1 && c.born < c.phase0 - .01 && c.dur > 0 ? FlightPos(c, t - c.born) : K.Home; return PathAt(c, Phase(c, t));
   }
   V2 PathVel(Comet c, double phase, double period) { const double e = 1e-3; V2 d = PathAt(c, phase + e) - PathAt(c, phase - e); return d * (1 / (2 * e * Math.Max(.1, period))); }
   public V2 CometVel(Comet c, double t) { if (c.state == CometState.Leaving || c.state == CometState.Gone) return c.v; const double h = .01; return (CometPos(c, t + h) - CometPos(c, t - h)) * (1 / (2 * h)); }
