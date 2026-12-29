@@ -1,7 +1,7 @@
 using System; using System.Collections.Generic; using LongWay.Core; using UnityEngine; using UnityEngine.InputSystem;
 namespace LongWay {
 /// Plays the machine. Every note is a recorded sample, scheduled on the audio clock; every level is decided here (browsers have no mixer).
-[DefaultExecutionOrder(-50)]
+[DefaultExecutionOrder(-50), UnityEngine.Scripting.Preserve]
 public sealed class Conductor : MonoBehaviour {
   public static Conductor I;
   // ---- instruments: one sample every four semitones. trim brings each voice to the same loudness
@@ -255,7 +255,7 @@ public sealed class Conductor : MonoBehaviour {
   public void Quiet(bool q) { AudioListener.pause = q; if (!q) lastReal = -99; }
 }
 /// Lives on the Game object so that the page's "Hidden" message reaches the ears as well: a hidden tab is silent.
-public sealed class Ears : MonoBehaviour { public void Hidden(string s) { if (Conductor.I) Conductor.I.Quiet(s == "1"); } }
+[UnityEngine.Scripting.Preserve] public sealed class Ears : MonoBehaviour { public void Hidden(string s) { if (Conductor.I) Conductor.I.Quiet(s == "1"); } }
 #if DEVELOPMENT_BUILD && !UNITY_WEBGL
 /// Development builds only: with TLWR_TAPE=<file.wav> in the environment everything the listener hears is written down, so the real mix can be measured.
 public sealed class Tape : MonoBehaviour {
