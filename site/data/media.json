@@ -1,1 +1,1 @@
-{"gfx":[],"acts":[],"parts":[],"ins":{"celesta":[50,54,58,62,66,70,74,78,82,86,90,94],"musicbox":[54,58,62,66,70,74,78,82,86,90,94]}}
+{"gfx":[],"acts":[],"parts":["arm","bell","detent","felt","gems","porch2","rings","sling1","steel","tail","trumpet"],"ins":{"celesta":[50,54,58,62,66,70,74,78,82,86,90,94],"musicbox":[54,58,62,66,70,74,78,82,86,90,94]}}

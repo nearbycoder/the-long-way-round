@@ -7,7 +7,7 @@
 # Everything goes to $CAP in memory. Frames are deleted as soon as each scene is encoded.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"; CAP="${CAP:-/dev/shm/tlwr-capture}"; W="$CAP/work"; mkdir -p "$CAP/gfx" "$W"; export HOMEDIR="$CAP/home"
-play() { LIMIT="${LIMIT:-170}" tools/play.sh "$1" "$W" ${PLAYER:-} | grep -v '^TEST \(shot\|state\|film\)' | cut -c1-400 || true; }
+play() { LIMIT="${LIMIT:-400}" tools/play.sh "$1" "$W" ${PLAYER:-} | grep -v '^TEST \(shot\|state\|film\)' | cut -c1-400 || true; }
 enc() { local n=$1; shift; [ -s "$W/$n/00000.jpg" ] || { echo "no frames for $n"; return 1; }; ffmpeg -v error -y -framerate 30 -i "$W/$n/%05d.jpg" -c:v libx264 -preset veryfast -crf 15 -pix_fmt yuv420p "$@" "$W/$n.mp4" </dev/null; rm -rf "${W:?}/$n"; echo "  $n $(du -h "$W/$n.mp4" | cut -f1)"; }
 Q="quality 3; opt textSize 1; opt shake 0"
 
