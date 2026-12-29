@@ -19,7 +19,7 @@ Shader "LongWay/Haze" {
           half a = Noise4L(p.xy * .017 + wind + z * .012, 0).r, b = Noise4L(p.xy * .051 - wind * 1.6 + z * .03, 0).g; half d = saturate(a * .85 + b * .5 - .42) * 1.9; d *= .35 + .65 * saturate((z + 3.2) / 3.4);
           float2 e = p.xy - _SunPos.xy; float d2 = dot(e, e) + (z - _SunPos.z) * (z - _SunPos.z) * .4; half att = 1 / (1 + d2 / (_SunPos.w * _SunPos.w * .55)); half s = SunShadow(p, _SunPos.xyz); half3 L = _SunCol.rgb * _TintFogA.rgb * att * lerp(.10, 1, s);
           if (two > .5) { e = p.xy - _Sun2Pos.xy; L += _Sun2Col.rgb * _TintFogA.rgb * lerp(.1, 1, SunShadow(p, _Sun2Pos.xyz)) / (1 + dot(e, e) / (_Sun2Pos.w * _Sun2Pos.w * .55)); }
-          half al = 1 - exp(-d * .42 / n * _FogR.z); c += T * al * (L * .62 + _TintFogB.rgb * .28); T *= 1 - al * .55;
+          half al = 1 - exp(-d * .17 / n * _FogR.z); c += T * al * (L * .62 + _TintFogB.rgb * .28); T *= 1 - al * .55;
         }
         return half4(c * _T10, (1 - T) * _T10);
       }

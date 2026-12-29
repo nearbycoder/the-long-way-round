@@ -22,13 +22,13 @@ public sealed class Look : MonoBehaviour {
   static readonly Pal[] Acts = {
     default,
     // I lamp gold on blue-black, teal cloud
-    P(C("FFC46B"), 5.2f, C("FFD9A0"), C("5C86B8"), C("7FC4E8"), C("FFD8A0"), C("16324A"), C("0C3A4A"), C("1F7F86"), C("C98A4A"), C("02050C"), .10f, 6, 10, 1.0f, 1.0f, .62f),
+    P(C("FFDDAA"), 4.4f, C("FFE6C4"), C("5C86B8"), C("7FC4E8"), C("FFD8A0"), C("16324A"), C("0C3A4A"), C("1F7F86"), C("C98A4A"), C("02050C"), .10f, 6, 10, 1.0f, 1.0f, .62f),
     // II verdigris and coral
-    P(C("FFB77A"), 5.4f, C("FFE0C0"), C("4C9A90"), C("8CF0CF"), C("FFCDB0"), C("123C3C"), C("0B4A44"), C("2F9C7E"), C("E0644A"), C("020B0C"), .10f, 8, 10, 1.05f, 1.0f, .62f),
+    P(C("FFD3AC"), 4.5f, C("FFE0C0"), C("4C9A90"), C("8CF0CF"), C("FFCDB0"), C("123C3C"), C("0B4A44"), C("2F9C7E"), C("E0644A"), C("020B0C"), .10f, 8, 10, 1.05f, 1.0f, .62f),
     // III amber and cream with violet
-    P(C("FFCE8A"), 6.0f, C("FFF0D0"), C("8A74C8"), C("C6A8FF"), C("FFE2B8"), C("2C2050"), C("2A1C5C"), C("6A44A8"), C("F0A04A"), C("06040F"), .12f, 6, 10, 1.1f, 1.05f, .6f),
+    P(C("FFE0B4"), 4.9f, C("FFF0D0"), C("8A74C8"), C("C6A8FF"), C("FFE2B8"), C("2C2050"), C("2A1C5C"), C("6A44A8"), C("F0A04A"), C("06040F"), .12f, 6, 10, 1.1f, 1.05f, .6f),
     // IV two suns: gold and ember
-    P(C("FFC870"), 5.6f, C("FFD8A8"), C("B85A50"), C("FF9A7A"), C("FFD0A0"), C("3A1622"), C("3C1024"), C("9A2C3C"), C("F0903A"), C("0A0306"), .10f, 8, 12, 1.15f, 1.0f, .64f),
+    P(C("FFDAA4"), 4.6f, C("FFD8A8"), C("B85A50"), C("FF9A7A"), C("FFD0A0"), C("3A1622"), C("3C1024"), C("9A2C3C"), C("F0903A"), C("0A0306"), .10f, 8, 12, 1.15f, 1.0f, .64f),
     // V ink: only what the comets bring
     P(C("FF6A2A"), .55f, C("9FB4D8"), C("30456A"), C("86A8E0"), C("8FA8D8"), C("070D1C"), C("050B1C"), C("122A4C"), C("3A5A86"), C("010207"), .18f, -18, 12, .7f, .34f, .85f),
     // the end: first light
