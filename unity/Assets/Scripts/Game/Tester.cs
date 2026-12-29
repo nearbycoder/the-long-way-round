@@ -86,6 +86,6 @@ public sealed class Tester : MonoBehaviour {
     s.S.act = act; s.S.winds = new[] { 0, 0, 1, 3, 5, 7 }[act]; foreach (var p in Catalog.Parts) if (p.tray <= act && !s.S.parts.Contains(p.id) && p.id != "oldice") { s.S.glint += s.Cost(p.id) + 1; if (!s.Buy(p.id)) { s.S.glint += 1e30; s.Buy(p.id); s.S.glint = 0; } }
     s.S.glint = 0; s.Events.Clear(); Fill(s, comets);
   }
-  public static void Fill(Sim s, int n) { s.S.wires = Math.Max(s.S.wires, n); var r = new System.Random(7); int guard = 0; while (s.S.comets.Count < n && guard++ < n * 4) { int want = s.S.act <= 1 ? 6 + r.Next(16) : s.S.act == 2 ? 6 + r.Next(30) : 8 + r.Next(50); if (s.BestAim(want, out double a, out double p)) { s.Throw(a + (r.NextDouble() - .5) * .9, p); for (int i = 0; i < 40; i++) s.Step(.5); } } s.Events.Clear(); }
+  public static void Fill(Sim s, int n) { s.S.wires = Math.Max(s.S.wires, n); var r = new System.Random(7); int guard = 0; while (s.S.comets.Count < n && guard++ < n * 4) { int want = s.S.act <= 1 ? 6 + r.Next(16) : s.S.act == 2 ? 6 + r.Next(30) : 8 + r.Next(50); if (s.BestAim(want, out double a, out double p)) { s.Throw(a + (r.NextDouble() - .5) * .9, p); for (int i = 0; i < 40; i++) s.Step(.5); } else for (int i = 0; i < 4; i++) s.Step(.5); } s.Events.Clear(); }
 }
 }
