@@ -56,7 +56,7 @@ if [ -d "$B/web" ]; then
   du -sh --apparent-size "$G" | awk '{print $1 "  site and browser game in dist/pages"}'
 fi
 if [[ " $* " == *" --publish "* ]]; then
-  [ "$C" = 4 ] || { echo "not publishing an incomplete release"; exit 1; }; F=("$D/$N-$V"-windows.zip "$D/$N-$V"-mac.zip "$D/$N-$V"-linux.zip "$D/$N-$V"-android.apk "$D/SHA256SUMS.txt")
+  [ "$C" = 4 ] || [[ " $* " == *" --partial "* ]] || { echo "not publishing an incomplete release (--partial: publish what is there)"; exit 1; }; F=(); for x in windows.zip mac.zip linux.zip android.apk; do [ ! -f "$D/$N-$V-$x" ] || F+=("$D/$N-$V-$x"); done; F+=("$D/SHA256SUMS.txt")
   if gh release view "v$V" -R "$REPO" >/dev/null 2>&1; then gh release upload "v$V" "${F[@]}" -R "$REPO" --clobber; else NOTES="$ROOT/docs/RELEASE_NOTES.md"; [ -f "$NOTES" ] && gh release create "v$V" "${F[@]}" -R "$REPO" -t "$TT $V" -F "$NOTES" || gh release create "v$V" "${F[@]}" -R "$REPO" -t "$TT $V" -n "Play in the browser: https://nearbycoder.github.io/$N/"; fi
   gh release view "v$V" -R "$REPO" --json url,assets --jq '.url, (.assets[] | "  \(.name) \(.size)")'
 fi

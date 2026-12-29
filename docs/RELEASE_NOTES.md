@@ -22,6 +22,6 @@
 - None of the files has a paid certificate, so every system asks you once whether you mean it.
 - The Mac version needs an M1 or newer. There is no Intel build and no iPhone app; on an iPhone, use the browser version.
 - The browser version and the downloads keep separate saves. Use Settings, Saving to carry one over.
-- The game was made and tested on Linux and in Chrome. The Windows, Mac and Android builds come from the same project, but have had less time on real machines. If something is wrong there, [please say so](https://github.com/nearbycoder/the-long-way-round/issues).
+- The game was made and tested on Linux and in Chrome. The Windows, Mac and Android builds come from the same project and their files were checked, but they have not been run on a real machine yet. If something is wrong there, [please say so](https://github.com/nearbycoder/the-long-way-round/issues).
 - If the picture is slow, lower the quality in the settings. If it is still slow, switch off the reflection in the graphics lab first.
 - English only.

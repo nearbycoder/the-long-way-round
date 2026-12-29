@@ -1,10 +1,1 @@
-{
- "files": {
-  "windows": { "name": "the-long-way-round-1.0.0-windows.zip", "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-windows.zip" },
-  "mac": { "name": "the-long-way-round-1.0.0-mac.zip", "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-mac.zip" },
-  "linux": { "name": "the-long-way-round-1.0.0-linux.zip", "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-linux.zip" },
-  "android": { "name": "the-long-way-round-1.0.0-android.apk", "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-android.apk" }
- },
- "version": "1.0.0",
- "sums": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/SHA256SUMS.txt"
-}
+{}

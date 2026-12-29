@@ -133,6 +133,7 @@ fieldset input:checked{background:radial-gradient(circle at 38% 32%,#fff,#ffd98a
 .ticket li{display:grid;grid-template-columns:1fr auto;gap:0 1em;align-items:baseline;padding:.85em 0 .8em;border-bottom:1px dashed #2a1d1077;position:relative}
 .ticket li a{font:clamp(28px,2.5vw,60px)/1.1 Fell,serif;color:var(--ink);text-decoration-color:#b5432c}.ticket li a::after{content:"";position:absolute;inset:0}.ticket li a:hover{color:#8c2c1a}
 .ticket li span{grid-column:1;font-size:.86em;color:#5b4830}.ticket li em{grid-column:2;grid-row:1;font:clamp(18px,1.2vw,30px)/1 Fell,serif;color:#5b4830;text-align:right}
+.ticket li.soon a,.ticket li.soon a:hover{color:#2a1d10a0;text-decoration:none;cursor:default}
 .ticket li.you a::before{content:"";position:absolute;inset:.2em -.5em;border:2px solid #b5432c;border-radius:48% 52% 50% 50%/60% 52% 48% 40%;transform:rotate(-.7deg);opacity:.75;pointer-events:none}
 .ticket .fine{color:#5b4830;margin:1.2em 0 0}.ticket .fine a{color:#8c2c1a}.ticket :focus-visible{outline-color:#14505c}
 .honest h3{margin-bottom:.5em;color:#fbeecb}
