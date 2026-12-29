@@ -89,9 +89,9 @@ public sealed class CometsView : MonoBehaviour {
     data[LoadSlot] = new Color(loadAt.x, loadAt.y, 0, .01f); data[Cap + LoadSlot] = new Color(loadR, 7.3f, .45f, 0); data[4 * Cap + LoadSlot] = new Color(.6f, .8f, 1, 0);
     if (LastFlying) Last(dt, zoom);
     Flown.End(); table.SetPixelData(Raw(), 0); table.Apply(false);
-    crowd = Mathf.Lerp(crowd, wires < 12 ? 1 : Mathf.Lerp(1, .42f, Mathf.InverseLerp(12, 260, wires)), .05f); float lamp = s.Has("lamp") ? 1 : 0;
+    crowd = Mathf.Lerp(crowd, wires < 12 ? 1 : Mathf.Lerp(1, .4f, Mathf.InverseLerp(12, 170, wires)), .05f); float lamp = s.Has("lamp") ? 1 : 0;
     mComet.SetFloat(iScale, zoom); mTail.SetFloat(iScale, zoom); mComet.SetFloat(iLamp, lamp); mComet.SetFloat(iCrowd, crowd); mTail.SetFloat(iCrowd, crowd); rComet.enabled = rTail.enabled = of.Count > 0 || loadR > 0;
-    for (int k = 0; k < pages.Count; k++) { var pg = pages[k]; if (pg.dirty) { pg.tex.SetPixels(pg.px); pg.tex.Apply(false); pg.dirty = false; } bool on = k * Page < top; pg.rw.enabled = on; pg.rh.enabled = on && tails; pg.wire.SetFloat(iScale, zoom); pg.halo.SetFloat(iScale, zoom); pg.wire.SetFloat(iCrowd, crowd); pg.wire.SetFloat(iSafe, Game.Opt.colourSafe ? 1 : 0); }
+    for (int k = 0; k < pages.Count; k++) { var pg = pages[k]; if (pg.dirty) { pg.tex.SetPixels(pg.px); pg.tex.Apply(false); pg.dirty = false; } bool on = k * Page < top; pg.rw.enabled = on; pg.rh.enabled = on && tails; pg.wire.SetFloat(iScale, zoom); pg.halo.SetFloat(iScale, zoom); pg.wire.SetFloat(iCrowd, crowd); pg.halo.SetFloat(iCrowd, crowd); pg.wire.SetFloat(iSafe, Game.Opt.colourSafe ? 1 : 0); }
   }
   Color[] Raw() => data;
 

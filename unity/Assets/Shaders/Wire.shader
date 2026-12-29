@@ -31,7 +31,7 @@ Shader "LongWay/Wire" {
         half3 hue = SunHue(); float3 sun = _SunPos.xyz - i.w; float sdist = length(sun); sun /= max(sdist, 1e-3); half fall = SunFall(i.w), sh = SunShadow(i.w, _SunPos.xyz);
         if (_Halo > .5) {                                                       // Long Tails: the lit trail that stays in the glass
           half life = saturate(1 - behind / 2.4); half gl = Sq(saturate(1 - x * x)); half nz = SAMPLE_TEXTURE2D(_NoiseTex, sampler_trilinear_repeat, float2(s * 9 - _GameTime * .1, x * .13)).r;
-          return half4(lerp(half3(.2, .5, 1), i.tint.rgb, .6 * i.tint.a) * gl * life * life * (.12 + nz * .5) , 0);
+          return half4(lerp(half3(.2, .5, 1), i.tint.rgb, .6 * i.tint.a) * gl * life * life * (.12 + nz * .5) * _Crowd, 0);
         }
         float3 e = normalize(_WorldSpaceCameraPos - i.w), n = normalize(i.sd * x + e * sqrt(1 - x * x));
         half3 brass = lerp(half3(.93, .6, .25), half3(1, .72, .3), tune); half worn = SAMPLE_TEXTURE2D(_NoiseTex, sampler_trilinear_repeat, float2(s * 23, .37)).r; brass *= .7 + worn * .6;
