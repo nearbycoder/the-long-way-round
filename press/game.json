@@ -11,15 +11,54 @@
   "price": "Free",
   "licence": "MIT",
   "engine": "Unity 7",
-  "input": ["mouse", "touch", "keyboard", "gamepad"],
+  "input": [
+    "mouse",
+    "touch",
+    "keyboard",
+    "gamepad"
+  ],
   "accent": "#d3a95c",
-  "accents": { "brass": "#d3a95c", "glass": "#05070b", "sun": "#ffc163", "ice": "#a9e4ec", "felt": "#173a2b", "wax": "#b5432c" },
+  "accents": {
+    "brass": "#d3a95c",
+    "glass": "#05070b",
+    "sun": "#ffc163",
+    "ice": "#a9e4ec",
+    "felt": "#173a2b",
+    "wax": "#b5432c"
+  },
   "background": "#05070b",
   "site": "https://nearbycoder.github.io/the-long-way-round/",
   "play": "https://nearbycoder.github.io/the-long-way-round/play/",
   "repo": "https://github.com/nearbycoder/the-long-way-round",
   "release": "https://github.com/nearbycoder/the-long-way-round/releases/latest",
-  "media": { "card": "card.jpg", "loop": "loop.mp4", "shots": ["shot-1.jpg", "shot-2.jpg", "shot-3.jpg", "shot-4.jpg"], "logo": "logo.svg" },
+  "media": {
+    "card": "card.jpg",
+    "loop": "loop.mp4",
+    "shots": [
+      "shot-1.jpg",
+      "shot-2.jpg",
+      "shot-3.jpg",
+      "shot-4.jpg"
+    ],
+    "logo": "logo.svg"
+  },
   "version": "1.0.0",
-  "downloads": {}
+  "downloads": {
+    "android": {
+      "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-android.apk",
+      "bytes": 88456057
+    },
+    "linux": {
+      "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-linux.zip",
+      "bytes": 108710346
+    },
+    "mac": {
+      "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-mac.zip",
+      "bytes": 103320341
+    },
+    "windows": {
+      "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-windows.zip",
+      "bytes": 109783100
+    }
+  }
 }

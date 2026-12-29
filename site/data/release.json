@@ -1,1 +1,31 @@
-{}
+{
+ "files": {
+  "android": {
+   "name": "the-long-way-round-1.0.0-android.apk",
+   "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-android.apk",
+   "bytes": 88456057,
+   "sha256": "ae7670e8cc5a6c42a2eecffc5ab3a01cd2e0259621454d0116f565d6ae442fde"
+  },
+  "linux": {
+   "name": "the-long-way-round-1.0.0-linux.zip",
+   "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-linux.zip",
+   "bytes": 108710346,
+   "sha256": "9f519085d5b4606afcb836cb11d846f0a1557c1570d37af911ef54af1e867373"
+  },
+  "mac": {
+   "name": "the-long-way-round-1.0.0-mac.zip",
+   "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-mac.zip",
+   "bytes": 103320341,
+   "sha256": "3ec7aec76d23e2ad6fcdc15f12bf851dc2a5120182fe30c5901f85dcae382f6a"
+  },
+  "windows": {
+   "name": "the-long-way-round-1.0.0-windows.zip",
+   "url": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/the-long-way-round-1.0.0-windows.zip",
+   "bytes": 109783100,
+   "sha256": "4e9cd50f7c8b3cbfd6b844da18358d9f31564b60220e743586c884291d2f491f"
+  }
+ },
+ "version": "1.0.0",
+ "date": "29 December 2026",
+ "sums": "https://github.com/nearbycoder/the-long-way-round/releases/download/v1.0.0/SHA256SUMS.txt"
+}
