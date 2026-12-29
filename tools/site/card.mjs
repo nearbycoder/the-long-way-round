@@ -1,0 +1,9 @@
+// Draws site/img/share.jpg (1200x630), press/card.jpg (1600x900), docs/cover.jpg (1600x800) and the icons. The picture is the key art when there is some, otherwise the page's own small orrery.
+import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process'; import { chrome, serve, sleep } from '../chrome.mjs'; const root = path.resolve(import.meta.dirname, '../..'), at = (...p) => path.join(root, ...p);
+fs.copyFileSync(at('tools/site/card.html'), at('site/.card.html')); const srv = await serve(at('site')), C = await chrome({ width: 1600, height: 900 }), pic = ['img/keyart.webp', 'img/hero.webp'].find(f => fs.existsSync(at('site', f)));
+try {
+  const shot = async (w, h, q, f, d = 1) => { await C.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: d, mobile: false }); await C.send('Page.navigate', { url: srv.url + '.card.html?' + q }); for (let i = 0; i < 60 && await C.js('document.title') !== 'ready'; i++) await sleep(100); await sleep(700); await C.shot(f, f.endsWith('.jpg') ? { quality: 90 } : {}); console.log('  ' + path.relative(root, f)); }, p = pic ? 'pic=' + pic : '';
+  await shot(1200, 630, p, at('site/img/share.jpg')); await shot(1600, 900, p + '&plain', at('press/card.jpg')); await shot(1600, 800, p + '&plain', at('docs/cover.jpg'));
+  const own = ['unity/Assets/Icons/icon.png', 'unity/Assets/Icon/icon.png', 'docs/icon.png', 'press/icon.png'].map(f => at(f)).find(f => fs.existsSync(f)), big = at('site/.icon.png'); if (own) fs.copyFileSync(own, big); else await shot(512, 512, 'icon', big);
+  for (const [n, s] of [[32, 32], [180, 180]]) execFileSync('magick', [big, '-resize', `${s}x${s}`, '-strip', at(`site/img/icon-${n}.png`)]); fs.rmSync(big);
+} finally { await C.close(); srv.close(); fs.rmSync(at('site/.card.html'), { force: true }); }
