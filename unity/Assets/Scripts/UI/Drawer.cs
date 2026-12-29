@@ -4,7 +4,7 @@ namespace LongWay {
 public sealed class Drawer {
   public static Action<string, Rect> OnBought;                           // part id, where it lay on the screen in pixels: Fx flies it to the machine
   readonly Ui ui; public readonly VisualElement Panel; readonly VisualElement tabs, detail, frame, baize; readonly ScrollView cells; readonly Label trayTitle, trayNote; readonly Btn[] tab = new Btn[6]; readonly VisualElement[] spark = new VisualElement[6];
-  public bool Open { get; private set; } public int Shown { get; private set; } = 1; public int Affordable { get; private set; } string sel; bool compact; float slow; readonly List<Cell> list = new List<Cell>();
+  public bool Open { get; private set; } public int Shown { get; private set; } = 1; public int Affordable { get; private set; } public Part Next { get; private set; } public bool NextCan { get; private set; } string sel; bool compact; float slow; readonly List<Cell> list = new List<Cell>();
   static readonly string[] TrayNote = { "", "Start here. I did.", "Small, quick, and hot.", "Mind your fingers.", "I only meant to build one.", "Turn the lamp down. You will hear better." };
   readonly VisualElement dPic; readonly Label dName, dLine, dNote, dPrice, dWord; readonly Btn dBuy; readonly VisualElement dHold, dCol, dPaper, dPriceRow;
 
@@ -73,7 +73,7 @@ public sealed class Drawer {
   void Fly(Cell c, string id) { if (c == null) return; var r = c.pic.worldBound; var g = E.Div("pic").Through(); E.Pic(g, "part_" + id, "i_cog"); g.style.position = Position.Absolute; g.style.width = r.width; g.style.height = r.height; g.style.left = r.x; g.style.top = r.y; ui.Root.Add(g); float t = 0; Vector2 to = new Vector2(ui.W * (ui.Portrait ? .5f : .3f), ui.H * (ui.Portrait ? .3f : .5f)) - r.center; g.schedule.Execute(() => { t += .02f; float k = Mathf.SmoothStep(0, 1, t); g.style.translate = new Translate(to.x * k, to.y * k - 60 * Mathf.Sin(k * Mathf.PI)); g.style.scale = new Scale(Vector2.one * (1 + .5f * Mathf.Sin(k * Mathf.PI) - .7f * k)); g.style.opacity = 1 - Mathf.Clamp01((k - .8f) * 5); if (t >= 1) g.RemoveFromHierarchy(); }).Every(16).Until(() => t >= 1); }
   public void Heard(Ev e) { if (e.kind == EvKind.NewPart || e.kind == EvKind.Wound || e.kind == EvKind.Act) { slow = 0; if (e.kind != EvKind.NewPart) built = false; } }
   public void Tick(float dt) {
-    if ((slow -= dt) > 0 || Game.I.Phase != Phase.Play) return; slow = Open ? .15f : .4f; var s = Game.I.Sim; int n = 0, mask = 0; var ps = Catalog.Parts; for (int i = 0; i < ps.Count; i++) { var p = ps[i]; if (s.State(p.id) == PartState.Priced && s.Glint >= s.Cost(p.id)) { n++; mask |= 1 << p.tray; } } Affordable = n;
+    if ((slow -= dt) > 0 || Game.I.Phase != Phase.Play) return; slow = Open ? .15f : .4f; var s = Game.I.Sim; int n = 0, mask = 0; var ps = Catalog.Parts; Part next = null; double least = double.MaxValue; for (int i = 0; i < ps.Count; i++) { var p = ps[i]; if (s.State(p.id) != PartState.Priced) continue; double cost = s.Cost(p.id); if (cost < least) { least = cost; next = p; } if (s.Glint >= cost) { n++; mask |= 1 << p.tray; } } Affordable = n; Next = next; NextCan = next != null && s.Glint >= least;
     if (!Open) return; for (int i = 1; i <= 5; i++) spark[i].Show((mask & 1 << i) != 0); for (int i = 0; i < list.Count; i++) Refresh(list[i]); Buyable();
   }
 }
