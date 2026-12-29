@@ -58,7 +58,8 @@ Shader "LongWay/Glass" {
         half film = .007 + .040 * smudge + .006 * n2.a; half pool = exp(-d2 / (_SunPos.w * _SunPos.w * .20)) * .030;
         half3 c = 0;
         half contact = lerp(1, ms.x, .9); for (int k = 0; k < OCC_MAX; k++) { if (k >= (int)_OccN) break; float3 q = P - _Occ[k].xyz; float r = _Occ[k].w; contact *= 1 - .6 * _T04 * exp(-max(length(q) - r, 0) / (r * .55)); }
-        half inside = 1 - smoothstep(.90, 1.02, length(P.xy) / max(_FogR.w, 1)); half3 deep = Deep(_WorldSpaceCameraPos, -V, .5) * (1 - .62 * inside);      // no dither here: it wove a pattern over the whole sky. Inside the ring the glass is black, so that the brass has something dark to shine against half shade = lerp(.42, 1, s1);
+        // no dither here: it wove a pattern over the whole sky. Inside the ring the glass is black, so that the brass has something dark to shine against
+        half inside = 1 - smoothstep(.90, 1.02, length(P.xy) / max(_FogR.w, 1)); half3 deep = Deep(_WorldSpaceCameraPos, -V, .5) * (1 - .62 * inside); half shade = lerp(.42, 1, s1);
         c += deep * (1 - .55 * smudge) * lerp(1, contact, .75) * lerp(1, shade, .55 * saturate(att * 2));
         c += L * (film + pool) * (1 - .6 * inside) * contact + _TintFill.rgb * film * .10 * contact;
         c += Caustics(P) * (.16 + .30 * smudge) * lerp(1, contact, .5);

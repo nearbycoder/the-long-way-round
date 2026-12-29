@@ -12,7 +12,7 @@ lock() { exec 7>"$RAM/.lock"; flock 7; }
 case "${1:-dev}" in
   sync) lock; into; back;;
   dev) T0=$(date +%s); lock; if [ "$(cat "$RAM/play/started" 2>/dev/null || echo 0)" -ge "$T0" ]; then echo "a newer build is already there: $(readlink "$RAM/play/current")"; exit 0; fi
-       T1=$(date +%s); into; KIT_OUT="$RAM/out" KIT_BUILD=Dev PROJ="$P" LOG="$RAM/logs/dev.log" "$R/tools/unity.sh" Kit.EditorTools.Build.With -buildTarget Linux64 7>&-; C=$?; back
+       T1=$(date +%s); into; KIT_OUT="$RAM/out" KIT_BUILD=Dev PROJ="$P" LOG="$RAM/logs/dev.log" "$R/tools/unity.sh" Kit.EditorTools.Build.With -buildTarget Linux64 7>&-; C=$?; back; grep -aq "Shader error in" "$RAM/logs/dev.log" && { grep -a "Shader error in" "$RAM/logs/dev.log" | sort -u | cut -c1-300; C=9; }
        if [ $C = 0 ]; then D="$RAM/play/$(date +%H%M%S)"; cp -r "$RAM/out/dev" "$D"; ln -sfn "$D" "$RAM/play/current"; echo $T1 > "$RAM/play/started"; ls -dt "$RAM"/play/[0-9]* | tail -n +4 | xargs -r rm -rf; echo "player: $D"; fi; exit $C;;
   run) shift; lock; into; M="$1"; shift; KIT_OUT="$RAM/out" PROJ="$P" LOG="$RAM/logs/$M.log" "$R/tools/unity.sh" "$M" "$@" 7>&-; C=$?; back; exit $C;;
   build) shift; KIT_OUT="$RAM/out" PROJ="$P" "$R/tools/build.sh" "$@"; exit $?;;

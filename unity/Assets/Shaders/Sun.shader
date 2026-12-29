@@ -28,7 +28,7 @@ Shader "LongWay/Sun" {
         half heat = saturate(.22 + cell * .9 + (slow - .5) * 1.5), spot = smoothstep(.36, .27, slow * .6 + warp * .4); half mu = saturate(dot(n, -rd)); half limb = .35 + .65 * pow(mu, .55);
         half3 c = lerp(_ColCool.rgb, _ColHot.rgb, smoothstep(.25, .85, heat * limb)) * (.55 + 1.6 * heat * heat) * limb * (1 - spot * .35); c += _ColCool.rgb * pow(1 - mu, 2.5) * 1.1;
         if (_HasMaps > .5) { float2 uv = float2(atan2(o.x, -o.z) * .15915494 + .5, asin(clamp(o.y, -1, 1)) * .31830988 + .5); half3 m = SAMPLE_TEXTURE2D_LOD(_MapA, sampler_trilinear_repeat, uv, 0).rgb; c *= .8 + m * .5; }
-        c += lerp(_ColHot.rgb, half3(1, .96, .86), .5) * mu * mu * (1.5 + .9 * cell);      // the brightest thing on the table: white-hot in the middle, orange only at the rim
+        c += lerp(_ColHot.rgb, half3(1, .92, .70), .4) * mu * mu * mu * (.75 + .9 * cell);      // the brightest thing on the table: white-hot in the middle, orange only at the rim
         half seam = smoothstep(.46, .30, cell + (warp - .5) * .5); half3 coal = half3(.018, .014, .013) * (.6 + cell) + _ColCool.rgb * half3(1, .55, .35) * seam * seam * (.55 + .35 * sin(_GameTime * .9 + slow * 20)) * 1.5; coal += Env(reflect(rd, n), .5) * .05;
         c = lerp(c * _Gain * (1 + _Beat * .35), coal, _Coal); return half4(max(c, 0), al);
       }

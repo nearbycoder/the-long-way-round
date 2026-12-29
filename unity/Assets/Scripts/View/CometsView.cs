@@ -65,7 +65,7 @@ public sealed class CometsView : MonoBehaviour {
 
   public void Draw(Sim s, double now, float dt) {
     if (s != sim) { if (sim != null) Clear(); sim = s; foreach (var c in s.S.comets) if (c.state == CometState.Wired) { int k = Take(c); if (k >= 0) { slots[k].draw = 1; slots[k].born = 60; } } }
-    frame++; float zoom = Bits.Zoom, half = Bits.Half; bool calm = Game.Opt.reducedMotion; everyone = Mathf.Max(0, everyone - dt * .8f); bool tails = s.Has("tail"); int wires = 0; float near = 0; { var ph = Game.I.Phase; bool end = ph == Phase.Ending || ph == Phase.Credits || s.S.lastReady || LastFlying; quiet = Mathf.MoveTowards(quiet, end ? .1f : Game.I.Aiming && of.Count > 6 ? .35f : 1, dt * (end ? .5f : 5)); }      // they step back while you aim, and for the last one float rt = Time.time;
+    frame++; float zoom = Bits.Zoom, half = Bits.Half; bool calm = Game.Opt.reducedMotion; everyone = Mathf.Max(0, everyone - dt * .8f); bool tails = s.Has("tail"); int wires = 0; float near = 0; { var ph = Game.I.Phase; bool end = ph == Phase.Ending || ph == Phase.Credits || s.S.lastReady || LastFlying; quiet = Mathf.MoveTowards(quiet, end ? .1f : Game.I.Aiming && of.Count > 6 ? .35f : 1, dt * (end ? .5f : 5)); }      // they step back while you aim, and for the last one
     Flown.Begin(); var list = s.S.comets;
     for (int n = 0; n < list.Count; n++) {
       var c = list[n]; if (c.state == CometState.Gone) continue; int i; if (!of.TryGetValue(c.id, out i)) { i = Take(c); if (i < 0) continue; } var q = slots[i]; seenAt[i] = frame; if (q.dying) { q.dying = false; }
