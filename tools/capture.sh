@@ -15,7 +15,11 @@ stills() {      # act1..act5 without the interface, keyart with room on the left
   SIZE=1920x1080 play "new; $Q; act 1 5; wait 4; hideui 1; wait .6; shot act1; act 2 12; wait 4; shot act2; act 3 18; wait 4; shot act3; cover -.34 0; wait 5; shot keyart; cover 0 0; act 4 24; wait 4; shot act4; act 5 16; found 3; wait 5; shot act5; hideui 0; new; act 2 9; wait 4; aim 52 .62; wait 1.2; shot shot-1; aim off; act 3 20; wait 4; ui drawer 3; wait 2.5; shot shot-2; ui close; act 4 26; wait 5; shot shot-3; act 5 14; found 3; wait 3; aim 118 .72; wait 2; shot shot-4; quit"
   for f in act1 act2 act3 act4 act5 keyart shot-1 shot-2 shot-3 shot-4; do [ ! -s "$W/$f.png" ] || mv "$W/$f.png" "$CAP/"; done
 }
-gfx() { SIZE=1920x1080 play "new; $Q; hideui 1; ${GFXVIEW:-act 3 16; wait 5; cam 2 -3 9}; wait 1; opt reducedMotion 1; speed .02; wait .5; gfx g_; quit"; for f in "$W"/g_*.png; do mv "$f" "$CAP/gfx/$(basename "$f" | sed 's/^g_//')"; done; }
+gfx() {      # every technique from the place where it matters, with the machine standing still
+  local s="new; $Q; hideui 1; ${GFXVIEW:-act 3 14; wait 5}; opt reducedMotion 1; speed 0; wait .6" i=0 n v
+  for v in "0 0 17" "-4.6 4.4 2.6" "-4.6 4.4 3.4" "0 -10 3" "0 0 15" "0 -10 1.8" "0 -9 5" "0 0 9" "0 -10 1.6" "0 0 24" "0 0 5" "0 0 11"; do
+    i=$((i + 1)); n=$(printf %02d $i); s="$s; cam $v; tech $i 1; wait .45; shot g_${n}_on; tech $i 0; wait .45; shot g_${n}_off; tech $i 1"; done
+  SIZE=1920x1080 play "$s; quit"; for f in "$W"/g_*.png; do mv "$f" "$CAP/gfx/$(basename "$f" | sed 's/^g_//')"; done; }
 # plays one script and encodes every scene while the next one is being filmed
 reel() { local size=$1 script=$2 n p; shift 2; (SIZE=$size play "$script") & p=$!; for n in "$@"; do while kill -0 $p 2>/dev/null && ! [ -s "$W/$n/notes.txt" ]; do sleep 1; done; [ -d "$W/$n" ] || { sleep 1; continue; }; sleep .5; enc "$n"; done; wait $p; }
 film() {
