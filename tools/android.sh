@@ -6,7 +6,7 @@
 . "$(dirname "$0")/os.sh"
 set -euo pipefail
 R="$(cd "$(dirname "$0")/.." && pwd)"; VER=$(cat "$R"/unity/ProjectSettings/ProjectVersion.txt "$R"/game/ProjectSettings/ProjectVersion.txt "$R"/ProjectSettings/ProjectVersion.txt 2>/dev/null | awk '/m_EditorVersion:/{print $2; exit}' || true)
-D="${ANDROID_PLAYER:-$(unity_players "$VER")/AndroidPlayer}"; export JAVA_HOME="$D/OpenJDK"; B=$(ls -d "$D"/SDK/build-tools/* | sort -V | tail -1)
+D="${ANDROID_PLAYER:-$(unity_players "$VER")/AndroidPlayer}"; export JAVA_HOME="$D/OpenJDK" PATH="$D/OpenJDK/bin:$PATH"; B=$(ls -d "$D"/SDK/build-tools/* | sort -V | tail -1)
 case "${1:-}" in
   key)
     S="${2:?slug}"; K="$HOME/idle8/keys/$S"; umask 077; mkdir -p "$K"

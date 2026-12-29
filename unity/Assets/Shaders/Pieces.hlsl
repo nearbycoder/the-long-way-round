@@ -15,5 +15,5 @@ half3 SunHue() { half3 c = _SunCol.rgb; half m = max(c.r, max(c.g, c.b)); return
 half3 SunPale() { half3 h = SunHue(); half m = max(h.r, max(h.g, h.b)); return lerp(half3(m, m, m), h, .3); }
 // Light from the sun at a place on the table: strong close by, never quite gone
 half SunFall(float3 p) { float r = length(p - _SunPos.xyz); return 0.35 + 2.6 * 6.0 / (6.0 + r * r * 0.12); }
-half Sq(half x) { return x * x; }
+half Sqr(half x) { return x * x; }
 #endif

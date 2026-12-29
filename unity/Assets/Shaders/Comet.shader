@@ -37,8 +37,8 @@ Shader "LongWay/Comet" {
           if (th > 0) {
             float3 hp = ro + rd * tn; float3 n = normalize(nn + hp * .45); float g = H21(floor(hp.xy * 9) + floor(hp.z * 9) * 17); n = normalize(n + (float3(g, frac(g * 7.3), frac(g * 13.1)) - .5) * .22);
             float3 nv = Rot(n, k, -t), nb = Rot(nf, k, -t); half ndl = dot(nv, l), ndv = saturate(nv.z), fr = pow(1 - ndv, 3);
-            half thru = exp(-th * .8), back = Sq(saturate(dot(-nv, l) * .5 + .62));
-            half3 c = ice * (.04 + .96 * Sq(saturate(ndl * .75 + .25))) * hue * fall * sh * 1.1;                                            // lit face
+            half thru = exp(-th * .8), back = Sqr(saturate(dot(-nv, l) * .5 + .62));
+            half3 c = ice * (.04 + .96 * Sqr(saturate(ndl * .75 + .25))) * hue * fall * sh * 1.1;                                            // lit face
             c += half3(.1, .42, 1) * (back * (.3 + thru) * 1.5 + thru * .45 + fr * .5) * hue * fall * sh * _T06;                                 // light through the ice
             float3 h = normalize(l + float3(0, 0, 1)); half sp = pow(saturate(dot(nv, h)), 90) * 5 + pow(saturate(dot(nb, l)), 26) * 1.6; c += sp * hue * fall * sh;
             c += half3(.5, .8, 1.15) * fr * (.28 + fall * .4) * _T09; c += half3(.05, .1, .17) + ice * lit * .9; c += Env(reflect(-Z, X * nv.x + Y * nv.y + Z * nv.z), .2) * (.12 + fr * .5);

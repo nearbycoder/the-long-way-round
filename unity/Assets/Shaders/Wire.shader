@@ -15,7 +15,7 @@ Shader "LongWay/Wire" {
       float4 Pt(int i, int row) { return LOAD_TEXTURE2D_LOD(_Paths, int2(i & 255, row), 0); }
       float2 Wob(float s, float4 r2, float4 r3, float per) {    // the string: standing waves while it sounds, a pluck that runs both ways, and the spring of a wire just bent
         float a = r3.x * sin(s * 3.14159 * r3.y) * sin(_GameTime * (34 + r3.y * 3.1)); float d = abs(s - r3.w); d = min(d, 1 - d); float e = saturate(1 - r3.z); // r3.z pluck 1..0
-        a += r3.z * r3.z * .34 * (exp(-Sq((d - e * .16) * 38)) - .45 * exp(-Sq((d - e * .16 + .02) * 30))) * cos(_GameTime * 52);
+        a += r3.z * r3.z * .34 * (exp(-Sqr((d - e * .16) * 38)) - .45 * exp(-Sqr((d - e * .16 + .02) * 30))) * cos(_GameTime * 52);
         float b = r2.y - s; if (r2.w > 0) a += r2.w * exp(-max(b, 0) * 7) * sin(b * 70 - _GameTime * 30) * .3; return a * saturate(min(s, 1 - s) * 22);
       }
       V vert(A i) {
@@ -32,7 +32,7 @@ Shader "LongWay/Wire" {
         float behind = frac(i.r2.x - i.u.y + 1) * i.r5.x; half tune = i.r2.z, age = i.r5.y, lit = i.r5.z, sound = saturate(abs(i.r3.x) * 9);
         half3 hue = SunHue(); float3 sun = _SunPos.xyz - i.w; float sdist = length(sun); sun /= max(sdist, 1e-3); half fall = SunFall(i.w), sh = SunShadow(i.w, _SunPos.xyz);
         if (_Halo > .5) {                                                       // Long Tails: the lit trail that stays in the glass
-          half life = saturate(1 - behind / 2.4); half gl = Sq(saturate(1 - x * x)); half nz = SAMPLE_TEXTURE2D(_NoiseTex, sampler_trilinear_repeat, float2(s * 9 - _GameTime * .1, x * .13)).r;
+          half life = saturate(1 - behind / 2.4); half gl = Sqr(saturate(1 - x * x)); half nz = SAMPLE_TEXTURE2D(_NoiseTex, sampler_trilinear_repeat, float2(s * 9 - _GameTime * .1, x * .13)).r;
           return half4(lerp(half3(.2, .5, 1), i.tint.rgb, .6 * i.tint.a) * gl * life * life * (.12 + nz * .5) * _Crowd, 0);
         }
         float3 e = normalize(_WorldSpaceCameraPos - i.w), n = normalize(i.sd * x + e * sqrt(1 - x * x));

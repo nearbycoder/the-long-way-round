@@ -20,9 +20,10 @@ go() {          # group, method, build target, more arguments
   # The order matters: Setup first makes sure that pipelines, quality levels and included shaders exist, in the same editor start.
   local m="Kit.EditorTools.Build.$2"; [ $SET = 1 ] && m="Kit.EditorTools.Build.With"
   # Stop as soon as a shader comes out empty: the player would be black, and linking it takes ten minutes more
-  local L="$ROOT/build/logs/$2.log" w; rm -f "$L"; ( while sleep 3; do grep -aq "All SubShaders were stripped" "$L" 2>/dev/null || continue; echo "STOPPED: shaders came out empty, see $L"; for q in $(pgrep -f -- "-projectPath $p "); do kill "$q" 2>/dev/null; done; break; done ) 8>&- & w=$!
+  local L="$ROOT/build/logs/$2.log" w; rm -f "$L"; ( while sleep 3; do grep -aqE "All SubShaders were stripped|^Shader error in" "$L" 2>/dev/null || continue; echo "STOPPED: shaders are empty or do not compile, see $L"; for q in $(pgrep -f -- "-projectPath $p "); do kill "$q" 2>/dev/null; done; break; done ) 8>&- & w=$!
   KIT_BUILD="$2" PROJ="$p" LOG="$ROOT/build/logs/$2.log" "$T/unity.sh" "$m" -buildTarget "$3" "${Q[@]}" 8>&-; c=$?; kill $w 2>/dev/null; exec 8>&-
   # A player whose URP shaders came out empty starts, runs and shows black: that is a failed build
+  [ $c != 0 ] || ! grep -aq "^Shader error in" "$L" || { echo "FAILED: $(grep -a "^Shader error in" "$L" | sort -u | head -3)"; c=9; }
   if [ $c = 0 ] && grep -aq "All SubShaders were stripped" "$ROOT/build/logs/$2.log"; then echo "FAILED: $(grep -ac "All SubShaders were stripped" "$ROOT/build/logs/$2.log") shaders came out empty, this player would be black. Remove $p/Library/tlwr-shaders-read-again and build again"; c=9; fi; return $c
 }
 heavy() { [ "${KIT_LOCK_HELD:-}" = heavy ] && return 1; "$T/lock.sh" "$0" "$1" "${Q[@]}" $([ $HERE = 1 ] && echo --here) $([ $SET = 0 ] && echo --no-setup); exit $?; }
