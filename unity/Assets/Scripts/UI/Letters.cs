@@ -8,7 +8,7 @@ public sealed class Letters {
   public void Show(string id) { waiting.Enqueue(id); gap = 0; }
   public void Clear() { waiting.Clear(); if (now != null) { now.RemoveFromHierarchy(); now = null; } gap = 1.2f; }
   public void Tick(float dt) {
-    var p = Game.I.Phase; if (p != Phase.Play && (now != null || waiting.Count > 0) && p != Phase.Winding) Clear(); bool ok = p == Phase.Play && !ui.AnyScene && !ui.Drawer.Open; box.Show(ok); if (!ok) return; box.style.top = ui.Portrait ? 186 : ui.Small ? 8 : 128;
+    var p = Game.I.Phase; if (p != Phase.Play && (now != null || waiting.Count > 0) && p != Phase.Winding) Clear(); bool ok = p == Phase.Play && !ui.AnyScene && !ui.Drawer.Open; box.Show(ok); if (!ok) return; box.style.top = ui.Portrait ? 186 : ui.Small ? 104 : 128;
     if (now != null) { if ((left -= dt) < 0) Away(); return; } if (waiting.Count == 0 || (gap -= dt) > 0 || Game.I.Aiming) return; var l = Catalog.Letter(waiting.Dequeue()); if (l == null) return; Last = l.id;
     var b = new Btn(Away) { Quiet = true }.Cls("bare letter"); b.style.flexDirection = FlexDirection.Column; b.style.alignItems = Align.Stretch; var s = E.Div("sheet").Through(); b.Add(s); s.Add(E.Text(l.text, "hand ink")); s.Add(E.Text("Tap to keep it", "s1 ital ink2")); now = b; box.Add(b); b.schedule.Execute(() => b.AddToClassList("in")).StartingIn(30); left = 6 + l.text.Length * .06f; Ui.Sound("page");
   }

@@ -34,6 +34,9 @@ for v in celesta musicbox; do for f in "$AUD"/ins_${v}_*.ogg "$AUD"/ins_${v}_*.w
 echo "manifests"; node tools/site/manifest.mjs
 if [ "$FORCE" = --force ] || [ ! -s $S/img/share.jpg ] || [ ! -s docs/cover.jpg ] || [ $S/img/keyart.webp -nt $S/img/share.jpg ] || [ tools/site/card.html -nt $S/img/share.jpg ]; then echo "share card, cover and icons"; node tools/site/card.mjs || { [ -s $S/img/share.jpg ] && echo "  NOTE: Chrome did not start, the old card stays: run this again"; }; fi
 
+# The shared page of all games sets the title itself, so press/card.jpg is the plain game: no lettering.
+I=$(find1 "$C/card" png); I="${I:-$(find1 "$C/act3" png)}"; [ -z "$I" ] || { magick "$I" -resize '1600x900^' -gravity center -extent 1600x900 -strip -quality 90 press/card.jpg; echo "  press/card.jpg"; }
+
 echo "pages"; rsync -a --delete --exclude play --exclude '.gitkeep' $S/ build/pages/; touch build/pages/.nojekyll
 if [ -f "$WEB/index.html" ]; then rsync -a --delete "$WEB/" build/pages/play/; else echo "  NOTE: no web build in $WEB, so play/ is missing"; fi
 if grep -rIlF "$HOME/" build/pages --include='*.html' --include='*.js' --include='*.json' --include='*.css' | grep .; then echo "a folder name of this computer is in these files"; exit 1; fi
