@@ -5,14 +5,14 @@ namespace LongWay {
 public sealed class Conductor : MonoBehaviour {
   public static Conductor I;
   // ---- instruments: one sample every four semitones. trim brings each voice to the same loudness
-  sealed class Voice { public AudioClip[] clip; public int[] midi; public float trim; public int lo, hi; }
+  sealed class Voice { public AudioClip[] clip; public int[] midi; public float trim; public int lo, hi, id; }
   readonly Dictionary<string, Voice> voices = new Dictionary<string, Voice>(); readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
   static readonly (string name, float trim)[] Trims = { ("celesta", .95f), ("glass", .66f), ("kalimba", 1.0f), ("bell", 1.0f), ("harp", 1.0f), ("bowl", .66f), ("choir", .8f), ("musicbox", 1.0f) };
-  const int PoolN = 40, Notes = 0, Hands = 1, Shelf = 2;
-  sealed class Slot { public AudioSource s; public double t0, t1; public float vol, prio, pan; public int kind, key; }
+  const int PoolN = 44, Notes = 0, Hands = 1, Shelf = 2;
+  sealed class Slot { public AudioSource s, old; public float oldVol, oldStep; public double t0, t1; public float vol, prio, pan; public int kind, key; }
   readonly Slot[] pool = new Slot[PoolN]; readonly int[] recentKey = new int[64]; readonly double[] recentAt = new double[64]; readonly Slot[] recentSlot = new Slot[64]; int recentN;
   static readonly bool Web = Application.platform == RuntimePlatform.WebGLPlayer;
-  bool open; float gestureAt = -1; double now, lastDsp; float lastReal, busy, sting, music, sfx; System.Random rnd = new System.Random(7);
+  bool open; float gestureAt = -1; double now, lastDsp; float lastReal, busy, sting, music, sfx, musicWas, sfxWas; int live; System.Random rnd = new System.Random(7);
   float Rnd(float a, float b) => a + (b - a) * (float)rnd.NextDouble();
 
   // ---- the player's hand
@@ -21,7 +21,7 @@ public sealed class Conductor : MonoBehaviour {
   const int HumN = 7; readonly AudioSource[] humA = new AudioSource[HumN], humB = new AudioSource[HumN]; readonly double[] humNext = new double[HumN]; readonly float[] humVol = new float[HumN], humPan = new float[HumN], humWant = new float[HumN]; float humAt = -9;
 
   public bool Unlocked => open; public int Playing { get { int n = 0; foreach (var p in pool) if (p.t1 > now && p.t0 <= now) n++; return n; } }
-  public int Scheduled, Merged, Dropped, Stolen;                       // for tests
+  public int Scheduled, Merged, Dropped, Stolen, Late;                       // for tests
 
   void Awake() {
     if (I != null && I != this) { Destroy(this); return; } I = this;
@@ -31,14 +31,17 @@ public sealed class Conductor : MonoBehaviour {
     foreach (var (n, trim) in Trims) {
       var v = new Voice { trim = trim }; var cl = new List<AudioClip>(); var ms = new List<int>();
       for (int m = 24; m < 110; m++) if (clips.TryGetValue("ins_" + n + "_" + m, out var c)) { cl.Add(c); ms.Add(m); }
-      if (cl.Count == 0) { Debug.LogWarning("AUDIO no samples for " + n); continue; } v.clip = cl.ToArray(); v.midi = ms.ToArray(); v.lo = ms[0] - 3; v.hi = ms[ms.Count - 1] + 3; voices[n] = v;
+      if (cl.Count == 0) { Debug.LogWarning("AUDIO no samples for " + n); continue; } v.clip = cl.ToArray(); v.midi = ms.ToArray(); v.lo = ms[0] - 3; v.hi = ms[ms.Count - 1] + 3; v.id = voices.Count + 1; voices[n] = v;
     }
-    for (int i = 0; i < PoolN; i++) pool[i] = new Slot { s = Source("voice" + i) };
+    for (int i = 0; i < PoolN; i++) pool[i] = new Slot { s = Source("voice" + i), old = Source("voice" + i) };
     stretch0 = Source("stretch"); stretch1 = Source("stretch"); for (int i = 0; i < HumN; i++) { humA[i] = Source("hum"); humB[i] = Source("hum"); }
     dark = new Deck(this, "bed_dark");
     Game.OnScheduled += Hear; Game.OnPhase += OnPhase; Game.OnNewSim += OnNew; now = lastDsp = AudioSettings.dspTime; lastReal = Time.realtimeSinceStartup;
     if (Game.I && !Game.I.GetComponent<Ears>()) Game.I.gameObject.AddComponent<Ears>();
     if (!Web) open = true;
+#if DEVELOPMENT_BUILD && !UNITY_WEBGL
+    if (!string.IsNullOrEmpty(Tape.Path)) gameObject.AddComponent<Tape>();
+#endif
   }
   void OnDestroy() { if (I != this) return; Game.OnScheduled -= Hear; Game.OnPhase -= OnPhase; Game.OnNewSim -= OnNew; I = null; }
   AudioSource Source(string n) {
@@ -54,22 +57,33 @@ public sealed class Conductor : MonoBehaviour {
       var p = pool[i]; if (p.t1 <= now) { best = p; low = -1; break; }
       float left = p.t0 > now ? 1.2f : (float)((p.t1 - now) / (p.t1 - p.t0)); float w = p.vol * left * left * (.4f + p.prio); if (w < low) { low = w; best = p; }
     }
-    if (low > vol * (.4f + prio)) { Dropped++; return null; } if (low >= 0) { Stolen++; best.s.Stop(); } return best;
+    if (low > vol * (.4f + prio)) { Dropped++; return null; } if (low >= 0) { Stolen++; Yield(best); } return best;
+  }
+  /// A stolen note is not cut, it is let go: its source fades for a tenth of a second while the slot's other source takes the new note.
+  void Yield(Slot p) {
+    var o = p.old; if (p.oldVol > 0) o.Stop(); p.old = p.s; p.s = o; p.oldVol = 0; if (p.t0 >= now || p.old.volume <= .0005f) { p.old.Stop(); return; } p.oldVol = p.old.volume; p.oldStep = p.oldVol / .1f;
+  }
+  void Fades(float dt) {
+    bool turned = music != musicWas || sfx != sfxWas; musicWas = music; sfxWas = sfx; live = 0;
+    foreach (var p in pool) {
+      if (p.oldVol > 0) { p.oldVol -= p.oldStep * dt; if (p.oldVol <= 0) { p.oldVol = 0; p.old.Stop(); } else p.old.volume = p.oldVol; }
+      if (p.t1 > now) { live++; if (turned) p.s.volume = p.vol * (p.kind == Hands ? sfx : music); }                 // the sliders are heard at once, also by notes still ringing
+    }
   }
   Slot Play(AudioClip c, double at, float vol, float pitch, float pan, int kind, float prio = .5f, int key = 0) {
-    if (!open || c == null || vol < .004f) return null; at = Math.Max(at, now + .004); vol = Mathf.Clamp01(vol); var p = Take(at, vol, prio, kind); if (p == null) return null;
+    if (!open || c == null || vol < .004f) return null; if (at < now) Late++; at = Math.Max(at, now + .004); vol = Mathf.Clamp01(vol); var p = Take(at, vol, prio, kind); if (p == null) return null;
     pitch = Mathf.Clamp(pitch, .3f, 3.2f); p.t0 = at; p.t1 = at + c.length / pitch + .03; p.vol = vol; p.prio = prio; p.kind = kind; p.key = key; p.pan = pan;
     p.s.clip = c; p.s.pitch = pitch; p.s.volume = vol * (kind == Hands ? sfx : music); Pan(p.s, pan); p.s.PlayScheduled(at); Scheduled++; return p;
   }
   /// A note on an instrument. Identical notes on the same tick become one, a little louder. At most a dozen notes start together.
   public void Note(string voice, int midi, double at, float vol, float pan = 0, int kind = Notes, float prio = .5f) {
     if (!open || !voices.TryGetValue(voice ?? "glass", out var v) && !voices.TryGetValue("glass", out v)) return;
-    while (midi > v.hi) midi -= 12; while (midi < v.lo) midi += 12; int key = v.midi[0] * 100000 + voice.Length * 1000 + midi, together = 0;
+    while (midi > v.hi) midi -= 12; while (midi < v.lo) midi += 12; int key = v.id * 1000 + midi, together = 0;
     for (int i = 0; i < 64; i++) if (Math.Abs(recentAt[i] - at) < .03) {
       if (recentKey[i] == key && recentSlot[i] != null && recentSlot[i].key == key) { var q = recentSlot[i]; q.vol = Mathf.Min(1, Mathf.Sqrt(q.vol * q.vol + vol * vol * .5f)); q.s.volume = q.vol * music; Merged++; return; }
       if (recentKey[i] != 0) together++;
     }
-    if (together >= (kind == Shelf ? 6 : 12)) { Dropped++; return; }
+    float full = Mathf.Clamp01((live - PoolN * .5f) / (PoolN * .4f)); if (together >= (kind == Shelf ? Mathf.Lerp(6, 1.5f, full) : Mathf.Lerp(12, prio >= .7f ? 7 : 4, full))) { Dropped++; return; }          // a full machine thins its chords instead of cutting its notes short
     int b = 0; for (int i = 1; i < v.midi.Length; i++) if (Mathf.Abs(v.midi[i] - midi) < Mathf.Abs(v.midi[b] - midi)) b = i;
     float crowd = 1f / Mathf.Sqrt(1 + .22f * Mathf.Max(0, busy - 3)) / (1 + .10f * together), hum = Rnd(.92f, 1.06f);
     var s = Play(v.clip[b], at + rnd.NextDouble() * .005, vol * v.trim * crowd * hum * (kind == Shelf ? 1 : 1 - .45f * Mathf.Clamp01(sting)), Mathf.Pow(2, (midi - v.midi[b] + Rnd(-.025f, .025f)) / 12f), pan, kind, prio, key);
@@ -97,7 +111,7 @@ public sealed class Conductor : MonoBehaviour {
   static float PanOf(V2 p) => Mathf.Clamp((float)(p.x / (Math.Abs(p.x) + 16)), -.8f, .8f);
   static float Near(V2 p) { float d = (float)p.Len; return 1 / (1 + d * d / 2600f); }                 // far things are quieter, never silent
   void Hear(Ev e, double at) {
-    if (!open) return; FindMode(); if (double.IsNaN(at) || at < now - .5 || at > now + 6) at = now + .02; float pan = PanOf(e.pos), v = Mathf.Clamp01(e.vel);
+    if (!open) return; now = AudioSettings.dspTime; FindMode(); if (double.IsNaN(at) || at < now - .5 || at > now + 6) at = now + .02; float pan = PanOf(e.pos), v = Mathf.Clamp01(e.vel);
     switch (e.kind) {
       case EvKind.Throw: { bool arm = false; var cs = Game.I.Sim.S.comets; for (int i = cs.Count - 1; i >= 0 && i > cs.Count - 9; i--) if (cs[i].id == e.id) arm = cs[i].byArm; Sfx(v > .8f ? "throw_big" : "throw", at, (arm ? .22f : .5f) + (arm ? .15f : .45f) * v, 1, Game.I.Hand.x * .02f, .09f); break; }
       case EvKind.Pass: { string vo = World(e.world)?.voice ?? "glass"; Note(vo, e.midi, at, (.16f + .5f * v) * Near(e.pos), pan, Notes, .3f); if (e.n == 1) Note("glass", e.midi + 12, at + .012, .10f * Near(e.pos), -pan, Notes, .1f); break; }
@@ -138,12 +152,12 @@ public sealed class Conductor : MonoBehaviour {
     {"press","tap"},{"button","tap"},{"toggle","tap"},{"select","tap"},{"back","tap"},{"slider","hover"},{"focus","hover"},{"tick","hover"},{"over","hover"},{"deny","no"},{"error","no"},{"cant","no"},{"locked","no"},{"poor","no"},{"tab","page"},{"tray","page"},{"letter","page"},{"note","page"},{"paper","page"},{"turnpage","page"},{"card","postcard"},{"stamp","postcard"},
     {"wind","key"},{"keyturn","key"},{"turnkey","key"},{"turn","key"},{"cylinder","pins"},{"pin","pins"},{"bell","doorbell"},{"ice","crack"},{"icecrack","crack"},{"gem","gem_1"},{"gems","gem_2"},{"letgo","bye"},{"release","bye"},{"goodbye","bye"},{"dim","lamp"},{"lampdown","lamp"},{"keyready","ready"},{"skip","bounce"},{"lost","burn"},{"whoosh","throw"},{"cancel","ratchet_3"},{"ratchet","ratchet_1"},{"lastthrow","last"},{"swapped","swap"},{"use","swap"} };
   public void Ui(string n) {
-    if (string.IsNullOrEmpty(n)) return; Touch(); if (n.StartsWith("sfx_")) n = n.Substring(4); if (!clips.ContainsKey("sfx_" + n)) { var k = n.ToLowerInvariant().Replace("_", "").Replace("-", "").Replace(" ", ""); if (!Alias.TryGetValue(k, out n)) n = clips.ContainsKey("sfx_" + k) ? k : "tap"; }
+    if (string.IsNullOrEmpty(n)) return; Touch(); now = AudioSettings.dspTime; if (n.StartsWith("sfx_")) n = n.Substring(4); if (!clips.ContainsKey("sfx_" + n)) { var k = n.ToLowerInvariant().Replace("_", "").Replace("-", "").Replace(" ", ""); if (!Alias.TryGetValue(k, out n)) n = clips.ContainsKey("sfx_" + k) ? k : "tap"; }
     FindMode(); if (n == "lift") { if (lastSfx.TryGetValue("lift", out var t) && now - t < .6) return; } Sfx(n, now + .005, n == "hover" ? .8f : .85f, 1, 0, n == "hover" ? .035f : .06f, 1);
   }
   /// Call every frame while pulling. power 0..1; click = the click wheel passed a whole tooth.
   public void Pull(float power, bool click) {
-    Touch(); FindMode(); float d = power - pullLast; if (Time.unscaledTime - pullAt > .2f) { d = 0; pullStep = Mathf.RoundToInt(power * 26); pullMove = 0; } pullAt = Time.unscaledTime; pullLast = pullPower = power;
+    Touch(); now = AudioSettings.dspTime; FindMode(); float d = power - pullLast; if (Time.unscaledTime - pullAt > .2f) { d = 0; pullStep = Mathf.RoundToInt(power * 26); pullMove = 0; } pullAt = Time.unscaledTime; pullLast = pullPower = power;
     pullMove = Mathf.Max(pullMove, Mathf.Min(1, Mathf.Abs(d) * 22)); int st = Mathf.RoundToInt(power * 26);
     if (click) Sfx("click", now + .004, .5f + .4f * power, .78f + .62f * power, 0, .03f, 1);
     else if (st != pullStep) Sfx(++ratchetN % 3 == 0 ? "ratchet_1" : ratchetN % 3 == 1 ? "ratchet_2" : "ratchet_3", now + .004, (st > pullStep ? .42f : .24f) + .3f * power, (st > pullStep ? .82f : .7f) + .7f * power, 0, .028f, .9f);
@@ -232,7 +246,7 @@ public sealed class Conductor : MonoBehaviour {
     float real = Time.realtimeSinceStartup, gap = real - lastReal; lastReal = real; now = AudioSettings.dspTime; float dt = Mathf.Min(gap, .1f);
     if (!open) { if (Gesture()) Touch(); if (gestureAt >= 0 && real - gestureAt > .06f && now > lastDsp) { open = true; } }          // the clock must be running, too
     if (gap > 1.5f || Math.Abs(now - lastDsp) > 1.5) Resync(); lastDsp = now;                                                         // the tab slept, or the device changed
-    music = 1.4f * Mathf.Pow(Mathf.Clamp01(Game.Opt.music), 1.5f); sfx = 1.17f * Mathf.Pow(Mathf.Clamp01(Game.Opt.sfx), 1.5f); busy *= Mathf.Exp(-dt * 1.6f); sting = Mathf.Max(0, sting - dt * .45f); if (!open) return;
+    music = 1.4f * Mathf.Pow(Mathf.Clamp01(Game.Opt.music), 1.5f); sfx = 1.17f * Mathf.Pow(Mathf.Clamp01(Game.Opt.sfx), 1.5f); busy *= Mathf.Exp(-dt * 1.6f); sting = Mathf.Max(0, sting - dt * .45f); if (!open) return; Fades(dt);
     FindMode(); Beds(dt); Sustained(dt); ShelfTick(); while (queueAt < queue.Count && queue[queueAt].at < now + .25) { var q = queue[queueAt++]; if (q.at > now - .1) Note(q.voice, q.midi, q.at, q.vol, q.pan, Notes, .8f); } if (queueAt > 0 && queueAt >= queue.Count) { queue.Clear(); queueAt = 0; }
   }
   void Resync() { foreach (var p in pool) if (p.t0 > now - .05) { p.s.Stop(); p.t1 = 0; } for (int i = 0; i < 64; i++) recentSlot[i] = null; shelfTo = -99; busy = 0; if (bed != null) bed.Resync(); dark.Resync(); foreach (var d in leaving) d.want = 0; stretchNext = 0; for (int i = 0; i < HumN; i++) humNext[i] = 0; queue.Clear(); queueAt = 0; }
@@ -242,4 +256,17 @@ public sealed class Conductor : MonoBehaviour {
 }
 /// Lives on the Game object so that the page's "Hidden" message reaches the ears as well: a hidden tab is silent.
 public sealed class Ears : MonoBehaviour { public void Hidden(string s) { if (Conductor.I) Conductor.I.Quiet(s == "1"); } }
+#if DEVELOPMENT_BUILD && !UNITY_WEBGL
+/// Development builds only: with TLWR_TAPE=<file.wav> in the environment everything the listener hears is written down, so the real mix can be measured.
+public sealed class Tape : MonoBehaviour {
+  public static string Path => Environment.GetEnvironmentVariable("TLWR_TAPE"); readonly List<float[]> got = new List<float[]>(); int ch = 2, rate; float say;
+  void Awake() => rate = AudioSettings.outputSampleRate;
+  void OnAudioFilterRead(float[] d, int c) { ch = c; lock (got) got.Add((float[])d.Clone()); }
+  void Update() { if ((say -= Time.unscaledDeltaTime) > 0) return; say = 2; var c = Conductor.I; Debug.Log($"TAPE playing {c.Playing} scheduled {c.Scheduled} merged {c.Merged} dropped {c.Dropped} stolen {c.Stolen} late {c.Late}"); }
+  void OnDestroy() {
+    lock (got) { using var w = new System.IO.BinaryWriter(System.IO.File.Create(Path)); int n = 0; foreach (var b in got) n += b.Length * 4; void S(string t) { foreach (char x in t) w.Write((byte)x); }
+      S("RIFF"); w.Write(36 + n); S("WAVEfmt "); w.Write(16); w.Write((short)3); w.Write((short)ch); w.Write(rate); w.Write(rate * ch * 4); w.Write((short)(ch * 4)); w.Write((short)32); S("data"); w.Write(n); foreach (var b in got) foreach (float x in b) w.Write(x); }
+  }
+}
+#endif
 }
