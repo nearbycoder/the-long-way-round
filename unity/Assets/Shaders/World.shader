@@ -68,7 +68,7 @@ Shader "LongWay/World" {
         half nv = saturate(dot(n, s.v)), cf = (.045 + .955 * pow(1 - nv, 5)) * _Coat; half3 R = reflect(-s.v, normalize(lerp(n, N, .25))); c += (Env(R, .04) + Room(R, 1.5) * 1.3) * cf * .9 * lerp(1, ao, .4);
         half3 H = normalize(s.v + toS); c += _SunCol.rgb * sh1 * pow(saturate(dot(n, H)), 420) * _Coat * 2.2 * saturate(day * 4);
         c += albedo * (_SunCol.rgb * .055 + _TintKey.rgb * .05) * saturate(-n.z) * ao + _Air.rgb * _T09 * _AirK * pow(1 - nv, 2.6) * (.10 + .95 * saturate(day * .8 + .35)) * _SunCol.rgb * .17;
-        half3 dead = (albedo * .010 + _TintRim.rgb * pow(1 - nv, 3) * .10 * _T09 + Env(R, .2) * cf * .25); c = lerp(dead, c, _Lit); c += _GlowCol.rgb * _Flash * (.15 + pow(1 - nv, 2) * 1.6);
+        half3 dead = (albedo * .010 + _TintRim.rgb * pow(1 - nv, 3) * .17 * _T09 + Env(R, .2) * cf * .25); c = lerp(dead, c, _Lit); c += _GlowCol.rgb * _Flash * (.15 + pow(1 - nv, 2) * 1.6);
         return half4(max(c, 0), al);
       }
       ENDHLSL

@@ -55,7 +55,7 @@ Shader "LongWay/Glass" {
         float2 ds = P.xy - _SunPos.xy; float d2 = dot(ds, ds); half att = 1 / (1 + d2 / (_SunPos.w * _SunPos.w)); float3 ms = MachineShade(P);
         half s1 = SunShadow(P, _SunPos.xyz) * ms.y, s2 = 0; half3 L = _SunCol.rgb * att * s1;
         if (_Sun2Col.r + _Sun2Col.b > .001) { float2 e = P.xy - _Sun2Pos.xy; s2 = SunShadow(P, _Sun2Pos.xyz) * ms.z; L += _Sun2Col.rgb * s2 / (1 + dot(e, e) / (_Sun2Pos.w * _Sun2Pos.w)); }
-        half film = .030 + .115 * smudge + .02 * n2.a; half pool = exp(-d2 / (_SunPos.w * _SunPos.w * .34)) * .05;
+        half film = .007 + .040 * smudge + .006 * n2.a; half pool = exp(-d2 / (_SunPos.w * _SunPos.w * .20)) * .030;
         half3 c = 0;
         half contact = lerp(1, ms.x, .9); for (int k = 0; k < OCC_MAX; k++) { if (k >= (int)_OccN) break; float3 q = P - _Occ[k].xyz; float r = _Occ[k].w; contact *= 1 - .6 * _T04 * exp(-max(length(q) - r, 0) / (r * .55)); }
         half3 deep = Deep(_WorldSpaceCameraPos, -V, jit); half shade = lerp(.42, 1, s1);
