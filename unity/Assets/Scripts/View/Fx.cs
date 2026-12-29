@@ -159,7 +159,8 @@ public sealed class Fx : MonoBehaviour {
 /// Numbers that rise from where they were earned. The same place within a third of a second adds up instead of piling up. At most 24 live.
 public sealed class Popups {
   struct P { public bool on; public int place, len, icon; public Vector2 at; public double sum, show; public float age, since, size, kick, life, full; public Color c; public char[] txt; }
-  const int Max = 24, Chars = 14; readonly P[] p = new P[Max]; readonly QuadBatch q; static readonly int iMain = Shader.PropertyToID("_MainTex"); 
+  const int Max = 24, Chars = 14; float quiet = 1;                       // while you aim, numbers step back
+  readonly P[] p = new P[Max]; readonly QuadBatch q; static readonly int iMain = Shader.PropertyToID("_MainTex"); 
   public Popups(Transform root) { for (int i = 0; i < Max; i++) p[i].txt = new char[Chars]; q = new QuadBatch("numbers", root, "Popup", 520, 3200); q.R.gameObject.layer = 8; Glyphs.Need(); q.M.SetTexture(iMain, Glyphs.Tex); }
   public void Free() => q.Free(); public void Clear() { for (int i = 0; i < Max; i++) p[i].on = false; }
   int Slot() { int b = 0; float o = -1; for (int i = 0; i < Max; i++) { if (!p[i].on) return i; if (p[i].age > o) { o = p[i].age; b = i; } } return b; }
@@ -176,11 +177,11 @@ public sealed class Popups {
   }
   static int Int(long v, char[] o, int n) { long d = 1; while (v / d >= 10) d *= 10; for (; d > 0; d /= 10) o[n++] = (char)('0' + v / d % 10); return n; }
   public void Draw(float dt) {
-    Glyphs.Need(); q.Begin(); float unit = Bits.Half * .062f * Mathf.Clamp(Game.Opt.textSize, .8f, 1.6f); if (CameraRig.I && CameraRig.I.Cam && CameraRig.I.Cam.aspect < 1) unit *= .8f; Vector3 R = Vector3.right, U = Vector3.up; if (CameraRig.I) { R = CameraRig.I.transform.right; U = CameraRig.I.transform.up; }
+    Glyphs.Need(); q.Begin(); quiet = Mathf.MoveTowards(quiet, Game.I && Game.I.Aiming ? .4f : 1, dt * 5); float unit = Bits.Half * .062f * Mathf.Clamp(Game.Opt.textSize, .8f, 1.6f); if (CameraRig.I && CameraRig.I.Cam && CameraRig.I.Cam.aspect < 1) unit *= .8f; Vector3 R = Vector3.right, U = Vector3.up; if (CameraRig.I) { R = CameraRig.I.transform.right; U = CameraRig.I.transform.up; }
     for (int i = 0; i < Max; i++) {
       ref var o = ref p[i]; if (!o.on) continue; o.age += dt; o.since += dt; o.full += dt; o.kick = Mathf.Max(0, o.kick - dt * 5); if (o.age > o.life) { o.on = false; continue; }
       if (o.icon == 1) { double want = o.sum; o.show = Math.Abs(want - o.show) < want * .02 ? want : o.show + (want - o.show) * Math.Min(1, dt * 16); o.len = Write(o.show < 1 && want >= 1 ? want : o.show, o.txt); }
-      float u = o.age / o.life, pop = 1 + (Game.Opt.reducedMotion ? 0 : .32f * o.kick * o.kick) - .25f * Mathf.Exp(-o.age * 26), sz = unit * o.size * pop, a = Mathf.Min(1, (1 - u) * 3.4f), ic = o.icon == 1 ? sz * .62f : 0, x = -(Glyphs.Width(o.txt, o.len) * sz + ic) * .5f;
+      float u = o.age / o.life, pop = 1 + (Game.Opt.reducedMotion ? 0 : .32f * o.kick * o.kick) - .25f * Mathf.Exp(-o.age * 26), sz = unit * o.size * pop, a = Mathf.Min(1, (1 - u) * 3.4f) * quiet, ic = o.icon == 1 ? sz * .62f : 0, x = -(Glyphs.Width(o.txt, o.len) * sz + ic) * .5f;
       var at = new Vector3(o.at.x, o.at.y, -.9f) + U * (1 - Mathf.Exp(-o.age * 2.6f)) * unit * 1.5f; var col = new Color(o.c.r * 1.12f, o.c.g * 1.12f, o.c.b * 1.12f, a);
       if (o.icon == 1) { q.Glyph(at + R * (x + sz * .24f) + U * sz * .35f, sz * .4f, sz * .4f, true, default, col); x += ic; } Glyphs.Put(q, at + R * x, R, U, o.txt, o.len, sz, col);
     }
