@@ -39,10 +39,10 @@ Shader "LongWay/Wire" {
         half3 brass = lerp(half3(.93, .6, .25), half3(1, .72, .3), tune); half worn = SAMPLE_TEXTURE2D(_NoiseTex, sampler_trilinear_repeat, float2(s * 23, .37)).r; brass *= .7 + worn * .6;
         half3 T = normalize(i.t); half tl = dot(T, sun), th = dot(T, normalize(sun + e)); half spec = pow(saturate(1 - th * th), 60) * 1.2 + pow(saturate(dot(n, normalize(sun + e))), 40) * 2.2;   // a drawn wire shines along its whole length where the light crosses it
         half dif = saturate(dot(n, sun) * .75 + .3) * sqrt(saturate(1 - tl * tl * .8)); half3 c = brass * (dif * .62 + spec) * hue * fall * sh + brass * Env(reflect(-e, n), .3) * .35 + brass * .035;
-        c *= age * _Crowd;
+        half hub = lerp(1, .42 + .58 * smoothstep(2.4, 9.5, length(i.w.xy)), saturate((1 - _Crowd) * 2.2)); c *= age * _Crowd * hub;
         half run = exp(-behind * 7) * 2.2 + exp(-behind * 1.5) * .42; half3 bead = lerp(half3(.62, .85, 1), half3(1, .74, .34), .35 + .65 * tune); bead = lerp(bead, i.tint.rgb, i.tint.a * .5);
         half core = .35 + .65 * (1 - x * x); c += bead * run * core * (.45 + .55 * _Crowd);
-        half shimmer = .62 + .2 * sin(s * 140 - _GameTime * 7) + .7 * pow(.5 + .5 * sin(s * 25.1327 - _GameTime * 2.4), 12); if (_Safe > .5) shimmer *= .35 + 1.3 * step(.5, frac(s * 60)); c += half3(1.1, .62, .17) * tune * core * (1.2 * shimmer * _Crowd * (.4 + .6 * age) + sound * 1.1);
+        half shimmer = .62 + .2 * sin(s * 140 - _GameTime * 7) + .7 * pow(.5 + .5 * sin(s * 25.1327 - _GameTime * 2.4), 12); if (_Safe > .5) shimmer *= .35 + 1.3 * step(.5, frac(s * 60)); c += half3(1.1, .62, .17) * tune * core * (1.2 * shimmer * _Crowd * hub * (.4 + .6 * age) + sound * 1.1);
         c += lerp(half3(1, .72, .4), i.tint.rgb, i.tint.a * .6) * core * (lit * .8 + sound * .35);
         half tip = exp(-(draw - s) * 34) * step(draw, .999) + i.r2.w * .22; c += half3(1.6, .72, .24) * tip * core * 3;
         half al = cov * i.px.y; return half4(c * al, al * saturate(age * 1.4) * .92);

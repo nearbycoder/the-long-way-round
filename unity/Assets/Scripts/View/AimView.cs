@@ -5,7 +5,7 @@ namespace LongWay {
 public sealed class AimView : MonoBehaviour {
   public static AimView I; QuadBatch marks, text; RibbonBatch bands, thread; Transform root; float show, tuneK, homeK, burnK, loose = 9, looseP; Vector2 dir = Vector2.up; float power, clickK; int lastTeeth; Color col = Bits.Warm; readonly char[] buf = new char[16]; readonly float[] hum = new float[7];
   static readonly Color[] lost = new Color[7]; static readonly string[] Names = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
-  void Awake() { I = this; root = new GameObject("aim").transform; root.SetParent(transform, false); marks = new QuadBatch("engraving", root, "Spark", 2400, 3070); thread = new RibbonBatch("thread", root, "Tail", 1600, 3068); bands = new RibbonBatch("bands", root, "Tail", 200, 3080); text = new QuadBatch("aim text", root, "Popup", 40, 3205); text.M.SetTexture("_MainTex", Need()); text.R.gameObject.layer = 8; for (int i = 0; i < 7; i++) lost[i] = Bits.Of(new World { id = "lost_" + (i + 1), kind = WorldKind.Lost }); }
+  void Awake() { I = this; root = new GameObject("aim").transform; root.SetParent(transform, false); marks = new QuadBatch("engraving", root, "Spark", 2400, 3070); thread = new RibbonBatch("thread", root, "Tail", 1600, 3068); bands = new RibbonBatch("bands", root, "Tail", 200, 3080); text = new QuadBatch("aim text", root, "Popup", 60, 3205); text.M.SetTexture("_MainTex", Need()); text.R.gameObject.layer = 8; for (int i = 0; i < 7; i++) lost[i] = Bits.Of(new World { id = "lost_" + (i + 1), kind = WorldKind.Lost }); }
   static Texture Need() { Glyphs.Need(); return Glyphs.Tex; }
   void OnDestroy() { marks.Free(); text.Free(); bands.Free(); thread.Free(); if (I == this) I = null; }
   void LateUpdate() {
@@ -25,7 +25,7 @@ public sealed class AimView : MonoBehaviour {
     marks.Begin(); text.Begin(); bands.Begin(); thread.Begin(); bool dark = s.S.act >= 5 && !s.S.finished && a.shown < 20;
     tuneK = Mathf.Lerp(tuneK, on && a.inTune ? 1 : 0, k); homeK = Mathf.Lerp(homeK, on && a.comesHome ? 1 : 0, k); burnK = Mathf.Lerp(burnK, on && a.fate == "sun" ? 1 : 0, k); clickK = Mathf.Max(0, clickK - dt * 6); if (on && a.teeth != lastTeeth) { lastTeeth = a.teeth; if (a.teeth > 0) clickK = 1; }
     World tw = on && a.inTune && a.tuneWorld >= 0 && a.tuneWorld < s.Worlds.Count ? s.Worlds[a.tuneWorld] : null; Color want = !on ? col : a.fate == "sun" ? Bits.Hot : a.inTune ? new Color(1.25f, .84f, .34f) : a.comesHome ? new Color(1f, .9f, .7f) : a.fate == "away" ? Bits.Cold.Glow(1.4f) : new Color(.72f, .8f, .92f); col = Color.Lerp(col, want, k);
-    if (on || show > .02f) { if (a.path != null) Way(s, a, Z, q, t, calm, home); if (!dark) { if (s.S.nextId > 3) Counter(s, a, tw, q, t, home); } else Ear(a, q, t, home, dt); }
+    if (on || show > .02f) { if (a.path != null) Way(s, a, Z, q, t, calm, home); if (!dark) { if (s.S.nextId > 1) Says(s, a, q, home); if (s.S.nextId > 3) Counter(s, a, tw, q, t, home); } else Ear(a, q, t, home, dt); }
     Sling(home, q, calm, on); marks.End(); text.End(); bands.End(); thread.End();
   }
 
@@ -68,14 +68,24 @@ public sealed class AimView : MonoBehaviour {
       var here = P(s.WorldPos(i, now)); int arc = Mathf.Min(14, at / 6); for (int j = 1; j < arc; j++) marks.Add(G(P(s.WorldPos(i, now + at / 30.0 * j / arc))), .05f * q, .05f * q, 0, 12, 0, 0, 0, default, c.A(al * .4f)); }
   }
 
-  // Round Home: one tick a tooth, twenty-four to a ring, how many teeth, and the note
+  // In words, on the side away from the pull: what it pays and how often, or where it ends
+  int sayTeeth = -1, sayTune = -2, sayN, sayM; string sayFate; readonly char[] big = new char[24], small = new char[24]; float sayK, side = 1;
+  static int Chars(string t, char[] o) { int n = Mathf.Min(o.Length, t.Length); for (int i = 0; i < n; i++) o[i] = t[i]; return n; }
+  void Says(Sim s, in AimInfo a, float q, Vector2 home) {
+    int tune = a.inTune ? a.tuneWorld : -1; bool say = a.comesHome || a.fate == "sun" || a.fate == "away" || a.fate == "world";
+    if (say && (a.teeth != sayTeeth || a.fate != sayFate || tune != sayTune)) { sayTeeth = a.teeth; sayFate = a.fate; sayTune = tune; if (a.comesHome) { sayN = Chars("+" + Fmt.Num(s.AimPay(a)), big); sayM = Chars("every " + (a.teeth * K.Tooth).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s" + (Game.Opt.notation ? ", " + Names[((a.note % 12) + 12) % 12] : ""), small); } else { sayN = Chars(a.fate == "sun" ? "Into the sun" : a.fate == "away" ? "Not coming back" : "Hits a world", big); sayM = 0; } }
+    sayK = Mathf.MoveTowards(sayK, say && show > .5f ? 1 : 0, Game.Dt * 6); if (sayK < .01f || sayN == 0) return; Vector3 R = Vector3.right, U = Vector3.up; if (CameraRig.I) { R = CameraRig.I.transform.right; U = CameraRig.I.transform.up; }
+    float want = a.v0.x >= 0 ? 1 : -1; side = Mathf.MoveTowards(side, want, Game.Dt * 8); float sz = Bits.Half * .072f * (1 + .1f * clickK) * (a.comesHome ? 1 : .8f), s2 = Bits.Half * .046f, wd = Mathf.Max(Glyphs.Width(big, sayN) * sz, Glyphs.Width(small, sayM) * s2), off = (2.5f + Mathf.Max(0, a.teeth - 1) / 24 * .42f) * q, al = show * sayK;
+    float x = home.x + (want > 0 ? off : -off - wd); if (CameraRig.I && CameraRig.I.Cam) { float half = Bits.Half * CameraRig.I.Cam.aspect * .96f, mid = CameraRig.I.Focus.x; x = Mathf.Clamp(x, mid - half, Mathf.Max(mid - half, mid + half - wd)); } var at = new Vector3(x, home.y, -.3f) - U * (.9f * q + sz * .5f);
+    var face = a.comesHome ? new Color(1.1f, .96f, .68f, al) : a.fate == "sun" ? new Color(1.1f, .6f, .32f, al) : new Color(.75f, .88f, 1.05f, al); Glyphs.Put(text, at, R, U, big, sayN, sz, face); if (sayM > 0) Glyphs.Put(text, at - U * s2 * 1.12f, R, U, small, sayM, s2, new Color(.98f, .92f, .78f, al * .92f));
+  }
+
+  // Round Home: one tick a tooth, twenty-four to a ring
   void Counter(Sim s, in AimInfo a, World tw, float q, float t, Vector2 home) {
     double rd = Game.I != null ? Game.I.Sim.ThrowReady : 1; if (rd < .999) marks.Add(G(home), 1.6f * q, 1.6f * q, 0, 16, (float)rd, 0, .03f, default, Bits.Ice.A(.5f * show));
     if (!a.comesHome || a.teeth <= 0) return; int T = a.teeth; float al = show * homeK; Color c = Color.Lerp(col, tw != null ? Bits.Of(tw) : col, .35f * tuneK);
     for (int i = 0; i < T && i < 144; i++) { int lap = i / 24; float an = Mathf.PI / 2 - (i % 24) * Mathf.PI / 12, r = (1.95f + lap * .42f) * q; var d = new Vector2(Mathf.Cos(an), Mathf.Sin(an)); bool last = i == T - 1; float pulse = last ? clickK : 0; marks.Add(G(home + d * r), .035f * q * (1 + pulse), ((i + 1) % 4 == 0 ? .17f : .115f) * q * (1 + pulse * .8f), an - Mathf.PI / 2, 13, 0, 0, 0, default, c.A(al * (last ? 1.2f + pulse : .5f + .35f * i / T))); }
     marks.Add(G(home), 1.75f * q, 1.75f * q, 0, 16, 1, 0, .012f, default, c.A(al * .5f)); if (tuneK > .02f) { float b = .5f + .5f * Mathf.Sin(t * 9); marks.Add(G(home), (2.3f + .12f * b + T / 24 * .42f) * q, (2.3f + .12f * b + T / 24 * .42f) * q, 0, 10, .4f, 0, .03f, default, c.A(al * tuneK * (.4f + .4f * b))); if (tw != null) { var w = P(s.WorldPos(a.tuneWorld, s.Now)); float r = (float)tw.radius + (.7f + .12f * b) * q; marks.Add(G(w), r, r, 0, 10, .3f, 0, .05f, default, Bits.Of(tw).A(al * tuneK * (.6f + .3f * b))); } }
-    Vector3 R = Vector3.right, U = Vector3.up; if (CameraRig.I) { R = CameraRig.I.transform.right; U = CameraRig.I.transform.up; } float sz = Bits.Half * .078f * (1 + .16f * clickK), off = (2.35f + (T - 1) / 24 * .42f) * q; int n = 0; if (T >= 100) buf[n++] = (char)('0' + T / 100); if (T >= 10) buf[n++] = (char)('0' + T / 10 % 10); buf[n++] = (char)('0' + T % 10); float wd = Glyphs.Width(buf, n) * sz; var face = new Color(c.r * 1.1f, c.g * 1.1f, c.b * 1.1f, al);
-    Glyphs.Put(text, new Vector3(home.x + off, home.y, -.3f) - U * sz * .34f, R, U, buf, n, sz, face); int m = ((a.note % 12) + 12) % 12; string nm = Names[m]; n = 0; foreach (char ch in nm) buf[n++] = ch; float s2 = sz * .82f; wd = Glyphs.Width(buf, n) * s2; Glyphs.Put(text, new Vector3(home.x - off - wd, home.y, -.3f) - U * s2 * .34f, R, U, buf, n, s2, Color.Lerp(face, Bits.Ice, .35f).A(al * .9f));
   }
 
   // Act V: no line. A ring for every world still out there; it swells as the throw comes closer to passing it

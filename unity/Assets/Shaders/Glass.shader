@@ -67,7 +67,7 @@ Shader "LongWay/Glass" {
         half3 refl = 0; float2 uv = suv + wob * float2(1, 1); float lod = rough * 6.2;
         refl = SAMPLE_TEXTURE2D_LOD(_ReflTex, sampler_trilinear_clamp, uv, lod).rgb * .62 + SAMPLE_TEXTURE2D_LOD(_ReflTex, sampler_trilinear_clamp, uv, lod + 1.6).rgb * .38;
         half3 room = Env(reflect(-V, N), rough) * .35;
-        c += refl * _T07 * (.30 + .24 * inside + fr) * (1 - .25 * smudge) + room * (fr * .9 + .02) * contact;
+        c += refl * _T07 * (.20 + .22 * inside + fr) * (1 - .25 * smudge) + room * (fr * .9 + .02) * contact;
         // the lamp itself, smeared in the grease
         half3 R = reflect(-V, N), toL = normalize(_SunPos.xyz - P); half g = pow(saturate(dot(R, toL)), lerp(260, 24, rough)); c += _SunCol.rgb * g * lerp(.5, .07, rough) * s1;
         return half4(max(Fog(c, P), 0), 1);

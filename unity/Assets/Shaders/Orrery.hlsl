@@ -125,6 +125,7 @@ half3 OrreryLitS(Surf s, half sh1, half sh2) {
   half3 toSun = normalize(_SunPos.xyz - s.pos); half fr = pow(saturate(1 - nv), 3.2);
   c += _T09 * s.rim * fr * (_TintRim.rgb * (.35 + .65 * saturate(-dot(s.n, toSun) + .6)) + _SunCol.rgb * .22 * saturate(dot(s.n, toSun) + .3)) * lerp(1, s.ao, .6);
   c += s.sssCol * s.sss * _T06 * .06 * _TintFill.rgb;
+  if (_Dark > .01) { half up = saturate(dot(s.n, half3(-.38, .86, -.34))); c += _Dark * lerp(half3(.5, .5, .5), s.albedo + .25, .5) * half3(.16, .30, .62) * (up * up * up * 1.5 + fr * saturate(s.n.y + .3) * .8) * s.ao; }      // a dead sun: the outline of everything, from one far cold star
   return Fog(c + s.emit, s.pos);
 }
 // detail finer than a pixel makes a surface rougher, instead of making it sparkle

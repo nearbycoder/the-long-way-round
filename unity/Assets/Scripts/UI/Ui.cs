@@ -108,7 +108,7 @@ public sealed partial class Ui : MonoBehaviour {
   // --- small voices
   readonly Queue<Label> toasts = new Queue<Label>();
   public void Toast(string s) {
-    if (string.IsNullOrEmpty(s)) return; while (ToastLayer.childCount > 2) ToastLayer.RemoveAt(0); var t = E.Div("toast strip").Through(); t.Add(E.Text(s, "s3 bold engraved centre")); ToastLayer.Add(t); t.schedule.Execute(() => t.AddToClassList("on")).StartingIn(20); float sec = 2.2f + s.Length * .045f; t.schedule.Execute(() => t.RemoveFromClassList("on")).StartingIn((long)(sec * 1000)); t.schedule.Execute(() => t.RemoveFromHierarchy()).StartingIn((long)(sec * 1000) + 300);
+    if (string.IsNullOrEmpty(s)) return; while (ToastLayer.childCount > 2) ToastLayer.RemoveAt(0); var t = E.Div("toast strip").Through(); t.Add(E.Text(s, "s3 bold cream lit centre")); ToastLayer.Add(t); t.schedule.Execute(() => t.AddToClassList("on")).StartingIn(20); float sec = 2.2f + s.Length * .045f; t.schedule.Execute(() => t.RemoveFromClassList("on")).StartingIn((long)(sec * 1000)); t.schedule.Execute(() => t.RemoveFromHierarchy()).StartingIn((long)(sec * 1000) + 300);
   }
   public static void Sound(string n) { if (Conductor.I) Conductor.I.Ui(n); }
 }

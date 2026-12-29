@@ -118,6 +118,8 @@ public sealed partial class Sim {
     if (pLong && c.teeth > 32) p *= 5; if (pShort && c.teeth < 16) p *= 6; if (S.mode == "winter" && c.teeth >= 24) p *= 1.7;
     p *= ChordMul(chord); if (blessUntil > S.time) p *= 2; return Fin(p);
   }
+  /// What a throw in the hand would pay each time it comes home, alone and with an empty basket
+  public double AimPay(in AimInfo a) { var c = new Comet { teeth = a.teeth }; Tune(c); return CometPay(c, 1); }
   double ChordMul(int n) => n <= 1 ? (pSolo ? 4 : 1) : Math.Pow(Math.Min(n, 60), pChorus ? 1.15 : .6) * (pChorus ? 1.6 : 1) * (S.mode == "harbour" ? 1.5 : 1);
   void Homecoming(List<Comet> hs, long g, double t, bool everyone) {
     int n = hs.Count; double fold = 0; int shown = 0;

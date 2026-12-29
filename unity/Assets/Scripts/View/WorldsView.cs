@@ -106,7 +106,7 @@ public sealed class WorldsView : MonoBehaviour {
       return e;
     }
     // ring, arm and wheels
-    float ow = .11f + e.orbit * .0045f; var g = new Geo(); g.Ring(e.orbit, ow, -1.36f, -1.22f, .03f, e.orbit > 18 ? 360 : 240); int posts = Mathf.Max(6, Mathf.RoundToInt(e.orbit * .7f)); var k0 = g.Paint; for (int k = 0; k < posts; k++) { float a = (k + .25f) * Mathf.PI * 2 / posts; g.Paint = new Color(.8f, 0, 0, .3f); g.Post(new Vector3(Mathf.Cos(a), Mathf.Sin(a)) * e.orbit, ow * .5f, GlassH, -1.35f, 10); } g.Paint = k0;
+    float ow = .11f + e.orbit * .0045f; var g = new Geo(); g.Track(e.orbit, ow, -1.36f, -1.20f, e.orbit > 18 ? 360 : 240); int posts = Mathf.Max(6, Mathf.RoundToInt(e.orbit * .7f)); var k0 = g.Paint; for (int k = 0; k < posts; k++) { float a = (k + .25f) * Mathf.PI * 2 / posts; g.Paint = new Color(.8f, 0, 0, .3f); g.Post(new Vector3(Mathf.Cos(a), Mathf.Sin(a)) * e.orbit, ow * .5f, GlassH, -1.35f, 10); } g.Paint = k0;
     e.mRing = Look.Brass(w.kind == WorldKind.Lost ? "8A90A0" : "DDA552", .24f, e.d.enamel, .25f); int ticks = Mathf.RoundToInt((float)w.teeth) * (w.teeth < 20 ? 8 : 4); e.mRing.SetFloat("_Ticks", ticks); e.mRing.SetFloat("_Major", 4); e.mRing.SetFloat("_Scale", e.orbit * 6.2832f); e.mRing.SetFloat("_Inlay", .17f); e.mRing.SetFloat("_GrowR", e.orbit); e.ring = Geo.Put(w.id + " ring", transform, g.Make("ring"), e.mRing);
     if (w.kind != WorldKind.Lost) {
       g = new Geo(); float hA = -.56f, L = e.orbit; g.Bar(new Vector3(.7f, 0), new Vector3(L * .5f, 0), .15f, .115f, hA - .10f, hA, .022f); g.Bar(new Vector3(L * .5f - .02f, 0), new Vector3(L, 0), .115f, .085f, hA - .09f, hA - .01f, .02f); g.Lathe(new[] { P(.95f, hA - .11f), P(.95f, hA - .02f), P(.9f, hA + .01f), P(.7f, hA + .01f) }, 48);

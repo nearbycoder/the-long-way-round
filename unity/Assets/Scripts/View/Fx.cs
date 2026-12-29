@@ -166,8 +166,8 @@ public sealed class Popups {
   public void Free() => q.Free(); public void Clear() { for (int i = 0; i < Max; i++) p[i].on = false; }
   int Slot() { int b = 0; float o = -1; for (int i = 0; i < Max; i++) { if (!p[i].on) return i; if (p[i].age > o) { o = p[i].age; b = i; } } return b; }
   public void Add(int place, Vector2 at, double amount, Color c, float size) {
-    if (!(amount > 0)) return; for (int i = 0; i < Max; i++) if (p[i].on && p[i].place == place && p[i].since < .5f && p[i].full < 1.4f) { ref var o = ref p[i]; o.sum += amount; o.since = 0; o.age = Mathf.Min(o.age, .12f); o.kick = 1; o.size = Mathf.Max(o.size, size); o.c = Color.Lerp(o.c, c, .5f); return; }
-    int live = 0; double top = 0; for (int i = 0; i < Max; i++) if (p[i].on && p[i].place >= 0) { live++; top = Math.Max(top, p[i].sum); } if (live >= 5 && amount < top * (live >= 8 ? 1 : .25)) return;      // never a heap of numbers: the big ones speak
+    if (!(amount > 0)) return; c = Color.Lerp(new Color(1, .87f, .6f, c.a), c, .22f); for (int i = 0; i < Max; i++) if (p[i].on && p[i].place == place && p[i].since < .5f && p[i].full < 1.4f) { ref var o = ref p[i]; o.sum += amount; o.since = 0; o.age = Mathf.Min(o.age, .12f); o.kick = 1; o.size = Mathf.Max(o.size, size); o.c = Color.Lerp(o.c, c, .5f); return; }
+    int live = 0; double top = 0; for (int i = 0; i < Max; i++) if (p[i].on && p[i].place >= 0) { live++; top = Math.Max(top, p[i].sum); } if (live >= 3 && amount < top * (live >= 5 ? 1 : .3)) return;      // never a heap of numbers: the big ones speak
     int k = Slot(); ref var n = ref p[k]; n.on = true; n.place = place; n.at = at; n.sum = amount; n.show = 0; n.age = n.since = n.full = 0; n.size = size; n.kick = 1; n.c = c; n.icon = 1; n.life = 1.15f; n.len = 0;
     for (int i = 0; i < Max; i++) if (i != k && p[i].on && p[i].place == place) p[i].at += Vector2.up * 1.1f * Bits.Zoom * size;                // the older one makes room
   }
@@ -193,9 +193,9 @@ public sealed class Popups {
 
 /// The letters numbers are made of, copied once from the game's font into a picture of our own with room round each for a dark edge.
 public static class Glyphs {
-  const string All = "0123456789.,+x/KMBTQaiSpOcNoDdwshrABCEFGntebl#-: "; const int Px = 88, Pad = 11, W = 1024, H = 1024; static RenderTexture rt; static readonly Rect[] uv = new Rect[128]; static readonly Vector4[] box = new Vector4[128]; static readonly float[] adv = new float[128]; public static Texture Tex => rt;
+  const string All = "0123456789.,+x/KMBTQaiSpOcNoDdwshrABCEFGntebl#-: HILWumyvgfkc"; const int Px = 88, Pad = 11, W = 1024, H = 1024; static RenderTexture rt; static readonly Rect[] uv = new Rect[128]; static readonly Vector4[] box = new Vector4[128]; static readonly float[] adv = new float[128]; public static Texture Tex => rt;
   static Font face; public static Font Face { get { if (!face) { foreach (var f in Resources.LoadAll<Font>("ui/fonts")) if (!face || Score(f) > Score(face)) face = f; if (!face) face = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } return face; } }
-  static int Score(Font f) { string n = f.name.ToLowerInvariant(); return (n.Contains("semi") ? 4 : n.Contains("bold") ? 3 : n.Contains("medium") ? 2 : 0) - (n.Contains("ital") || n.Contains("hand") || n.Contains("script") ? 9 : 0); }
+  static int Score(Font f) { string n = f.name.ToLowerInvariant(); return (n.Contains("oldstandard") ? 5 : 0) + (n.Contains("semi") ? 4 : n.Contains("bold") ? 3 : n.Contains("medium") ? 2 : 0) - (n.Contains("ital") || n.Contains("hand") || n.Contains("script") ? 9 : 0); }
   public static void Need() {
     if (rt && rt.IsCreated()) return; if (!rt) rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "glyphs", useMipMap = true, autoGenerateMips = false, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave }; rt.Create();
     var f = Face; f.RequestCharactersInTexture(All, Px, FontStyle.Normal); var v = new System.Collections.Generic.List<Vector3>(); var t = new System.Collections.Generic.List<Vector2>(); var ix = new System.Collections.Generic.List<int>(); int x = 2, y = 2, row = 0;
