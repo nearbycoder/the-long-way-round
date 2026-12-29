@@ -273,8 +273,8 @@ public sealed partial class Sim {
 
   // ---------------------------------------------------------------- the drawer
   public PartState State(string id) { var p = Catalog.Part(id); if (p == null) return PartState.Hidden; if (S.parts.Contains(id)) return PartState.Owned; if (p.tray > S.act) return PartState.Hidden; return S.seen.Contains(id) ? PartState.Priced : PartState.Shape; }
-  /// Nothing new for four minutes (a little more in the Dark, where there is listening to do): the next part is marked down a little more every quarter of a minute until somebody takes it. Nobody waits for ever.
-  public double MarkDown { get { double w = S.totalPlayed - Stats("fresh") - (S.act >= 5 && foundN < 7 ? 300 : 240); return w < 15 ? 1 : Math.Max(.01, Math.Pow(.5, Math.Floor(w / 15) * .25)); } }
+  /// Nothing new for four minutes (a little more in the Dark, where there is listening to do): the next part is marked down every quarter of a minute, to a quarter of its price after one minute, faster after that, until somebody takes it. Nobody waits for ever.
+  public double MarkDown { get { double w = S.totalPlayed - Stats("fresh") - (S.act >= 5 && foundN < 7 ? 300 : 240); if (!(w >= 15)) return 1; double x = Math.Floor(w / 15) * .25; return Math.Max(.001, Math.Pow(.5, x * (.8 + 1.2 * x))); } }
   string nextPart; public string NextPart => nextPart; void Fresh() { S.stats["fresh"] = S.totalPlayed; }
   public double Cost(string id) { var p = Catalog.Part(id); return p == null ? 0 : nextPart != null && (id == nextPart || p.pair == nextPart) ? Math.Ceiling(p.cost * MarkDown) : p.cost; }
   bool Needs(Part p) { if (p.needs != null) foreach (var n in p.needs) if (!S.parts.Contains(n)) return false; return p.id != "oldice" || foundN >= 7; }
