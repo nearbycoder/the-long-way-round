@@ -29,7 +29,6 @@ while [ "$E" -gt 0 ] && [ $GOT = 0 ]; do
   [ $GOT = 1 ] && break; W=$(($(date +%s) - T0)); [ $W -ge 900 ] && { echo "unity: no free editor place for 15 minutes, starting anyway"; break; }; [ $W -lt 3 ] && echo "unity: $E editors are running on this machine, waiting for a place"; sleep 3
 done
 S=$(date +%s)
-"$(dirname "$0")/wake.sh" "$PROJ" $$ </dev/null >/dev/null 2>&1 7>&- 8>&- 9>&- &   # Linux: normal priority against ananicy
 for TRY in 1 2 3; do
   # Never start an editor with nice: all editors of a user share one C# compiler server, and it keeps the priority of the editor that came first. At niceness 10 on a full machine every project then stands still at "Compiling Scripts".
   apple "${RUN[@]}" "$U" "${A[@]}" "$@" 7>&-; C=$?      # helpers that Unity leaves running must not keep the place

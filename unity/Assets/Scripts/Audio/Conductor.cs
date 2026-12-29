@@ -71,7 +71,8 @@ public sealed class Conductor : MonoBehaviour {
     }
   }
   Slot Play(AudioClip c, double at, float vol, float pitch, float pan, int kind, float prio = .5f, int key = 0) {
-    if (!open || c == null || vol < .004f) return null; if (at < now) Late++; at = Math.Max(at, now + .004); vol = Mathf.Clamp01(vol); var p = Take(at, vol, prio, kind); if (p == null) return null;
+    if (!open || c == null || vol < .004f) return null; if (Web && c.loadState != AudioDataLoadState.Loaded) { if (c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData(); return null; }      // a browser decodes sounds after the start: one that is not ready yet has no length and is left out
+    if (at < now) Late++; at = Math.Max(at, now + .004); vol = Mathf.Clamp01(vol); var p = Take(at, vol, prio, kind); if (p == null) return null;
     pitch = Mathf.Clamp(pitch, .3f, 3.2f); p.t0 = at; p.t1 = at + c.length / pitch + .03; p.vol = p.first = vol; p.prio = prio; p.kind = kind; p.key = key; p.pan = pan;
     p.s.clip = c; p.s.pitch = pitch; p.s.volume = vol * (kind == Hands ? sfx : music); Pan(p.s, pan); p.s.PlayScheduled(at); Scheduled++; return p;
   }
