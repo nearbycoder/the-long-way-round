@@ -20,17 +20,17 @@ public sealed partial class Sim {
   Mode mode;
 
   // ---------------------------------------------------------------- making, saving
-  public static Sim New(ulong seed) { var s = new Sim(); s.S.seed = seed == 0 ? 0x9E3779B97F4A7C15UL : seed; s.S.stats["rng"] = 0; s.rng = s.S.seed; s.Rebuild(); s.Reveal(false); return s; }
+  public static Sim New(ulong seed) { var s = new Sim(); s.S.seed = seed == 0 ? 0x9E3779B97F4A7C15UL : seed; s.S.stats["rng"] = 0; s.S.stats["fresh"] = 0; s.rng = s.S.seed; s.Rebuild(); s.Reveal(false); return s; }
   public static Sim Load(string text) { var s = new Sim(); s.S = SaveText.Read(text); s.Sanitize(); s.rng = s.S.seed ^ (ulong)(s.S.time * 1000) * 0x2545F4914F6CDD1DUL | 1; s.Rebuild(); s.Reveal(false); s.Resume(); return s; }
   public string Save() { int n = S.comets.Count; S.comets.AddRange(Rested); try { return SaveText.Write(S); } finally { S.comets.RemoveRange(n, S.comets.Count - n); } }
   void Sanitize() {
-    if (!(S.time >= 0) || S.time > 1e10) S.time = 0; S.glint = Fin(S.glint); S.runGlint = Fin(S.runGlint); S.allGlint = Fin(S.allGlint); if (S.wires < 3) S.wires = 3; S.act = Math.Max(1, Math.Min(5, S.act));
+    if (!(S.time >= 0) || S.time > 1e10) S.time = 0; S.glint = Fin(S.glint); S.runGlint = Fin(S.runGlint); S.allGlint = Fin(S.allGlint); if (S.wires < 3) S.wires = 3; S.act = Math.Max(1, Math.Min(5, S.act)); S.winds = Math.Max(0, S.winds); S.turns = Math.Max(0, S.turns); S.wiresBought = Math.Max(0, S.wiresBought); if (!S.stats.TryGetValue("fresh", out var fr) || !(fr <= S.totalPlayed) || fr < 0) Fresh();
     if (Catalog.Mode(S.mode) == null) S.mode = "fair"; S.parts.RemoveAll(p => Catalog.Part(p) == null); S.keys.RemoveAll(k => Catalog.Key(k) == null); S.found.RemoveAll(f => Catalog.World(f) == null);
     S.comets.RemoveAll(c => c.path == null || c.path.Length != K.PathPoints * 2 || c.state == CometState.Gone || c.state == CometState.Leaving || (c.state == CometState.Wired && c.teeth < 3) || (c.state == CometState.Flying && !(c.dur > 0)));
     foreach (var c in S.comets) { if (c.id >= S.nextId) S.nextId = c.id + 1; if (c.state == CometState.Wired) c.due = NextDue(c); else c.due = GridOf(c.born + c.dur); }
   }
-  void Resume() { // a save made during the ending
-    if (S.finished || !S.parts.Contains("oldice")) return; if (S.lastReady || S.lastThrown) { foreach (var c in S.comets) if (c.state == CometState.Wired) { c.state = CometState.Gone; Rested.Add(c); } S.comets.RemoveAll(c => c.state == CometState.Gone || (c.state == CometState.Flying && c.fate != "last")); } else gather = 0;
+  void Resume() { // a save made during the ending: a last throw nobody saw to its end can be thrown again
+    if (S.finished) { S.lastThrown = S.lastReady = false; return; } if (S.lastThrown) { S.lastThrown = false; S.lastReady = true; } S.comets.RemoveAll(c => c.fate == "last"); if (!S.parts.Contains("oldice") && !S.lastReady) return; if (S.lastReady) { foreach (var c in S.comets) if (c.state == CometState.Wired) { c.state = CometState.Gone; Rested.Add(c); } S.comets.RemoveAll(c => c.state == CometState.Gone || (c.state == CometState.Flying)); } else gather = 0;
   }
   static double Fin(double v) => double.IsNaN(v) || v < 0 ? 0 : v > 1e200 ? 1e200 : v;
   double Rnd() { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; return (rng >> 11) * (1.0 / 9007199254740992.0); }
@@ -83,7 +83,7 @@ public sealed partial class Sim {
     S.time = end;
   }
   void Second() {
-    Estimate(); Reveal(true); Guests(); Say("welcome");
+    Estimate(); Reveal(true); Guests(); Say("welcome"); if (nextPart != null && MarkDown < 1) Say("sale");
     if (!S.marks.Contains("key" + S.winds) && KeyFill >= 1 && S.act < 5) { S.marks.Add("key" + S.winds); Emit(EvKind.KeyReady, S.time); Say("keyready"); }
     for (int i = S.comets.Count - 1; i >= 0; i--) { var c = S.comets[i]; if (c.state == CometState.Leaving && S.time > c.born + 3) { c.state = CometState.Gone; S.comets.RemoveAt(i); } }
   }
@@ -132,7 +132,7 @@ public sealed partial class Sim {
   public double FreeWires => Math.Max(0, S.wires - UsedWires);
   void Land(Comet c, long g, double t) {
     c.note = NoteOf(c.teeth); Tune(c); c.p = K.Home;
-    if (!S.lastReady && gather < 0 && FreeWires >= 1 && S.comets.Count < MaxComets) { Settle(c, g, t); return; }
+    if (!S.lastReady && gather < 0 && FreeWires >= 1 && S.comets.Count < MaxComets + 100) { Settle(c, g, t); return; }
     if (HasKey("swap") && gather < 0) { // Fair Swap: the worst wire makes room for a better loop
       Comet w = null; double wv = 1e300; foreach (var o in S.comets) if (o.state == CometState.Wired && o.train == 0) { double v = Worth(o); if (v < wv) { wv = v; w = o; } }
       if (w != null && Worth(c) > wv * 1.05) { int old = w.id; Drop(w); homes.RemoveAll(x => x.state == CometState.Leaving); Settle(c, g, t); Emit(EvKind.Swap, t, c.id, -1, old, 0, c.note, .6, 0, K.Home); return; }
@@ -144,7 +144,7 @@ public sealed partial class Sim {
     c.state = CometState.Wired; c.phase0 = t; c.lead = c.id; c.train = 0; c.due = g; c.trail.Clear(); homes.Add(c); Stat("settled"); if (c.teeth > Stats("longest")) S.stats["longest"] = c.teeth;
     Emit(EvKind.Settle, t, c.id, -1, c.teeth, c.tuneWorld, c.note, .8, 0, K.Home); Train(c, g, t);
   }
-  void Train(Comet c, long g, double t) { if (pTrain) for (int k = 1; k < 3 && S.comets.Count < MaxComets; k++) { long off = (long)Math.Round(c.teeth * 4 * k / 3.0); S.comets.Add(new Comet { id = S.nextId++, state = CometState.Wired, size = c.size, byArm = c.byArm, born = t, teeth = c.teeth, phase0 = t + off * K.Grid, path = c.path, note = c.note, tuneWorld = c.tuneWorld, tuneP = c.tuneP, tuneQ = c.tuneQ, train = k, lead = c.id, due = g + off + c.teeth * 4, lastPay = CometPay(c, 1), angle = c.angle, power = c.power }); } }
+  void Train(Comet c, long g, double t) { if (pTrain) for (int k = 1; k < 3 && S.comets.Count < MaxComets + 100; k++) { long off = (long)Math.Round(c.teeth * 4 * k / 3.0); S.comets.Add(new Comet { id = S.nextId++, state = CometState.Wired, size = c.size, byArm = c.byArm, born = t, teeth = c.teeth, phase0 = t + off * K.Grid, path = c.path, note = c.note, tuneWorld = c.tuneWorld, tuneP = c.tuneP, tuneQ = c.tuneQ, train = k, lead = c.id, due = g + off + c.teeth * 4, lastPay = CometPay(c, 1), angle = c.angle, power = c.power }); } }
   void Leave(Comet c, double t) { var p = c.state == CometState.Wired ? CometPos(c, t) : K.Home; c.v = c.state == CometState.Wired ? CometVel(c, t) : PathVel(c, 0, c.dur); c.p = p; c.born = t; c.state = CometState.Leaving; }
   void Drop(Comet lead) { foreach (var o in S.comets) if (o.state == CometState.Wired && o.lead == lead.lead) Leave(o, S.time); }
   public void LetGo(int id) {
@@ -164,7 +164,7 @@ public sealed partial class Sim {
     long r = g % EveryG;
     if (r == EveryG - WarpG) { everyT = t + WarpG * K.Grid; foreach (var c in S.comets) if (c.state == CometState.Wired) { c.warpA = Phase(c, t); c.warpB = Math.Floor(c.warpA + Math.Max(.35, WarpG / (c.teeth * 4.0))) + 1; if (c.warpA < 0) c.warpB = Math.Max(0, c.warpB); c.wrap = true; c.due = -1; } }
     else if (r == 0 && everyT > 0) {
-      everyT = -1; homes.Clear(); foreach (var c in S.comets) if (c.wrap) homes.Add(c); if (homes.Count == 0) return;
+      everyT = -1; homes.Clear(); foreach (var c in S.comets) if (c.wrap) { if (c.state == CometState.Wired) homes.Add(c); else c.wrap = false; } if (homes.Count == 0) return;
       foreach (var c in homes) { c.wrap = false; long off = c.train * (long)Math.Round(c.teeth * 4 / 3.0); c.phase0 = t + off * K.Grid; }
       double before = S.glint; Emit(EvKind.Everyone, t, 0, -1, homes.Count, 0, DegreeNote(0), 1, 0, K.Home); int at = Events.Count - 1; Homecoming(homes, g, t, true);
       foreach (var c in homes) c.due = g + (long)Math.Round((c.phase0 - t) / K.Grid) + c.teeth * 4; if (at >= 0 && at < Events.Count) { var e = Events[at]; e.amount = S.glint - before; Events[at] = e; } Stat("everyone");
@@ -212,7 +212,7 @@ public sealed partial class Sim {
       Ping(c, i, near, p, g); return; }
     Stat("passes"); double gift = w.gift * (S.mode == "fair" ? 1.5 : 1) * (tuned ? 2 : 1);
     if (w.kind == WorldKind.Moon) c.brushed = true; if (i == iHush) c.basket = c.basket * 2 + gift; else c.basket += gift; if (c.basket > 1e6) c.basket = 1e6;
-    double a = gift; if (pFelt) { a = gift * BasePay(Math.Max(3, c.teeth)) * homeMul * 1.5; Pay(a); } Flash(i);
+    double a = gift; if (pFelt) { a = gift * BasePay(Math.Max(3, c.teeth)) * homeMul * 8; Pay(a); } Flash(i);
     long gi = (long)Math.Round(g / K.Grid); var f = flash[i]; // however many comets, a world sounds once a tick: the others swell that note
     if (f.g == gi) { if (f.at < Events.Count && Events[f.at].kind == EvKind.Pass && Events[f.at].world == i) { var e = Events[f.at]; e.amount += a; e.vel = Math.Min(1, e.vel + .06f); if (tuned) e.n = 1; Events[f.at] = e; } }
     else { f.g = gi; f.at = Events.Count; flash[i] = f; Emit(EvKind.Pass, g, c.id, i, tuned ? 1 : 0, 0, note, .25 + .35 * near + (tuned ? .15 : 0), a, posAt[i]); Record(g, note, .4 + .2 * near, VoiceIx(w.voice)); }
@@ -259,7 +259,7 @@ public sealed partial class Sim {
     lastAngle = angle; lastPower = power; haveLast = true; Stat("throws"); return Launch(angle, power, false, true);
   }
   int Launch(double angle, double power, bool arm, bool twin) {
-    if (S.comets.Count >= MaxComets || Flying >= 48) return 0; Help(ref angle, power); int n = twin && pPair ? 2 : 1; var c = Spawn(angle, power, arm); if (c == null) return 0;
+    if (S.comets.Count >= MaxComets + (arm ? 0 : 100) || Flying >= (arm ? 48 : 100)) return 0; Help(ref angle, power); int n = twin && pPair ? 2 : 1; var c = Spawn(angle, power, arm); if (c == null) return 0;
     Emit(EvKind.Throw, S.time, c.id, -1, n, 0, 0, .4 + .6 * power, 0, K.Home); if (n == 2) Spawn(Math.PI - angle, power, arm); return c.id;
   }
   void Arms(double t) {
@@ -271,26 +271,32 @@ public sealed partial class Sim {
 
   // ---------------------------------------------------------------- the drawer
   public PartState State(string id) { var p = Catalog.Part(id); if (p == null) return PartState.Hidden; if (S.parts.Contains(id)) return PartState.Owned; if (p.tray > S.act) return PartState.Hidden; return S.seen.Contains(id) ? PartState.Priced : PartState.Shape; }
-  public double Cost(string id) { var p = Catalog.Part(id); return p == null ? 0 : p.cost; }
+  /// Nothing new for four and a half minutes (a little more in the Dark, where there is listening to do): the next part is marked down a little more every quarter of a minute until somebody takes it. Nobody waits for ever.
+  public double MarkDown { get { double w = S.totalPlayed - Stats("fresh") - (S.act >= 5 && foundN < 7 ? 330 : 255); return w < 15 ? 1 : Math.Max(.01, Math.Pow(.5, Math.Floor(w / 15) * .2)); } }
+  string nextPart; public string NextPart => nextPart; void Fresh() { S.stats["fresh"] = S.totalPlayed; }
+  public double Cost(string id) { var p = Catalog.Part(id); return p == null ? 0 : nextPart != null && (id == nextPart || p.pair == nextPart) ? Math.Ceiling(p.cost * MarkDown) : p.cost; }
   bool Needs(Part p) { if (p.needs != null) foreach (var n in p.needs) if (!S.parts.Contains(n)) return false; return p.id != "oldice" || foundN >= 7; }
   void Reveal(bool say) { // the three cheapest parts whose needs are met have a price on them; the rest are shapes in the felt
     int open = 0; foreach (var p in Catalog.Parts) if (p.tray <= S.act && S.seen.Contains(p.id) && !S.parts.Contains(p.id) && !SecondHalf(p)) open++;
     while (open < 3) { Part best = null; foreach (var p in Catalog.Parts) if (p.tray <= S.act && !S.seen.Contains(p.id) && !S.parts.Contains(p.id) && !SecondHalf(p) && Needs(p) && (best == null || p.cost < best.cost)) best = p; if (best == null) break; S.seen.Add(best.id); if (best.pair != null) S.seen.Add(best.pair); open++; if (say) Emit(EvKind.NewPart, S.time, key: best.id); }
+    Part low = null; foreach (var p in Catalog.Parts) if (p.tray <= S.act && S.seen.Contains(p.id) && !S.parts.Contains(p.id) && !SecondHalf(p) && Needs(p) && (low == null || p.cost < low.cost)) low = p; nextPart = low?.id;
   }
   static bool SecondHalf(Part p) => p.id == "steel" || p.id == "short" || p.id == "solo";
   public bool Buy(string id) {
-    var p = Catalog.Part(id); if (p == null || State(id) != PartState.Priced || !Needs(p) || S.glint < p.cost) return false; S.glint -= p.cost; S.parts.Add(id); if (p.pair != null) { if (!S.parts.Contains(p.pair)) S.parts.Add(p.pair); if (!S.off.Contains(p.pair)) S.off.Add(p.pair); S.off.Remove(id); }
+    var p = Catalog.Part(id); if (p == null || State(id) != PartState.Priced || !Needs(p) || S.glint < Cost(id)) return false; S.glint = Fin(S.glint - Cost(id)); Fresh(); S.parts.Add(id); if (p.pair != null) { if (!S.parts.Contains(p.pair)) S.parts.Add(p.pair); if (!S.off.Contains(p.pair)) S.off.Add(p.pair); S.off.Remove(id); }
     Rebuild(); Reveal(true); Emit(EvKind.Buy, S.time, key: id); Say(id); if (id == "oldice") { gather = 0; Say("gather"); } return true;
   }
   public void Use(string id) { var p = Catalog.Part(id); if (p == null || p.pair == null || !S.parts.Contains(id)) return; S.off.Remove(id); if (!S.off.Contains(p.pair)) S.off.Add(p.pair); Rebuild(); }
-  public double WireCost => Math.Floor(Catalog.WireBase * Math.Pow(Catalog.WireGrowth, S.wiresBought));
-  public bool BuyWire() { double c = WireCost; if (S.glint < c || S.wires >= 300) return false; S.glint -= c; S.wires++; S.wiresBought++; Emit(EvKind.Wire, S.time, n: S.wires); return true; }
+  public int WireCap => pTrain ? 132 : 300; // three comets to a wire: more would not fit on the table
+  public double WireCost => S.wires >= WireCap ? double.PositiveInfinity : Math.Floor(Catalog.WireBase * Math.Pow(Catalog.WireGrowth, S.wiresBought));
+  public bool BuyWire() { double c = WireCost; if (S.glint < c || S.wires >= WireCap) return false; S.glint -= c; S.wires++; S.wiresBought++; Emit(EvKind.Wire, S.time, n: S.wires); return true; }
 
   // ---------------------------------------------------------------- winding
-  public double KeyTarget => S.winds < Catalog.KeyTargets.Length ? Catalog.KeyTargets[S.winds] : Catalog.KeyTargets[Catalog.KeyTargets.Length - 1] * Math.Pow(40, S.winds - Catalog.KeyTargets.Length + 1);
+  public double KeyTarget => BaseKey * (nextPart == null && (S.act < 5 || S.finished) ? MarkDown : 1);
+  double BaseKey => S.winds < Catalog.KeyTargets.Length ? Catalog.KeyTargets[S.winds] : Catalog.KeyTargets[Catalog.KeyTargets.Length - 1] * Math.Pow(40, S.winds - Catalog.KeyTargets.Length + 1);
   public double KeyFill => S.act >= 5 && !S.finished ? 0 : Math.Min(1, S.runGlint / KeyTarget);
   public bool CanWind => KeyFill >= 1 && gather < 0 && !(S.lastReady && !S.finished);
-  public int TurnsIfWound => KeyFill < 1 ? 0 : 3 + S.winds + Math.Min(3, (int)Math.Floor(Math.Log(Math.Max(1, S.runGlint / KeyTarget)) / Math.Log(3)));
+  public int TurnsIfWound => KeyFill < 1 ? 0 : 3 + S.winds + Math.Min(3, (int)Math.Floor(Math.Log(Math.Max(1, S.runGlint / BaseKey)) / Math.Log(3)));
   public int KeyCost(string id) { var k = Catalog.Key(id); return k == null ? 0 : k.cost; }
   public bool BuyKey(string id) { var k = Catalog.Key(id); if (k == null || S.keys.Contains(id) || S.turns < k.cost) return false; if (k.needs != null) foreach (var n in k.needs) if (!S.keys.Contains(n)) return false; S.turns -= k.cost; S.keys.Add(id); if (id == "wire1") S.wires += 2; if (id == "wire2") S.wires += 4; Rebuild(); return true; }
   public List<Mode> ModesOpen { get { var l = new List<Mode>(); foreach (var m in Catalog.Modes) if (S.winds + 1 >= m.fromWind) l.Add(m); return l; } }
@@ -306,7 +312,7 @@ public sealed partial class Sim {
   }
   public void Wind(string modeId) {
     if (!CanWind) return; int t = TurnsIfWound; var cyl = PreviewCylinder(); S.shelf.Add(cyl); if (S.shelf.Count > 12) S.shelf.RemoveAt(7); S.turns += t; S.allTurns += t; S.winds++; int act = S.winds >= 7 ? 5 : S.winds >= 5 ? 4 : S.winds >= 3 ? 3 : S.winds >= 1 ? 2 : 1; bool up = act > S.act; S.act = Math.Max(S.act, act);
-    var m = Catalog.Mode(modeId); S.mode = m != null && S.winds >= m.fromWind ? modeId : "fair"; S.comets.Clear(); S.glint = 0; S.runGlint = 0; S.wiresBought = 0; S.wires = 3 + (HasKey("wire1") ? 2 : 0) + (HasKey("wire2") ? 4 : 0); S.played = 0; guestOn = false; everyT = -1; recN = 0; Array.Clear(tailId, 0, tailId.Length); tailG = gemG = ringG = -1; Rebuild();
+    var m = Catalog.Mode(modeId); S.mode = m != null && S.winds >= m.fromWind ? modeId : "fair"; S.comets.Clear(); S.glint = 0; S.runGlint = 0; S.wiresBought = 0; S.wires = 3 + (HasKey("wire1") ? 2 : 0) + (HasKey("wire2") ? 4 : 0); S.played = 0; Fresh(); guestOn = false; everyT = -1; recN = 0; Array.Clear(tailId, 0, tailId.Length); tailG = gemG = ringG = -1; Rebuild();
     int again = HasKey("again3") ? 10 : HasKey("again2") ? 5 : HasKey("again") ? 2 : 0; S.wires += 0; long g = GridOf(S.time) + 4; gridDone = Math.Min(gridDone, g - 1);
     for (int i = 0; i < again && i < cyl.best.Count; i++) { var b = cyl.best[i]; if (UsedWires >= S.wires) S.wires++; var c = new Comet { id = S.nextId++, state = CometState.Wired, teeth = b.teeth, path = b.path, size = pHeavy ? 1 : 0, phase0 = (g + i * 2) * K.Grid, due = g + i * 2, angle = b.angle, power = b.power, born = S.time }; c.lead = c.id; c.note = NoteOf(c.teeth); Tune(c); c.lastPay = CometPay(c, 1); S.comets.Add(c); Train(c, g + i * 2, (g + i * 2) * K.Grid); }
     Emit(EvKind.Wound, S.time, 0, -1, S.winds, S.act); if (up) { Emit(EvKind.Act, S.time, m: S.act); Say("act" + S.act); } else Say("wind" + S.winds); Reveal(true); Estimate();
