@@ -3,6 +3,7 @@
 #   ALLOW='regex'  lines or paths that are fine       VERBOSE=1  list every hit, not just the first five of each kind
 # Finds home-folder paths, email addresses, tokens and keys, keystores, .env files. Looks inside binaries (UTF-8 and UTF-16) and into zip, apk, gz and br files.
 # In a git repo it also checks every commit's author and committer address and the whole history of file contents. Exit 1 if anything was found.
+. "$(dirname "$0")/os.sh"
 set -uo pipefail; [ $# -gt 0 ] || { sed -n '2,5p' "$0"; exit 2; }
 exec python3 -I - "$@" <<'P'
 import sys,os,re,subprocess,zipfile,gzip,io

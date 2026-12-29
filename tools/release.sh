@@ -4,6 +4,7 @@
 #   --publish   creates the GitHub release v<version> with the files (gh), or replaces the files of an existing one
 # Writes dist/<slug>-<version>-{windows,mac,linux}.zip, dist/<slug>-<version>-android.apk, dist/SHA256SUMS.txt, and dist/pages (site/ with the web game in play/) for tools/pages.sh.
 # Controls for the READMEs come from README-PLAYER.txt at the root of the repository when it exists.
+. "$(dirname "$0")/os.sh"
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; T="$ROOT/tools"; V="${1:?usage: tools/release.sh <version> [--build] [--publish]}"; shift; for d in "${PROJ:-}" "$ROOT/unity" "$ROOT/game" "$ROOT"; do [ -n "$d" ] && [ -f "$d/kit.json" ] && { P="$d"; break; }; done
 val() { python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$P/kit.json" "$1"; }

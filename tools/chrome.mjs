@@ -23,13 +23,13 @@ export function serve(dir, sub = '') {
 /** opts: width, height, hush (keep the autoplay rule), free (no frame cap), sound (do not mute), angle (vulkan or gl) */
 export async function chrome(o = {}) {
   const prof = fs.mkdtempSync(path.join(process.env.XDG_RUNTIME_DIR && 0 ? process.env.XDG_RUNTIME_DIR : os.tmpdir(), 'kit-chrome-'));
-  const angle = o.angle ?? process.env.ANGLE ?? 'vulkan';
+  const mac = process.platform === 'darwin', angle = o.angle ?? process.env.ANGLE ?? (mac ? 'metal' : 'vulkan');
   // headless=new + ANGLE on Vulkan gives the real GPU with no display at all; ANGLE=gl is the fallback (EGL).
   const flags = ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--ignore-gpu-blocklist', '--enable-gpu', '--password-store=basic',
-    ...(angle === 'gl' ? ['--use-gl=angle', '--use-angle=gl-egl'] : ['--use-angle=vulkan', '--enable-features=Vulkan']), ...(o.sound ? [] : ['--mute-audio']), ...(o.hush ? [] : ['--autoplay-policy=no-user-gesture-required']), ...(o.free ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : []),
+    ...(mac ? ['--use-mock-keychain', '--use-angle=' + angle] : angle === 'gl' ? ['--use-gl=angle', '--use-angle=gl-egl'] : ['--use-angle=vulkan', '--enable-features=Vulkan']), ...(o.sound ? [] : ['--mute-audio']), ...(o.hush ? [] : ['--autoplay-policy=no-user-gesture-required']), ...(o.free ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : []),
     `--user-data-dir=${prof}`, '--remote-debugging-port=0', `--window-size=${o.width ?? 1280},${o.height ?? 720}`];
   const env = { ...process.env }; delete env.WAYLAND_DISPLAY; delete env.DISPLAY;
-  const bin = process.env.CHROME ?? ['/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/opt/google/chrome/chrome'].find(fs.existsSync), ch = spawn(bin, [...flags, 'about:blank'], { stdio: 'ignore', env, detached: true });
+  const bin = process.env.CHROME ?? ['/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/opt/google/chrome/chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(fs.existsSync), ch = spawn(bin, [...flags, 'about:blank'], { stdio: 'ignore', env, detached: true });
   let port; for (let i = 0; i < 150 && !port; i++) { await sleep(100); try { port = +fs.readFileSync(path.join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { } }
   if (!port) throw new Error('Chrome did not start');
   let tgt; for (let i = 0; i < 100 && !tgt; i++) { try { tgt = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page'); } catch { } if (!tgt) await sleep(100); }

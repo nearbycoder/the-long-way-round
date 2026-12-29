@@ -72,7 +72,7 @@ async function go(script, at) {
   }
   await Promise.race([Promise.all(running), sleep(5000)]); await Promise.race([Promise.all([...pending]), sleep(10000)]);
   const m = Object.fromEntries((await send('Performance.enable'), await send('Performance.getMetrics')).metrics.map(x => [x.name, x.value]));
-  const rss = {}; for (const l of execSync('ps -eo rss=,args=', { maxBuffer: 1 << 26 }).toString().split('\n')) if (l.includes(C.prof)) { const k = /--type=(\S+)/.exec(l)?.[1] ?? 'browser'; if (/renderer|gpu/.test(k)) rss[k] = (rss[k] ?? 0) + (parseInt(l) / 1024 | 0); }
+  const rss = {}; for (const l of execSync('ps -eo rss= -o args=', { maxBuffer: 1 << 26 }).toString().split('\n')) if (l.includes(C.prof)) { const k = /--type=(\S+)/.exec(l)?.[1] ?? 'browser'; if (/renderer|gpu/.test(k)) rss[k] = (rss[k] ?? 0) + (parseInt(l) / 1024 | 0); }
   if (ready === null && (late || has('ready'))) errors.push(`the game never got going in ${now().toFixed(0)} s`);
   const r = { visit, url, ready, seconds: +now().toFixed(1), downloadedMB: +(got / 1048576).toFixed(1), gpu: await js(GPU), frames: await js(STAT), canvas: await js(`(()=>{const c=document.querySelector('canvas');return c?c.width+'x'+c.height:null})()`), wasmHeapMB: await js('window.__kitTest?.heap?.()??null'), jsHeapMB: +(m.JSHeapUsedSize / 1048576).toFixed(1), texturesMB: await js(`Object.fromEntries(Object.entries(window.__tex??{}).map(([k,v])=>[k,+(v/1048576).toFixed(1)]).filter(x=>x[1]>.5).sort((a,b)=>b[1]-a[1]))`), processMB: rss, result: done, timedOut, stored: await js(STORE) };
   r.graphicsMB = +Object.values(r.texturesMB ?? {}).reduce((a, b) => a + b, 0).toFixed(1); return r;

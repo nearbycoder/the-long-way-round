@@ -17,10 +17,8 @@ sealed class ArtImport : AssetPostprocessor {
     var p = assetPath; if (!p.Contains("/Resources/art/") ) return; var i = (TextureImporter)assetImporter; string n = Path.GetFileNameWithoutExtension(p); bool nor = n.EndsWith("_n"), mask = n.EndsWith("_m"), icon = n.StartsWith("part_") || n.StartsWith("keypart_") || n.StartsWith("guest_") || n.StartsWith("ui_");
     bool data = nor || mask || n == "noise" || n == "caustic" || n.StartsWith("glass_smudge"); i.sRGBTexture = !data; i.textureType = TextureImporterType.Default; i.mipmapEnabled = true; i.alphaIsTransparency = !data && !icon ? n.EndsWith("_a") : icon; i.wrapMode = icon || n.StartsWith("gear") || n.StartsWith("arm") || n.StartsWith("home_") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
     i.anisoLevel = 4; i.maxTextureSize = 2048; i.textureCompression = nor ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed; i.npotScale = TextureImporterNPOTScale.None; i.streamingMipmaps = false;
-  }
-  void OnPreprocessAudio() {
-    if (!assetPath.Contains("/Resources/audio/")) return; var i = (AudioImporter)assetImporter; string n = Path.GetFileNameWithoutExtension(assetPath); bool bed = n.StartsWith("bed"); i.loadInBackground = bed; i.forceToMono = !bed && !n.StartsWith("sfx_last");
-    var s = i.defaultSampleSettings; s.loadType = bed ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = bed ? .55f : .6f; s.preloadAudioData = !bed; i.defaultSampleSettings = s;
+    // The browser downloads everything first: relief and masks at half size there, pictures at 1024 at most.
+    i.GetSourceTextureWidthAndHeight(out int w, out int h); int big = Mathf.Max(w, h), web = Mathf.Clamp(Mathf.NextPowerOfTwo(nor || mask ? big / 2 : big), 32, 1024); var o = i.GetPlatformTextureSettings("WebGL"); o.overridden = true; o.maxTextureSize = web; o.format = TextureImporterFormat.Automatic; o.textureCompression = i.textureCompression; i.SetPlatformTextureSettings(o);
   }
 }
 }

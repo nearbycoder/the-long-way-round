@@ -1,6 +1,7 @@
 #!/bin/bash
 # Every icon from one square picture (1024 or larger, no transparency needed):   tools/icons.sh <picture.png> [accent colour for the frame round the Android icon, default: taken from the picture's edge]
 # Writes Assets/Icon/{icon,icon-adaptive,icon-mono}.png and the web page's favicon, touch icon and app icon. Then run Kit.EditorTools.Setup.Run (tools/build.sh does).
+. "$(dirname "$0")/os.sh"
 set -euo pipefail
 R="$(cd "$(dirname "$0")/.." && pwd)"; for d in "${PROJ:-}" "$R/unity" "$R/game" "$R"; do [ -n "$d" ] && [ -f "$d/ProjectSettings/ProjectVersion.txt" ] && { P="$d"; break; }; done
 S="${1:?usage: tools/icons.sh <picture> [colour]}"; I="$P/Assets/Icon"; W="$P/Assets/WebGLTemplates/Kit/TemplateData"; mkdir -p "$I" "$W"

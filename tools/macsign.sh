@@ -1,10 +1,11 @@
 #!/bin/bash
 # Ad-hoc signature for the Apple silicon app, from Linux:   tools/macsign.sh <Game.app>
 # Without a valid seal macOS calls the app damaged and will not open it at all. Uses rcodesign (apple-codesign), fetched once into ~/idle8/tools with its published checksum. On a Mac it uses codesign.
+. "$(dirname "$0")/os.sh"
 set -euo pipefail
 A="${1:?usage: tools/macsign.sh <Game.app>}"; [ -d "$A/Contents/MacOS" ] || { echo "not an app: $A"; exit 1; }
 find "$A" -name '*.DS_Store' -delete; find "$A/Contents/MacOS" -type f -exec chmod +x {} +
-if [ "$(uname)" = Darwin ]; then xattr -cr "$A"; codesign --force --deep --sign - "$A"; codesign --verify --deep --strict "$A"; exit; fi
+if [ "$(uname)" = Darwin ]; then xattr -cr "$A"; codesign --force --deep --sign - "$A"; codesign --verify --deep --strict "$A"; echo "mac: sealed, ad hoc"; exit; fi
 V=0.29.0; D="$HOME/idle8/tools"; N="apple-codesign-$V-x86_64-unknown-linux-musl"; R="$D/$N/rcodesign"
 if [ ! -x "$R" ]; then
   mkdir -p "$D"; T=$(mktemp -d "$D/.get.XXXX"); U="https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F$V/$N.tar.gz"

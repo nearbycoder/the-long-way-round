@@ -32,8 +32,8 @@ namespace Kit.EditorTools
         static void Core() => PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.CoreCLR);
         static BuildOptions Pack => Quick ? BuildOptions.CompressWithLz4 : BuildOptions.CompressWithLz4HC;
 
-        /// <summary>Unpacked Linux player for tests: seconds instead of minutes once the project is warm.</summary>
-        public static void Dev() { var c = KitConfig.Load(); Core(); Fresh("dev"); Go(c, BuildTarget.StandaloneLinux64, $"dev/{c.Exe}.x86_64", BuildOptions.Development); }
+        /// <summary>Unpacked player for tests, for the computer the editor runs on (Linux, or a Mac): seconds instead of minutes once the project is warm.</summary>
+        public static void Dev() { var c = KitConfig.Load(); bool mac = Application.platform == RuntimePlatform.OSXEditor; Core(); Fresh("dev"); Go(c, mac ? BuildTarget.StandaloneOSX : BuildTarget.StandaloneLinux64, mac ? $"dev/{c.Safe}.app" : $"dev/{c.Exe}.x86_64", BuildOptions.Development); }
         public static void Linux() { var c = KitConfig.Load(); Core(); Fresh("linux"); Go(c, BuildTarget.StandaloneLinux64, $"linux/{c.Exe}.x86_64", Pack); }
         public static void Windows() { var c = KitConfig.Load(); Core(); Fresh("windows"); Go(c, BuildTarget.StandaloneWindows64, $"windows/{c.Exe}.exe", Pack); }
         public static void Mac() { var c = KitConfig.Load(); Core(); Fresh("mac"); Go(c, BuildTarget.StandaloneOSX, $"mac/{c.Safe}.app", Pack); }
