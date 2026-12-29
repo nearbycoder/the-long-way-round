@@ -4,7 +4,7 @@ namespace LongWay {
 [DefaultExecutionOrder(-80)]
 public sealed partial class Ui : MonoBehaviour {
   public static Ui I; public PanelSettings Panel; public UIDocument Doc; public VisualElement Root, Safe, HudLayer, DrawerLayer, PaperLayer, SceneLayer, ToastLayer;
-  public Hud Hud; public Drawer Drawer; public WindingUi Winding; public Menus Menus; public Letters Letters; public bool Portrait, Compact, Small; public float W, H, Scale = 1; public static bool KeysLast;
+  public Hud Hud; public Drawer Drawer; public WindingUi Winding; public Menus Menus; public Letters Letters; public bool Portrait, Compact, Small; public float W, H, Scale = 1, SafeB, SafeR; public static bool KeysLast;
   public static Func<Vector2Int> FakeSize;                              // the UI lab pretends to be other screens
   readonly List<Scene> scenes = new List<Scene>(); VisualElement cursor; int sw, sh; float textWas; bool motionWas, handsOff; Rect safeWas; readonly List<VisualElement> picked = new List<VisualElement>();
 
@@ -31,7 +31,7 @@ public sealed partial class Ui : MonoBehaviour {
     float pts = css <= 500 ? Mathf.Clamp(css, 340, 430) : css >= 1000 ? 800 : Mathf.Lerp(430, 800, (css - 500) / 500f); if (css <= 430 && css >= 340) pts = css; Scale = shorter / pts; Panel.scale = Scale; W = w / Scale; H = h / Scale; Portrait = h > w * 1.02f; Small = Mathf.Min(W, H) < 520;
     Safe.style.left = sa.xMin / Scale; Safe.style.right = (w - sa.xMax) / Scale; Safe.style.bottom = sa.yMin / Scale; Safe.style.top = (h - sa.yMax) / Scale;
     foreach (var (n, v) in new[] { ("t85", .85f), ("t115", 1.15f), ("t130", 1.3f), ("t150", 1.5f) }) Root.EnableInClassList(n, Mathf.Abs(ts - v) < .07f);
-    Root.EnableInClassList("portrait", Portrait); Root.EnableInClassList("landscape", !Portrait); Root.EnableInClassList("small", Small); Root.EnableInClassList("calm", Game.Opt.reducedMotion); Drawer?.Fit(); Hud?.Fit(); foreach (var s in scenes) s.OnFit?.Invoke();
+    Root.EnableInClassList("portrait", Portrait); Root.EnableInClassList("landscape", !Portrait); Root.EnableInClassList("small", Small); Root.EnableInClassList("calm", Game.Opt.reducedMotion); SafeB = sa.yMin / Scale; SafeR = (w - sa.xMax) / Scale; Drawer?.Fit(); Hud?.Fit(); Menus?.Fit(); foreach (var s in scenes) s.OnFit?.Invoke();
   }
   public Vector2 ToPanel(Vector2 px) => new Vector2(px.x / Scale, (sh - px.y) / Scale);
   public Rect ToScreen(VisualElement v) { var b = v.worldBound; return new Rect(b.x * Scale, sh - (b.y + b.height) * Scale, b.width * Scale, b.height * Scale); }
@@ -40,7 +40,7 @@ public sealed partial class Ui : MonoBehaviour {
   public bool Blocks(Vector2 px) {
     if (Game.Opt.hideUi && !AnyScene) return true; if (AnyScene) return true; var p = Root.panel; if (p == null) return false; var v = p.Pick(ToPanel(px)); return v != null && v != Root && v != Doc.rootVisualElement;
   }
-  bool WantsKeys() => AnyScene || Drawer.Open || Hud.Focused;
+  int scoped = -9; bool WantsKeys() { bool on = AnyScene || Drawer.Open || Hud.Focused; if (on) scoped = Time.frameCount; return on || Time.frameCount - scoped < 3; }   // the key that closed something must not also throw
   public bool AnyScene => scenes.Count > 0;
 
   // --- scenes: things that take over the table for a while
@@ -82,7 +82,7 @@ public sealed partial class Ui : MonoBehaviour {
 
   // --- every frame
   void Update() {
-    if (Game.I == null || Game.I.Sim == null) return; float dt = Mathf.Min(Game.Dt, .1f); Size(); pointerHeld = Pointer.current != null && Pointer.current.press.isPressed;
+    if (Game.I == null || Game.I.Sim == null) return; float dt = Mathf.Min(Game.Dt, .1f); Size(); if (AnyScene || Drawer.Open) scoped = Time.frameCount; pointerHeld = Pointer.current != null && Pointer.current.press.isPressed;
     bool off = Game.Opt.hideUi && !AnyScene; if (off != handsOff) { handsOff = off; HudLayer.style.visibility = PaperLayer.style.visibility = DrawerLayer.style.visibility = ToastLayer.style.visibility = off ? Visibility.Hidden : Visibility.Visible; }
     if (off) { bool any = Pointer.current != null && Pointer.current.press.wasPressedThisFrame || Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame || Gamepad.current != null && (Gamepad.current.buttonSouth.wasPressedThisFrame || Gamepad.current.buttonEast.wasPressedThisFrame); if (any && !Tester.On) { Game.Opt.hideUi = false; } return; }
     Nav(dt); Hud.Tick(dt); Drawer.Tick(dt); Letters.Tick(dt); Menus.Tick(dt); Chime.Tick(); for (int i = 0; i < scenes.Count; i++) scenes[i].OnTick?.Invoke(dt);

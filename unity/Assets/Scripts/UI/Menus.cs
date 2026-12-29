@@ -2,10 +2,11 @@ using System; using System.Collections.Generic; using LongWay.Core; using UnityE
 namespace LongWay {
 /// The title over the living table, the book of papers (notes, postcards, guests, cylinders), the box of settings, the away scene and the last line.
 public sealed class Menus {
-  readonly Ui ui; readonly VisualElement title; readonly Label call; Scene book; string leaf = ""; VisualElement board, page, leaves; Label head; ScrollView scroll; bool papers; CylinderView playing;
+  readonly Ui ui; readonly VisualElement title; readonly Label call, name; Scene book; string leaf = ""; VisualElement board, page, leaves; Label head; ScrollView scroll; bool papers; CylinderView playing;
   static readonly string[] Papers = { "letters", "postcards", "guests", "shelf" }, Box = { "settings", "graphics", "controls", "saving", "about" };
   static readonly Dictionary<string, string> Name = new Dictionary<string, string> { { "letters", "Her notes" }, { "postcards", "Postcards" }, { "guests", "Guest book" }, { "shelf", "The shelf" }, { "settings", "Settings" }, { "graphics", "Graphics lab" }, { "controls", "Controls" }, { "saving", "Saving" }, { "about", "About" } };
-  public Menus(Ui u) { ui = u; u.HudLayer.Add(title = E.Div("title").Through()); title.Add(E.Text("The Long\nWay Round", "fell name")); title.Add(E.Div("rule").Through()); title.Add(call = E.Text("Pull back. Let go.", "s5 ital cream lit centre")); if (Game.I != null && !Game.I.FirstRun) call.text = "It kept going. Pull back, let go."; }
+  public Menus(Ui u) { ui = u; u.HudLayer.Add(title = E.Div("title").Through()); title.Add(name = E.Text("", "fell name")); title.Add(E.Div("rule").Through()); title.Add(call = E.Text("Pull back. Let go.", "s5 ital cream lit centre")); if (Game.I != null && !Game.I.FirstRun) call.text = "It kept going. Pull back, let go."; Fit(); }
+  public void Fit() { if (name != null) { name.text = ui.Portrait ? "The Long\nWay Round" : "The Long Way Round"; title.style.top = Length.Percent(ui.Portrait ? 12 : 7); } }
   public void NewSim() { if (book != null) ui.Pop(book); }
   public void PhaseIs(Phase p) { title.EnableInClassList("gone", p != Phase.Title); endT = 0; if (p == Phase.Credits) Credits(); if (p == Phase.Title) call.text = "Pull back. Let go."; }
   public void Heard(Ev e) { if (e.kind == EvKind.Lost && e.n == 1 && e.key != null) { var s = Catalog.Story(e.key); if (s != null) Postcard(s); } else if (e.kind == EvKind.GuestCaught) { var g = Catalog.Guest(e.key); if (g != null) ui.Toast(g.name + ". " + g.text); } else if (e.kind == EvKind.Milestone && e.key == "endless") ui.Hud.Reset(); }
