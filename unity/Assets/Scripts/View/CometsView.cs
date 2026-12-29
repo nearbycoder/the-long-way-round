@@ -10,7 +10,7 @@ public sealed class CometsView : MonoBehaviour {
   readonly Slot[] slots = new Slot[Cap]; readonly Dictionary<int, int> of = new Dictionary<int, int>(Cap); readonly Stack<int> free = new Stack<int>(Cap); int top;
   readonly Color[] data = new Color[Cap * Rows]; Texture2D table; Material mComet, mTail; Transform root; Mesh wireMesh; MeshRenderer rComet, rTail;
   sealed class Pg { public Texture2D tex; public Color[] px; public Material wire, halo; public MeshRenderer rw, rh; public bool dirty; } readonly List<Pg> pages = new List<Pg>();
-  readonly int[] seenAt = new int[Cap]; int frame; float crowd = 1, press = 1; Sim sim; int hover = -1; float everyone;
+  readonly int[] seenAt = new int[Cap]; int frame; float crowd = 1, press = 1, quiet = 1; Sim sim; int hover = -1; float everyone;
   public RibbonBatch Flown; public Vector2 LastPos, LastVel; public bool LastFlying; float lastT; int lastId = -1; readonly Vector2[] lastTrail = new Vector2[400]; int lastN; float lastAdd;
   Vector2 loadAt; float loadR; const int LoadSlot = Cap - 1;
   /// The ice waiting in the sling's cup: a place and a size (0 for none)
@@ -65,7 +65,7 @@ public sealed class CometsView : MonoBehaviour {
 
   public void Draw(Sim s, double now, float dt) {
     if (s != sim) { if (sim != null) Clear(); sim = s; foreach (var c in s.S.comets) if (c.state == CometState.Wired) { int k = Take(c); if (k >= 0) { slots[k].draw = 1; slots[k].born = 60; } } }
-    frame++; float zoom = Bits.Zoom, half = Bits.Half; bool calm = Game.Opt.reducedMotion; everyone = Mathf.Max(0, everyone - dt * .8f); bool tails = s.Has("tail"); int wires = 0; float near = 0; float rt = Time.time;
+    frame++; float zoom = Bits.Zoom, half = Bits.Half; bool calm = Game.Opt.reducedMotion; everyone = Mathf.Max(0, everyone - dt * .8f); bool tails = s.Has("tail"); int wires = 0; float near = 0; { var ph = Game.I.Phase; bool end = ph == Phase.Ending || ph == Phase.Credits || s.S.lastReady || LastFlying; quiet = Mathf.MoveTowards(quiet, end ? .1f : Game.I.Aiming && of.Count > 6 ? .35f : 1, dt * (end ? .5f : 5)); }      // they step back while you aim, and for the last one float rt = Time.time;
     Flown.Begin(); var list = s.S.comets;
     for (int n = 0; n < list.Count; n++) {
       var c = list[n]; if (c.state == CometState.Gone) continue; int i; if (!of.TryGetValue(c.id, out i)) { i = Take(c); if (i < 0) continue; } var q = slots[i]; seenAt[i] = frame; if (q.dying) { q.dying = false; }
@@ -78,7 +78,7 @@ public sealed class CometsView : MonoBehaviour {
       q.lit = Mathf.Max(0, q.lit - dt * (1.1f + q.lit)); q.hum = Mathf.Max(0, q.hum - dt * .75f); q.pluck = Mathf.Max(0, q.pluck - dt * 1.15f); q.gift = Mathf.Max(0, q.gift - dt * .02f);
       double per = Math.Max(1, c.teeth) * K.Tooth; float ph = q.wired && c.state == CometState.Wired ? Bits.Frac(s.Phase(c, t)) : 0; bool tune = c.tuneWorld >= 0; var tw = tune ? World(c.tuneWorld) : null; Color tint = tw != null && q.gift < .02f ? Bits.Of(tw) : q.tint; float ta = tw != null ? Mathf.Max(.35f, q.gift) : q.gift;
       float size = c.size > 0 ? .47f : .32f, age = q.wired ? Mathf.Lerp(.5f, 1, Mathf.Exp(-q.born / 40)) : 1; if (hover >= 0) age *= c.id == hover ? 1.6f : .45f; if (c.id == lastId) { size = .95f; q.lit = Mathf.Max(q.lit, .7f); }
-      data[i] = new Color(q.pos.x, q.pos.y, q.vel.x, q.vel.y); data[Cap + i] = new Color(size * (1 + q.lit * .18f), q.seed, 1, q.lit);
+      data[i] = new Color(q.pos.x, q.pos.y, q.vel.x, q.vel.y); data[Cap + i] = new Color(size * (1 + q.lit * .18f), q.seed, c.id == lastId ? 1.6f : quiet, q.lit * (c.id == lastId ? 1 : quiet));
       data[2 * Cap + i] = new Color(ph, q.wired ? q.draw : 0, tune ? 1 : 0, calm ? 0 : q.spring); data[3 * Cap + i] = new Color(calm ? 0 : q.hum * .11f, Mathf.Clamp(c.teeth, 2, 24), calm ? 0 : q.pluck, q.pluckAt);
       data[4 * Cap + i] = new Color(tint.r, tint.g, tint.b, ta); data[5 * Cap + i] = new Color((float)per, q.wired ? (q.own ? age : .02f) : 0, Mathf.Max(q.lit * .8f, everyone) + (c.id == hover ? .5f : 0), c.size);
       if (c.state == CometState.Flying && c.id != lastId && c.fate != "last") Path(s, c, t, q.pos, zoom);

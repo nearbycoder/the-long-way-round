@@ -37,6 +37,7 @@ public sealed class Fx : MonoBehaviour {
   Vector2 At(in Ev e) { if (e.pos.Len2 > 1e-4) return F(e.pos); return CometsView.I && CometsView.I.Where(e.id, out var p) ? p : Home; }
 
   void On(Ev e) {
+    if ((Game.I.Phase == Phase.Ending || Game.I.Phase == Phase.Credits) && (e.kind == EvKind.Home || e.kind == EvKind.Visit || e.kind == EvKind.Pass || e.kind == EvKind.Ring)) return;      // the last one goes in peace: no money, no rings
     var w = Wd(e.world); var col = Bits.Of(w); float few = 1 / (1 + rate * .16f); Vector2 at;
     switch (e.kind) {
       case EvKind.Throw: at = Home; Ring(at, 2.6f, .5f, Bits.Ice.A(.5f), .05f, .3f); Sparks(at, 10, 6, .4f, Bits.Ice, .04f, CometsView.I ? CometsView.I.VelOf(e.id).normalized * -1 : default, .6f); Pool(at, 2.5f, .3f, Bits.Ice.A(.35f * Flash)); Shake(.07f); break;

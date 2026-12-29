@@ -39,8 +39,8 @@ public sealed class Conductor : MonoBehaviour {
     Game.OnScheduled += Hear; Game.OnPhase += OnPhase; Game.OnNewSim += OnNew; now = lastDsp = AudioSettings.dspTime; lastReal = Time.realtimeSinceStartup;
     if (Game.I && !Game.I.GetComponent<Ears>()) Game.I.gameObject.AddComponent<Ears>();
     if (!Web) open = true;
-#if DEVELOPMENT_BUILD && !UNITY_WEBGL
-    if (!string.IsNullOrEmpty(Tape.Path)) gameObject.AddComponent<Tape>();
+#if !UNITY_WEBGL
+    if (Debug.isDebugBuild && !string.IsNullOrEmpty(Tape.Path)) gameObject.AddComponent<Tape>();
 #endif
   }
   void OnDestroy() { if (I != this) return; Game.OnScheduled -= Hear; Game.OnPhase -= OnPhase; Game.OnNewSim -= OnNew; I = null; }
@@ -257,7 +257,7 @@ public sealed class Conductor : MonoBehaviour {
 }
 /// Lives on the Game object so that the page's "Hidden" message reaches the ears as well: a hidden tab is silent.
 [UnityEngine.Scripting.Preserve] public sealed class Ears : MonoBehaviour { public void Hidden(string s) { if (Conductor.I) Conductor.I.Quiet(s == "1"); } }
-#if DEVELOPMENT_BUILD && !UNITY_WEBGL
+#if !UNITY_WEBGL
 /// Development builds only: with TLWR_TAPE=<file.wav> in the environment everything the listener hears is written down, so the real mix can be measured.
 public sealed class Tape : MonoBehaviour {
   public static string Path => Environment.GetEnvironmentVariable("TLWR_TAPE"); readonly List<float[]> got = new List<float[]>(); int ch = 2, rate; float say;

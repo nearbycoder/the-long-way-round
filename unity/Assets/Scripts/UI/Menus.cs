@@ -2,7 +2,7 @@ using System; using System.Collections.Generic; using LongWay.Core; using UnityE
 namespace LongWay {
 /// The title over the living table, the book of papers (notes, postcards, guests, cylinders), the box of settings, the away scene and the last line.
 public sealed class Menus {
-  readonly Ui ui; readonly VisualElement title; readonly Label call, name, hands; Scene book; string leaf = ""; public string Leaf => book != null && ui.AnyScene && ui.Top == book ? leaf : "other"; VisualElement board, page, leaves, bar; Label head; ScrollView scroll; bool papers; CylinderView playing;
+  readonly Ui ui; readonly VisualElement title; readonly Label call, name, hands; Scene book; bool leftover; float leftT; string leaf = ""; public string Leaf => book != null && ui.AnyScene && ui.Top == book ? leaf : "other"; VisualElement board, page, leaves, bar; Label head; ScrollView scroll; bool papers; CylinderView playing;
   static readonly string[] Papers = { "letters", "postcards", "guests", "shelf" }, Box = { "settings", "graphics", "controls", "saving", "about" };
   static readonly Dictionary<string, string> Name = new Dictionary<string, string> { { "letters", "Her notes" }, { "postcards", "Postcards" }, { "guests", "Guest book" }, { "shelf", "The shelf" }, { "settings", "Settings" }, { "graphics", "Graphics lab" }, { "controls", "Controls" }, { "saving", "Saving" }, { "about", "About" } };
   public Menus(Ui u) { ui = u; u.HudLayer.Add(title = E.Div("title").Through()); title.Add(name = E.Text("", "fell name")); title.Add(E.Div("rule").Through()); title.Add(call = E.Text("Pull back. Let go.", "s5 ital cream lit centre")); title.Add(hands = E.Text("A mouse will do. So will arrows and space, or a stick and A.", "s3 cream lit centre")); if (Game.I != null && !Game.I.FirstRun) call.text = "It kept going. Pull back, let go."; Fit(); }
@@ -75,7 +75,8 @@ public sealed class Menus {
     float l = ct - n; lastLine.style.opacity = Mathf.Clamp01(Mathf.Min((l - .5f) / 2, (11 - l) / 1.5f)); if (l > 11.2f) { ui.Pop(cred); cred = null; Game.I.Sim.Ending(); Game.I.Save(); Game.I.SetPhase(Phase.Play); }
   }
   public void Tick(float dt) {
-    var g = Game.I; if (g.Phase == Phase.Ending && (endT += dt) > 15) { endT = 0; g.SetPhase(Phase.Credits); } if (g.AwayPending != null && !ui.AnyScene && (g.Phase == Phase.Title || g.Phase == Phase.Play) && !Tester.On) ShowAway(g.AwayPending);
+    var g = Game.I; if (!leftover && g.Phase == Phase.Play && !ui.AnyScene && (leftT += dt) > 2.5f) { leftover = true; if (!Tester.On && WindingUi.Leftover(g.Sim)) { ui.Winding.Cabinet(); return; } }
+    if (g.Phase == Phase.Ending && (endT += dt) > 15) { endT = 0; g.SetPhase(Phase.Credits); } if (g.AwayPending != null && !ui.AnyScene && (g.Phase == Phase.Title || g.Phase == Phase.Play) && !Tester.On) ShowAway(g.AwayPending);
   }
 }
 }
